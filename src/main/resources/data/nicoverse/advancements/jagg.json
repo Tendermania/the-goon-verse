@@ -1,0 +1,25 @@
+{
+ "display": {
+  "icon": {
+   "item": "nicoverse:regalia_chestplate"
+  },
+  "title": "New King",
+  "description": "Take the clothes of Jagg",
+  "frame": "challenge"
+ },
+ "criteria": {
+  "got": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": [
+       "nicoverse:regalia_chestplate"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "parent": "nicoverse:murphy"
+}

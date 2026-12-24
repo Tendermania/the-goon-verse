@@ -1,0 +1,25 @@
+{
+ "display": {
+  "icon": {
+   "item": "nicoverse:lucid_charm"
+  },
+  "title": "Sweet Dreams",
+  "description": "Defeat the Night Stalker",
+  "frame": "challenge"
+ },
+ "criteria": {
+  "got": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": [
+       "nicoverse:lucid_charm"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "parent": "nicoverse:root"
+}

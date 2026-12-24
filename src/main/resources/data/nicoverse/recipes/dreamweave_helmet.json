@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "XXX",
+  "X X"
+ ],
+ "key": {
+  "X": {
+   "item": "nicoverse:dream_shard"
+  }
+ },
+ "result": {
+  "item": "nicoverse:dreamweave_helmet",
+  "count": 1
+ }
+}

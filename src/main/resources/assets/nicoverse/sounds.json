@@ -1,0 +1,8 @@
+{
+ "jumpscare": {
+  "subtitle": "subtitles.nicoverse.jumpscare",
+  "sounds": [
+   "nicoverse:jumpscare"
+  ]
+ }
+}

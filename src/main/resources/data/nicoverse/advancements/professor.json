@@ -1,0 +1,25 @@
+{
+ "display": {
+  "icon": {
+   "item": "nicoverse:punchline_staff"
+  },
+  "title": "Class Dismissed",
+  "description": "Defeat the Comedy Professor",
+  "frame": "challenge"
+ },
+ "criteria": {
+  "got": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": [
+       "nicoverse:punchline_staff"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "parent": "nicoverse:root"
+}

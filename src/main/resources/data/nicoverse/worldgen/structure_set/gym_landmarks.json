@@ -1,0 +1,14 @@
+{
+ "structures": [
+  {
+   "structure": "nicoverse:gym_castle",
+   "weight": 1
+  }
+ ],
+ "placement": {
+  "type": "minecraft:random_spread",
+  "spacing": 9,
+  "separation": 5,
+  "salt": 56473829
+ }
+}

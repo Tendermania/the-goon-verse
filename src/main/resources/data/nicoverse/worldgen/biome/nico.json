@@ -1,0 +1,118 @@
+{
+ "has_precipitation": true,
+ "temperature": 0.7,
+ "downfall": 0.5,
+ "creature_spawn_probability": 0.25,
+ "effects": {
+  "sky_color": 2758240,
+  "fog_color": 9067232,
+  "water_color": 2154704,
+  "water_fog_color": 1056832,
+  "grass_color": 3199104,
+  "foliage_color": 3199168,
+  "mood_sound": {
+   "sound": "minecraft:ambient.cave",
+   "tick_delay": 6000,
+   "block_search_extent": 8,
+   "offset": 2.0
+  },
+  "particle": {
+   "options": {
+    "type": "minecraft:end_rod"
+   },
+   "probability": 0.0006
+  }
+ },
+ "spawners": {
+  "monster": [
+   {
+    "type": "nicoverse:claude_burger",
+    "weight": 45,
+    "minCount": 1,
+    "maxCount": 3
+   },
+   {
+    "type": "nicoverse:joker",
+    "weight": 35,
+    "minCount": 1,
+    "maxCount": 2
+   },
+   {
+    "type": "minecraft:zombie",
+    "weight": 15,
+    "minCount": 1,
+    "maxCount": 2
+   }
+  ],
+  "creature": [
+   {
+    "type": "nicoverse:roachling",
+    "weight": 10,
+    "minCount": 2,
+    "maxCount": 4
+   },
+   {
+    "type": "nicoverse:slider",
+    "weight": 10,
+    "minCount": 2,
+    "maxCount": 4
+   }
+  ]
+ },
+ "spawn_costs": {},
+ "carvers": {
+  "air": [
+   "minecraft:cave",
+   "minecraft:cave_extra_underground",
+   "minecraft:canyon"
+  ]
+ },
+ "features": [
+  [],
+  [
+   "nicoverse:ground_nico"
+  ],
+  [],
+  [],
+  [],
+  [],
+  [
+   "minecraft:ore_dirt",
+   "minecraft:ore_gravel",
+   "minecraft:ore_granite_upper",
+   "minecraft:ore_granite_lower",
+   "minecraft:ore_diorite_upper",
+   "minecraft:ore_diorite_lower",
+   "minecraft:ore_andesite_upper",
+   "minecraft:ore_andesite_lower",
+   "minecraft:ore_tuff",
+   "minecraft:ore_coal_upper",
+   "minecraft:ore_coal_lower",
+   "minecraft:ore_iron_upper",
+   "minecraft:ore_iron_middle",
+   "minecraft:ore_iron_small",
+   "minecraft:ore_gold",
+   "minecraft:ore_gold_lower",
+   "minecraft:ore_redstone",
+   "minecraft:ore_redstone_lower",
+   "minecraft:ore_diamond",
+   "minecraft:ore_diamond_large",
+   "minecraft:ore_diamond_buried",
+   "minecraft:ore_lapis",
+   "minecraft:ore_lapis_buried",
+   "minecraft:ore_copper",
+   "nicoverse:pixel_ore",
+   "nicoverse:rgb_ore"
+  ],
+  [],
+  [],
+  [
+   "nicoverse:data_tree",
+   "nicoverse:rgb_cluster",
+   "nicoverse:arcade",
+   "nicoverse:glitch_bloom",
+   "nicoverse:energy_can"
+  ],
+  []
+ ]
+}

@@ -1,0 +1,39 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
+}
+
+group = 'com.nicoverse'
+version = mod_version
+base.archivesName = "nicoverse-${minecraft_version}"
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            mods { nicoverse { source sourceSets.main } }
+        }
+        client {}
+        server { args '--nogui' }
+        gameTestServer { property 'forge.enabledGameTestNamespaces', 'nicoverse' }
+    }
+}
+
+// Developer smoke test: gradle -Pnicotest runGameTestServer (never part of the released jar)
+if (project.hasProperty('nicotest')) {
+    sourceSets.main.java.srcDir 'src/gametest/java'
+    sourceSets.main.resources.srcDir 'src/gametest/resources'
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+}
+
+processResources {
+    inputs.property 'version', version
+    filesMatching('META-INF/mods.toml') { expand 'version': version }
+}
+
+tasks.named('jar') { finalizedBy 'reobfJar' }

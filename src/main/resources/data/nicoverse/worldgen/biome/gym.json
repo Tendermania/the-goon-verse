@@ -1,0 +1,89 @@
+{
+ "has_precipitation": false,
+ "temperature": 1.2,
+ "downfall": 0.5,
+ "creature_spawn_probability": 0.25,
+ "effects": {
+  "sky_color": 14180432,
+  "fog_color": 15249568,
+  "water_color": 3170464,
+  "water_fog_color": 1054768,
+  "grass_color": 8026720,
+  "foliage_color": 9071184,
+  "mood_sound": {
+   "sound": "minecraft:ambient.cave",
+   "tick_delay": 6000,
+   "block_search_extent": 8,
+   "offset": 2.0
+  }
+ },
+ "spawners": {
+  "monster": [
+   {
+    "type": "nicoverse:crashout",
+    "weight": 50,
+    "minCount": 1,
+    "maxCount": 3
+   },
+   {
+    "type": "minecraft:zombie",
+    "weight": 20,
+    "minCount": 1,
+    "maxCount": 2
+   }
+  ],
+  "creature": []
+ },
+ "spawn_costs": {},
+ "carvers": {
+  "air": [
+   "minecraft:cave",
+   "minecraft:cave_extra_underground",
+   "minecraft:canyon"
+  ]
+ },
+ "features": [
+  [],
+  [
+   "nicoverse:ground_gym"
+  ],
+  [],
+  [],
+  [],
+  [],
+  [
+   "minecraft:ore_dirt",
+   "minecraft:ore_gravel",
+   "minecraft:ore_granite_upper",
+   "minecraft:ore_granite_lower",
+   "minecraft:ore_diorite_upper",
+   "minecraft:ore_diorite_lower",
+   "minecraft:ore_andesite_upper",
+   "minecraft:ore_andesite_lower",
+   "minecraft:ore_tuff",
+   "minecraft:ore_coal_upper",
+   "minecraft:ore_coal_lower",
+   "minecraft:ore_iron_upper",
+   "minecraft:ore_iron_middle",
+   "minecraft:ore_iron_small",
+   "minecraft:ore_gold",
+   "minecraft:ore_gold_lower",
+   "minecraft:ore_redstone",
+   "minecraft:ore_redstone_lower",
+   "minecraft:ore_diamond",
+   "minecraft:ore_diamond_large",
+   "minecraft:ore_diamond_buried",
+   "minecraft:ore_lapis",
+   "minecraft:ore_lapis_buried",
+   "minecraft:ore_copper",
+   "nicoverse:titan_ore"
+  ],
+  [],
+  [],
+  [
+   "nicoverse:weights",
+   "nicoverse:protein_tub"
+  ],
+  []
+ ]
+}

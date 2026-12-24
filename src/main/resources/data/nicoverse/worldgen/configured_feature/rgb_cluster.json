@@ -1,0 +1,6 @@
+{
+ "type": "nicoverse:decor",
+ "config": {
+  "kind": "rgb_cluster"
+ }
+}

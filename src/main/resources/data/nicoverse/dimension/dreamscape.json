@@ -1,0 +1,13 @@
+{
+ "type": "nicoverse:dreamscape",
+ "generator": {
+  "type": "minecraft:flat",
+  "settings": {
+   "layers": [],
+   "biome": "nicoverse:negative_space",
+   "lakes": false,
+   "features": false,
+   "structure_overrides": []
+  }
+ }
+}

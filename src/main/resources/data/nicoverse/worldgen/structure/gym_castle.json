@@ -1,0 +1,8 @@
+{
+ "type": "nicoverse:landmark",
+ "kind": "gym_castle",
+ "biomes": "#nicoverse:has_structure/gym_castle",
+ "step": "surface_structures",
+ "spawn_overrides": {},
+ "terrain_adaptation": "beard_thin"
+}

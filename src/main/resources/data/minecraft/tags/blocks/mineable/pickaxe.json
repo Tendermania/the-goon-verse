@@ -1,0 +1,12 @@
+{
+ "replace": false,
+ "values": [
+  "nicoverse:pixel_ore",
+  "nicoverse:rgb_ore",
+  "nicoverse:dreamstone_ore",
+  "nicoverse:titan_ore",
+  "nicoverse:neon_block",
+  "nicoverse:rgb_crystal",
+  "nicoverse:arcade_cabinet"
+ ]
+}

@@ -1,0 +1,25 @@
+{
+ "display": {
+  "icon": {
+   "item": "nicoverse:murphy_gauntlet"
+  },
+  "title": "Quest Complete",
+  "description": "Defeat MurphyQuest",
+  "frame": "challenge"
+ },
+ "criteria": {
+  "got": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": [
+       "nicoverse:murphy_gauntlet"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "parent": "nicoverse:stalker"
+}

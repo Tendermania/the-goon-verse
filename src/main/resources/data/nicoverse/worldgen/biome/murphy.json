@@ -1,0 +1,108 @@
+{
+ "has_precipitation": false,
+ "temperature": 0.7,
+ "downfall": 0.5,
+ "creature_spawn_probability": 0.25,
+ "effects": {
+  "sky_color": 1708080,
+  "fog_color": 2366008,
+  "water_color": 2760784,
+  "water_fog_color": 656920,
+  "grass_color": 4864610,
+  "foliage_color": 3811922,
+  "mood_sound": {
+   "sound": "minecraft:ambient.cave",
+   "tick_delay": 6000,
+   "block_search_extent": 8,
+   "offset": 2.0
+  },
+  "particle": {
+   "options": {
+    "type": "minecraft:ash"
+   },
+   "probability": 0.02
+  }
+ },
+ "spawners": {
+  "monster": [
+   {
+    "type": "minecraft:spider",
+    "weight": 30,
+    "minCount": 1,
+    "maxCount": 2
+   },
+   {
+    "type": "minecraft:zombie",
+    "weight": 40,
+    "minCount": 1,
+    "maxCount": 3
+   },
+   {
+    "type": "minecraft:skeleton",
+    "weight": 30,
+    "minCount": 1,
+    "maxCount": 2
+   },
+   {
+    "type": "minecraft:enderman",
+    "weight": 6,
+    "minCount": 1,
+    "maxCount": 1
+   }
+  ],
+  "creature": []
+ },
+ "spawn_costs": {},
+ "carvers": {
+  "air": [
+   "minecraft:cave",
+   "minecraft:cave_extra_underground",
+   "minecraft:canyon"
+  ]
+ },
+ "features": [
+  [],
+  [
+   "nicoverse:ground_murphy"
+  ],
+  [],
+  [],
+  [],
+  [],
+  [
+   "minecraft:ore_dirt",
+   "minecraft:ore_gravel",
+   "minecraft:ore_granite_upper",
+   "minecraft:ore_granite_lower",
+   "minecraft:ore_diorite_upper",
+   "minecraft:ore_diorite_lower",
+   "minecraft:ore_andesite_upper",
+   "minecraft:ore_andesite_lower",
+   "minecraft:ore_tuff",
+   "minecraft:ore_coal_upper",
+   "minecraft:ore_coal_lower",
+   "minecraft:ore_iron_upper",
+   "minecraft:ore_iron_middle",
+   "minecraft:ore_iron_small",
+   "minecraft:ore_gold",
+   "minecraft:ore_gold_lower",
+   "minecraft:ore_redstone",
+   "minecraft:ore_redstone_lower",
+   "minecraft:ore_diamond",
+   "minecraft:ore_diamond_large",
+   "minecraft:ore_diamond_buried",
+   "minecraft:ore_lapis",
+   "minecraft:ore_lapis_buried",
+   "minecraft:ore_copper",
+   "nicoverse:dreamstone_ore"
+  ],
+  [],
+  [],
+  [
+   "nicoverse:dead_tree",
+   "nicoverse:headstone",
+   "nicoverse:moonpetal"
+  ],
+  []
+ ]
+}

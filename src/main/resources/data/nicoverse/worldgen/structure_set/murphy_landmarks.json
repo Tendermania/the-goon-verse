@@ -1,0 +1,18 @@
+{
+ "structures": [
+  {
+   "structure": "nicoverse:hotel",
+   "weight": 1
+  },
+  {
+   "structure": "nicoverse:colosseum",
+   "weight": 1
+  }
+ ],
+ "placement": {
+  "type": "minecraft:random_spread",
+  "spacing": 12,
+  "separation": 7,
+  "salt": 19283746
+ }
+}

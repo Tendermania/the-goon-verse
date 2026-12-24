@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "RR",
+  "RR"
+ ],
+ "key": {
+  "R": {
+   "item": "nicoverse:rgb_dust"
+  }
+ },
+ "result": {
+  "item": "nicoverse:neon_block",
+  "count": 1
+ }
+}

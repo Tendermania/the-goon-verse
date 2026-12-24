@@ -1,0 +1,25 @@
+{
+ "display": {
+  "icon": {
+   "item": "nicoverse:pixel_shard"
+  },
+  "title": "Nicoverse",
+  "description": "Find your first Pixel Shard",
+  "frame": "task",
+  "background": "nicoverse:textures/block/circuit_turf.png"
+ },
+ "criteria": {
+  "got": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": [
+       "nicoverse:pixel_shard"
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

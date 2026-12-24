@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "XXX",
+  "X X"
+ ],
+ "key": {
+  "X": {
+   "item": "nicoverse:titan_chunk"
+  }
+ },
+ "result": {
+  "item": "nicoverse:titan_helmet",
+  "count": 1
+ }
+}

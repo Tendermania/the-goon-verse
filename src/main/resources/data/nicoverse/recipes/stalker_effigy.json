@@ -1,0 +1,20 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  " D ",
+  "WDW",
+  " D "
+ ],
+ "key": {
+  "D": {
+   "item": "nicoverse:dream_shard"
+  },
+  "W": {
+   "item": "minecraft:black_wool"
+  }
+ },
+ "result": {
+  "item": "nicoverse:stalker_effigy",
+  "count": 1
+ }
+}

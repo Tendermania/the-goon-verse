@@ -1,0 +1,25 @@
+{
+ "display": {
+  "icon": {
+   "item": "nicoverse:antenna_blade"
+  },
+  "title": "Pest Control",
+  "description": "Defeat Nico Cockroach",
+  "frame": "challenge"
+ },
+ "criteria": {
+  "got": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": [
+       "nicoverse:antenna_blade"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "parent": "nicoverse:root"
+}

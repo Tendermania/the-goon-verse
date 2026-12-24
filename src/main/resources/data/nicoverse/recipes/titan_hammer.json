@@ -1,0 +1,20 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "XXX",
+  "XSX",
+  " S "
+ ],
+ "key": {
+  "X": {
+   "item": "nicoverse:titan_chunk"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  }
+ },
+ "result": {
+  "item": "nicoverse:titan_hammer",
+  "count": 1
+ }
+}

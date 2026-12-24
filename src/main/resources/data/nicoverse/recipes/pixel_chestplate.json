@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "X X",
+  "XXX",
+  "XXX"
+ ],
+ "key": {
+  "X": {
+   "item": "nicoverse:pixel_shard"
+  }
+ },
+ "result": {
+  "item": "nicoverse:pixel_chestplate",
+  "count": 1
+ }
+}

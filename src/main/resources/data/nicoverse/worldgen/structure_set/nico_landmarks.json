@@ -1,0 +1,22 @@
+{
+ "structures": [
+  {
+   "structure": "nicoverse:reddit_head",
+   "weight": 3
+  },
+  {
+   "structure": "nicoverse:clown_head",
+   "weight": 3
+  },
+  {
+   "structure": "nicoverse:bling_palace",
+   "weight": 2
+  }
+ ],
+ "placement": {
+  "type": "minecraft:random_spread",
+  "spacing": 11,
+  "separation": 7,
+  "salt": 81726354
+ }
+}

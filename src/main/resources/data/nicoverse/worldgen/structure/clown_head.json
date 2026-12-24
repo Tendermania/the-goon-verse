@@ -1,0 +1,8 @@
+{
+ "type": "nicoverse:landmark",
+ "kind": "clown_head",
+ "biomes": "#nicoverse:has_structure/clown_head",
+ "step": "surface_structures",
+ "spawn_overrides": {},
+ "terrain_adaptation": "beard_thin"
+}

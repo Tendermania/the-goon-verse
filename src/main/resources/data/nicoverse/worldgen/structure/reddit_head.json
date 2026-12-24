@@ -1,0 +1,8 @@
+{
+ "type": "nicoverse:landmark",
+ "kind": "reddit_head",
+ "biomes": "#nicoverse:has_structure/reddit_head",
+ "step": "surface_structures",
+ "spawn_overrides": {},
+ "terrain_adaptation": "beard_thin"
+}
