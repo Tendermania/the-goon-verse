@@ -186,7 +186,8 @@ public class SmokeTest {
 
     private static void worldgen(ServerLevel land) {
         check(land != null, "test dimension exists");
-        check(land.getChunkSource().getGenerator().getBiomeSource() instanceof NicoBiomeSource, "biome source installed");
+        check(land.getChunkSource().getGenerator().getBiomeSource() instanceof PatchedBiomes p && p.nicoverse$patches() != null,
+                "biome patches installed, game biome source kept");
         Map<String, Block> ground = Map.of("nico", Reg.CIRCUIT_TURF.get(), "murphy", Reg.NIGHTMARE_SOIL.get(),
                 "gym", Reg.GYM_TURF.get(), "murphy_grove", Blocks.GRASS_BLOCK);
         for (var e : ground.entrySet()) {

@@ -2,7 +2,7 @@
 
 ## Install
 1. Install Minecraft Forge for 1.20.1 (47.x).
-2. Put `the-goon-verse-1.20.1-1.1.0.jar` in your `mods` folder.
+2. Put `the-goon-verse-1.20.1-1.1.1.jar` in your `mods` folder.
 3. Make a new world (or explore chunks you have never visited) so the biomes can generate.
    Superflat and custom world types are left untouched.
 

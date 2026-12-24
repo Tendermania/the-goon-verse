@@ -14,6 +14,7 @@ minecraft {
         configureEach {
             workingDirectory project.file('run')
             mods { nicoverse { source sourceSets.main } }
+            args '--mixin.config=nicoverse.mixins.json'
         }
         client {}
         server { args '--nogui' }
@@ -36,4 +37,7 @@ processResources {
     filesMatching('META-INF/mods.toml') { expand 'version': version }
 }
 
-tasks.named('jar') { finalizedBy 'reobfJar' }
+tasks.named('jar') {
+    manifest { attributes 'MixinConfigs': 'nicoverse.mixins.json' }
+    finalizedBy 'reobfJar'
+}

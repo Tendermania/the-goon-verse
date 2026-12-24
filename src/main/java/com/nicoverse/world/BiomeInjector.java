@@ -19,7 +19,7 @@ import java.lang.reflect.Field;
 import java.util.List;
 import java.util.function.Supplier;
 
-/** Installs {@link NicoBiomeSource} into the overworld before the world loads. */
+/** Switches on {@link BiomePatches} for the overworld before the world loads. */
 public final class BiomeInjector {
     private BiomeInjector() {
     }
@@ -34,20 +34,15 @@ public final class BiomeInjector {
         ChunkGenerator gen = stem.generator();
         BiomeSource current = gen.getBiomeSource();
         long seed = server.getWorldData().worldGenOptions().seed();
-        if (current instanceof NicoBiomeSource mine) {
-            mine.setSeed(seed);
-            return;
-        }
-        if (!(current instanceof MultiNoiseBiomeSource)) return; // superflat and custom worlds are left alone
+        // Superflat and custom worlds are left alone.
+        if (!(current instanceof MultiNoiseBiomeSource) || !(current instanceof PatchedBiomes patched)) return;
         Registry<Biome> biomes = server.registryAccess().registryOrThrow(Registries.BIOME);
-        NicoBiomeSource source = new NicoBiomeSource(current, biome(biomes, "nico"), biome(biomes, "murphy"),
-                biome(biomes, "murphy_grove"), biome(biomes, "gym"));
-        source.setSeed(seed);
+        patched.nicoverse$setPatches(new BiomePatches(biome(biomes, "nico"), biome(biomes, "murphy"),
+                biome(biomes, "murphy_grove"), biome(biomes, "gym"), seed));
         try {
-            // Found by type so it works with both development and obfuscated field names.
-            set(gen, BiomeSource.class, source);
+            // The feature order was worked out without our biomes, so work it out again.
             Supplier<List<FeatureSorter.StepFeatureData>> features = Suppliers.memoize(() -> FeatureSorter.buildFeaturesPerStep(
-                    List.copyOf(source.possibleBiomes()), b -> b.value().getGenerationSettings().features(), true))::get;
+                    List.copyOf(current.possibleBiomes()), b -> b.value().getGenerationSettings().features(), true))::get;
             set(gen, Supplier.class, features);
         } catch (ReflectiveOperationException e) {
             LogUtils.getLogger().error("The Goon Verse could not add its biomes to this world", e);
