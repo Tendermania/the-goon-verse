@@ -423,7 +423,7 @@ ITEM_NAMES = {'pixel_shard': 'Pixel Shard', 'rgb_dust': 'RGB Dust', 'dream_shard
 
 
 def lang():
-    L = {'itemGroup.nicoverse': 'Nicoverse', 'effect.nicoverse.stunned': 'Stunned',
+    L = {'itemGroup.nicoverse': 'The Goon Verse', 'effect.nicoverse.stunned': 'Stunned',
          'subtitles.nicoverse.jumpscare': 'Something screeches'}
     for k, v in NAMES.items():
         L['entity.nicoverse.' + k] = v
@@ -716,7 +716,7 @@ def advancements():
             obj['display']['background'] = 'nicoverse:textures/block/circuit_turf.png'
         dump(os.path.join(D, 'advancements', name + '.json'), obj)
 
-    adv('root', n('pixel_shard'), 'Nicoverse', 'Find your first Pixel Shard')
+    adv('root', n('pixel_shard'), 'The Goon Verse', 'Find your first Pixel Shard')
     adv('cockroach', n('antenna_blade'), 'Pest Control', 'Defeat Nico Cockroach', 'root', frame='challenge')
     adv('professor', n('punchline_staff'), 'Class Dismissed', 'Defeat the Comedy Professor', 'root', frame='challenge')
     adv('stalker', n('lucid_charm'), 'Sweet Dreams', 'Defeat the Night Stalker', 'root', frame='challenge')

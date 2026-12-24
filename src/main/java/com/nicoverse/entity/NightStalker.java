@@ -43,6 +43,11 @@ public class NightStalker extends NicoBoss {
                 .add(Attributes.FOLLOW_RANGE, 64);
     }
 
+    @Override
+    protected boolean hasIntro() {
+        return false;
+    }
+
     public void setMode(Mode m) {
         mode = m;
         if (m == Mode.PEEK) setNoAi(true);
@@ -156,7 +161,7 @@ public class NightStalker extends NicoBoss {
             });
             cooldown = recovery(50);
         } else if (distance < 9) {
-            ring(ParticleTypes.SCULK_SOUL, position(), 4);
+            telegraph(position(), 4, 19);
             perform("slam", 32, 19, () -> shockwave(10, 9));
             cooldown = recovery(50);
         }
@@ -184,6 +189,12 @@ public class NightStalker extends NicoBoss {
     public void die(DamageSource source) {
         super.die(source);
         if (mode == Mode.BOSS && !level().isClientSide) Stalking.victory(this);
+    }
+
+    @Override
+    protected void tickDeath() {
+        if (deathTime == 69 && mode == Mode.BOSS && !level().isClientSide) Stalking.reward(this);
+        super.tickDeath();
     }
 
     @Override

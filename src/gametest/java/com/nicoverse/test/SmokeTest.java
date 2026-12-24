@@ -126,7 +126,9 @@ public class SmokeTest {
             log("moves seen: " + moves);
             for (String want : new String[]{"nico_cockroach:summon", "nico_cockroach:slam", "nico_cockroach:laser",
                     "comedy_professor:cast", "comedy_professor:prank", "murphyquest:grab", "jagg:suplex", "jagg:headbutt",
-                    "claude_burger:fuse", "joker:attack", "crashout:attack"}) {
+                    "claude_burger:fuse", "joker:attack", "crashout:attack",
+                    "nico_cockroach:intro", "comedy_professor:intro", "murphyquest:intro", "jagg:intro",
+                    "nico_cockroach:roar", "jagg:roar", "jagg:slam", "murphyquest:slam"}) {
                 check(moves.contains(want), "move " + want);
             }
             dream(level, player);
@@ -171,6 +173,8 @@ public class SmokeTest {
         dream.addFreshEntity(boss);
         boss.hurt(dream.damageSources().genericKill(), Float.MAX_VALUE);
         check(data.defeated, "defeating him is remembered");
+        for (int t = 0; t < 100 && !boss.isRemoved(); t++) boss.tick();
+        check(boss.isRemoved(), "death animation ends and removes him");
         check(player.level().dimension() == Level.OVERWORLD, "winner is sent home");
         check(player.getInventory().contains(new net.minecraft.world.item.ItemStack(Reg.NIGHTMARE_CLAW.get())), "stalker reward");
     }

@@ -5,7 +5,7 @@ license="All rights reserved"
 [[mods]]
 modId="nicoverse"
 version="${version}"
-displayName="Nicoverse"
+displayName="The Goon Verse"
 description='''Three new biomes, their bosses, and the people who live in them.'''
 
 [[dependencies.nicoverse]]

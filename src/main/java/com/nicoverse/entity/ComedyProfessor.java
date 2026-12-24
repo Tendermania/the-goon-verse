@@ -70,6 +70,7 @@ public class ComedyProfessor extends NicoBoss {
             marks.add(target.position().add(random.nextInt(9) - 4, 0, random.nextInt(9) - 4));
         }
         markTicks = 20;
+        marks.forEach(m -> telegraph(m, 1.6, 20));
     }
 
     private void prank(LivingEntity target, int joke) {
@@ -109,12 +110,11 @@ public class ComedyProfessor extends NicoBoss {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (level().isClientSide || markTicks <= 0) return;
+        if (level().isClientSide || isDeadOrDying() || markTicks <= 0) return;
         markTicks--;
         if (markTicks > 0) {
             if (markTicks % 4 == 0) marks.forEach(m -> {
-                ring(ParticleTypes.ELECTRIC_SPARK, m, 1.4);
-                ring(ParticleTypes.END_ROD, m, 0.4);
+                particles(ParticleTypes.ELECTRIC_SPARK, m.add(0, 1.0, 0), 6, 0.3, 0.05);
             });
             return;
         }

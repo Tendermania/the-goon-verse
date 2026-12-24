@@ -1,7 +1,6 @@
 package com.nicoverse.entity;
 
 import com.nicoverse.Reg;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.EntityType;
@@ -34,9 +33,7 @@ public class NicoCockroach extends NicoBoss {
             cooldown = 50;
         } else if (distance < 4.5) {
             if (random.nextInt(3) == 0) {
-                ring(ParticleTypes.FLAME, position(), 4);
-                perform("slam", 32, 19, () -> shockwave(enraged() ? 11 : 8, 9));
-                cooldown = recovery(50);
+                leapSlam(enraged() ? 11 : 8, 9);
             } else {
                 perform("attack", 16, 8, () -> {
                     sound(SoundEvents.PLAYER_ATTACK_SWEEP, 2.0F, 0.6F);
@@ -50,13 +47,18 @@ public class NicoCockroach extends NicoBoss {
             perform("laser", 52, -1, null);
             cooldown = recovery(80);
         } else {
-            startFlying(70);
-            cooldown = 20;
+            if (distance < 14 && random.nextBoolean()) {
+                leapSlam(enraged() ? 11 : 8, 9);
+            } else {
+                startFlying(70);
+                cooldown = 20;
+            }
         }
     }
 
     @Override
     protected void duringMove(String anim, int elapsed) {
+        super.duringMove(anim, elapsed);
         if (anim.equals("laser") && getTarget() != null) beamTick(getTarget(), elapsed, 14, 46, 4);
     }
 }

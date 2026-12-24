@@ -6,6 +6,7 @@ import sys
 import zlib
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
+from scipy import ndimage
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -81,46 +82,69 @@ def ellipses(a, rng, color, n, rx, ry, alpha=255, width=0):
     return to_arr(im)
 
 
-def paint(mat, side, w, h, S, rng):
+SHEETS = {}
+
+
+def sheet(name):
+    """The sheet with its see-through gaps filled from the nearest painted pixel, so no face has holes."""
+    if name not in SHEETS:
+        a = np.asarray(Image.open(os.path.join(HERE, 'sheets', name + '.png')).convert('RGBA'))
+        solid = a[..., 3] > 200
+        _, (iy, ix) = ndimage.distance_transform_edt(~solid, return_indices=True)
+        SHEETS[name] = Image.fromarray(a[iy, ix, :3])
+    return SHEETS[name]
+
+
+def paint_sheet(mat, side, w, h, S, cube):
+    src = sheet(mat['sheet'])
+    x0, y0, x1, y1 = mat['box']
+    if mat.get('ppu'):
+        swatch = src.crop((x0, y0, x1, y1))
+        k = S / mat['ppu']
+        swatch = swatch.resize((max(1, round(swatch.width * k)), max(1, round(swatch.height * k))), Image.LANCZOS)
+        t = np.asarray(swatch)
+        # mirrored tiling hides the seams
+        t = np.concatenate([t, t[:, ::-1]], 1)
+        t = np.concatenate([t, t[::-1]], 0)
+        out = t[np.arange(h) % t.shape[0]][:, np.arange(w) % t.shape[1]]
+    elif mat.get('region') and side not in ('top', 'bottom'):
+        a0, a1, b0, b1 = mat['region']
+        (cx, cy, cz), (cw, ch, cd) = cube.o, cube.s
+        lo, hi = {'front': (cx, cx + cw), 'back': (-(cx + cw), -cx),
+                  'right': (-(cz + cd), -cz), 'left': (cz, cz + cd)}[side]
+        if side in ('back', 'right'):
+            a0, a1 = -a1, -a0
+        u = np.clip((np.linspace(lo, hi, w * 2 + 1)[1::2] - a0) / (a1 - a0), 0, 1)
+        v = np.clip((b1 - np.linspace(cy + ch, cy, h * 2 + 1)[1::2]) / (b1 - b0), 0, 1)
+        sw, sh = max(1, round((x1 - x0) * S * (a1 - a0) / max(1, x1 - x0))), max(1, round(S * (b1 - b0)))
+        t = src.crop((x0, y0, x1, y1))
+        if mat.get('flip'):
+            t = t.transpose(Image.FLIP_LEFT_RIGHT)
+        t = np.asarray(t.resize((sw, sh), Image.LANCZOS))
+        out = t[np.round(v * (sh - 1)).astype(int)][:, np.round(u * (sw - 1)).astype(int)]
+    else:
+        t = src.crop((x0, y0, x1, y1))
+        if mat.get('flip'):
+            t = t.transpose(Image.FLIP_LEFT_RIGHT)
+        out = np.asarray(t.resize((w, h), Image.LANCZOS))
+    a = np.zeros((h, w, 4), np.float32)
+    a[..., :3] = out[..., :3]
+    a[..., 3] = mat.get('alpha') or 255
+    return a
+
+
+def neon_mask(a):
+    """Bright blue and violet pixels: the lightning seams and lit lenses."""
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    return (b > 150) & (b - np.minimum(r, g) > 90)
+
+
+def paint(mat, side, w, h, S, rng, cube=None):
     """Return an RGBA float array for one cube face."""
     kind, cols = mat['kind'], mat['colors']
     c = np.array(cols[0] if cols else (128, 128, 128), np.float32)
-    if kind == 'face':
-        face = Image.open(os.path.join(HERE, 'faces', mat['name'] + '.png')).convert('RGB')
-        face = face.resize((w, h), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.2, 80, 2))
-        if mat['name'] == 'crashout':
-            face = ImageEnhance.Color(face).enhance(0.7)
-        if mat['name'] == 'stalker':
-            face = ImageEnhance.Brightness(face).enhance(1.45)
-            face = ImageEnhance.Contrast(face).enhance(1.1)
-            # repaint the mouth and goatee that the glove hides in the source photo
-            over = Image.new('RGBA', face.size)
-            d = ImageDraw.Draw(over)
-            d.ellipse([0.10 * w, 0.58 * h, 0.90 * w, 1.10 * h], fill=(112, 72, 52, 255))
-            d.arc([0.22 * w, 0.52 * h, 0.78 * w, 1.02 * h], 30, 150, fill=(34, 22, 18, 255), width=max(3, h // 9))
-            d.arc([0.27 * w, 0.62 * h, 0.73 * w, 0.73 * h], 185, 355, fill=(34, 22, 18, 255), width=max(2, h // 22))
-            d.chord([0.33 * w, 0.64 * h, 0.67 * w, 0.82 * h], 10, 170, fill=(205, 192, 178, 255), outline=(96, 46, 40, 255))
-            face = face.convert('RGBA')
-            face.alpha_composite(over.filter(ImageFilter.GaussianBlur(1.2)))
-            face = face.convert('RGB')
-        if mat.get('paint') == 'jester':  # original diamond clown paint over the features
-            base = np.asarray(face, np.float32)
-            lum = base.mean(axis=2, keepdims=True)
-            white = np.clip(lum * 0.55 + 135, 0, 255) * np.array([1, 0.99, 0.95])
-            face = Image.fromarray((white * 0.85 + base * 0.15).astype(np.uint8))
-            over = Image.new('RGBA', face.size)
-            d = ImageDraw.Draw(over)
-            for ex, col in ((0.30, (20, 130, 125, 165)), (0.70, (230, 105, 25, 165))):
-                x, y = ex * w, 0.43 * h
-                d.polygon([(x, y - 0.17 * h), (x + 0.12 * w, y), (x, y + 0.17 * h), (x - 0.12 * w, y)], fill=col)
-                d.ellipse([x - 0.075 * w, y - 0.03 * h, x + 0.075 * w, y + 0.03 * h], fill=(246, 240, 232, 255))
-                d.ellipse([x - 0.028 * w, y - 0.028 * h, x + 0.028 * w, y + 0.028 * h], fill=(40, 22, 14, 255))
-            d.arc([0.22 * w, 0.52 * h, 0.78 * w, 0.82 * h], 15, 165, fill=(200, 30, 40, 255), width=max(2, w // 20))
-            for x in (0.22, 0.78):
-                d.ellipse([x * w - 3, 0.69 * h - 3, x * w + 3, 0.69 * h + 3], fill=(200, 30, 40, 255))
-            face = face.convert('RGBA')
-            face.alpha_composite(over)
-        return to_arr(face)
+    if kind == 'sheet':
+        return paint_sheet(mat, side, w, h, S, cube)
     a = arr(w, h, c)
     if kind == 'flat':
         noise(a, rng, 10, max(1, S // 2))
@@ -322,7 +346,11 @@ def build(name):
             if pw <= 0 or ph <= 0:
                 continue
             mat = c.faces.get(side, c.mat)
-            atlas[y0:y0 + ph, x0:x0 + pw] = paint(mat, side, pw, ph, S, rng)
+            tile = paint(mat, side, pw, ph, S, rng, c)
+            atlas[y0:y0 + ph, x0:x0 + pw] = tile
+            if mat.get('glow') == 'neon':
+                m = neon_mask(tile)
+                glow[y0:y0 + ph, x0:x0 + pw][m] = tile[m]
             if c.glow:
                 glow[y0:y0 + ph, x0:x0 + pw] = arr(pw, ph, c.glow)
     return parts, anims, width, height, img(atlas), (img(glow) if glow.any() else None)
@@ -388,9 +416,14 @@ def java_model(name, parts, anims, tw, th, has_glow):
                 sel = [k for k in kfs if k[1] == kind]
                 if not sel:
                     continue
-                frames = ', '.join(
-                    f'new Keyframe({jf(t)}, KeyframeAnimations.{fn}({jf(x)}, {jf(y)}, {jf(z)}), AnimationChannel.Interpolations.CATMULLROM)'
-                    for t, _, x, y, z in sel)
+                made, last = [], None
+                for t, _, x, y, z in sel:
+                    # very short steps are strikes and impacts: keep them sharp
+                    how = 'LINEAR' if last is not None and t - last <= 0.151 else 'CATMULLROM'
+                    made.append(f'new Keyframe({jf(t)}, KeyframeAnimations.{fn}({jf(x)}, {jf(y)}, {jf(z)}), '
+                                f'AnimationChannel.Interpolations.{how})')
+                    last = t
+                frames = ', '.join(made)
                 chain += (f'\n            .addAnimation("{part}", new AnimationChannel(AnimationChannel.Targets.{target},\n'
                           f'                {frames}))')
         out += [f'        return {chain}', '            .build();', '    }', '']

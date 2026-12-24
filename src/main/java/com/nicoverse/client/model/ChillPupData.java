@@ -18,7 +18,6 @@ public final class ChillPupData {
         PartDefinition root = mesh.getRoot().addOrReplaceChild("root", CubeListBuilder.create(), PartPose.offset(0.0F, 24.0F, 0.0F));
         PartDefinition p1 = root.addOrReplaceChild("body", CubeListBuilder.create()
                 .texOffs(0, 25).addBox(-6.0F, -10.0F, -4.0F, 12.0F, 10.0F, 8.0F)
-                .texOffs(63, 78).addBox(-4.0F, -4.2F, -4.3F, 8.0F, 1.2F, 0.4F)
                 .texOffs(69, 44).addBox(-8.5F, -13.0F, -5.0F, 4.0F, 5.0F, 4.0F)
                 .texOffs(86, 44).addBox(4.5F, -13.0F, -5.0F, 4.0F, 5.0F, 4.0F)
                 .texOffs(30, 61).addBox(-9.0F, -12.2F, -4.3F, 1.0F, 3.4F, 2.6F)

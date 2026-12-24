@@ -11,6 +11,8 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -34,6 +36,9 @@ public abstract class NicoBoss extends NicoMob {
     private BlockPos home;
     private boolean enraged;
     private int flyTicks;
+    private boolean introDone;
+    private boolean roarPending;
+    private boolean leaping;
 
     private static final class Wave {
         final Vec3 center;
@@ -104,17 +109,131 @@ public abstract class NicoBoss extends NicoMob {
         setNoGravity(false);
     }
 
+    // ------------------------------------------------------------ staging
+    /** The stalker makes its own entrance. */
+    protected boolean hasIntro() {
+        return true;
+    }
+
+    private boolean staged() {
+        String a = actionName();
+        return busy() && (a.equals("intro") || a.equals("roar"));
+    }
+
+    @Override
+    protected boolean beforeThink() {
+        if (!introDone && hasIntro()) {
+            introDone = true;
+            perform("intro", 50, 36, () -> {
+                sound(SoundEvents.ENDER_DRAGON_GROWL, 3.0F, 0.9F);
+                Net.shake(this, 32, 20);
+                dust(position(), 3);
+            });
+            sound(SoundEvents.WARDEN_EMERGE, 2.0F, 1.2F);
+            cooldown = 60;
+            return true;
+        }
+        if (roarPending && onGround()) {
+            roarPending = false;
+            stopFlying();
+            perform("roar", 40, 22, () -> {
+                sound(SoundEvents.ENDER_DRAGON_GROWL, 3.0F, 1.2F);
+                Net.shake(this, 32, 30);
+                particles(ParticleTypes.EXPLOSION, position().add(0, 2, 0), 12, 1.5, 0);
+                dust(position(), 4);
+                for (LivingEntity e : victims(7)) { // shove everyone off him, no damage
+                    Vec3 out = e.position().subtract(position()).multiply(1, 0, 1).normalize();
+                    e.push(out.x * 1.3, 0.5, out.z * 1.3);
+                    e.hurtMarked = true;
+                }
+            });
+            cooldown = 50;
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (staged() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        return super.hurt(source, amount);
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (level().isClientSide) return;
+        cancelMove();
+        waves.clear();
+        stopFlying();
+        entityData.set(BEAM, false);
+        bar.setProgress(0);
+        animate("death");
+        sound(SoundEvents.WARDEN_DEATH, 2.0F, 1.1F);
+    }
+
+    /** A three second fall instead of the usual tip-over. */
+    @Override
+    protected void tickDeath() {
+        deathTime++;
+        if (level().isClientSide) return;
+        if (deathTime % 6 == 0 && deathTime < 48) {
+            particles(ParticleTypes.EXPLOSION, position().add(0, getBbHeight() * 0.6, 0), 2, getBbWidth() * 0.5, 0);
+            sound(SoundEvents.GENERIC_EXPLODE, 0.6F, 1.6F);
+        }
+        if (deathTime == 49) {
+            dust(position(), 3);
+            Net.shake(this, 24, 16);
+            sound(SoundEvents.ANVIL_LAND, 1.5F, 0.5F);
+        }
+        if (deathTime >= 80 && !isRemoved()) {
+            particles(ParticleTypes.EXPLOSION_EMITTER, position().add(0, 1, 0), 1, 0, 0);
+            particles(ParticleTypes.END_ROD, position().add(0, 1, 0), 80, 0.8, 0.15);
+            remove(net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+        }
+    }
+
+    // ------------------------------------------------------------ leap slam
+    /** Crouch, spring at the target, crash down on a marked spot. */
+    protected void leapSlam(float radius, float damage) {
+        sound(SoundEvents.RAVAGER_ROAR, 2.0F, 0.8F);
+        perform("slam", 44, 28, () -> {
+            leaping = false;
+            shockwave(radius, damage);
+            smash(level(), blockPosition().below(), 2, 1.6F);
+        });
+        leaping = true;
+        cooldown = recovery(60);
+    }
+
+    @Override
+    protected void duringMove(String anim, int elapsed) {
+        if (!anim.equals("slam") || !leaping) return;
+        LivingEntity t = getTarget();
+        if (elapsed == 14 && t != null) {
+            Vec3 d = t.position().subtract(position()).multiply(1, 0, 1);
+            double dist = Math.min(d.length(), 9);
+            Vec3 v = d.normalize().scale(dist / 8.0);
+            setDeltaMovement(v.x, 0.85, v.z);
+            hasImpulse = true;
+            telegraph(position().add(d.normalize().scale(dist)), 4, 14);
+            sound(SoundEvents.ENDER_DRAGON_FLAP, 2.0F, 1.0F);
+        }
+        if (elapsed == 23) {
+            setDeltaMovement(getDeltaMovement().x * 0.3, -1.5, getDeltaMovement().z * 0.3);
+            hasImpulse = true;
+        }
+    }
+
     @Override
     public void aiStep() {
         super.aiStep();
-        if (level().isClientSide) return;
+        if (level().isClientSide || isDeadOrDying()) return;
         if (home == null) home = blockPosition();
 
         if (!enraged && getHealth() < getMaxHealth() * 0.5F) {
             enraged = true;
-            sound(SoundEvents.ENDER_DRAGON_GROWL, 3.0F, 1.2F);
-            Net.shake(this, 32, 30);
-            particles(ParticleTypes.EXPLOSION, position().add(0, 2, 0), 12, 1.5, 0);
+            roarPending = true;
         }
         if (enraged && tickCount % 4 == 0) particles(ParticleTypes.ANGRY_VILLAGER, position().add(0, getBbHeight(), 0), 1, 0.6, 0);
 
@@ -197,6 +316,7 @@ public abstract class NicoBoss extends NicoMob {
         aim = aim.add(step);
         entityData.set(AIM, aim.toVector3f());
         entityData.set(BEAM, true);
+        face(aim); // he turns with the beam, not ahead of it
         if (elapsed % 4 == 0) sound(SoundEvents.BEACON_AMBIENT, 2.0F, 2.0F);
         particles(ParticleTypes.FLAME, aim, 4, 0.2, 0.02);
         particles(ParticleTypes.SMOKE, aim, 2, 0.3, 0.01);
@@ -264,12 +384,14 @@ public abstract class NicoBoss extends NicoMob {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (home != null) tag.putLong("Home", home.asLong());
+        tag.putBoolean("Introduced", introDone);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("Home")) home = BlockPos.of(tag.getLong("Home"));
+        introDone = tag.getBoolean("Introduced");
         bar.setName(getDisplayName());
     }
 }

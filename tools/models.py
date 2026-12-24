@@ -55,132 +55,189 @@ def face(name, **kw):
     return M('face', name=name, **kw)
 
 
-# ------------------------------------------------------------------ head helpers
-def head(who, skin_c, hair_c, y=24, curls=0, glasses=None, short_hair=True, extra=(), children=(),
-         z=0, w=8, h=9, d=8, face_kw=None, eye=0.45):
+# ------------------------------------------------------------------ sprite sheet materials
+# Every mob is textured from the artist's sheet in tools/sheets/<name>.png.  Boxes are sheet pixels.
+def D(sheet, box, region=None, flip=False, alpha=None, glow=None):
+    """A piece of a sheet.  With region=(a0, a1, y0, y1) in model units the piece is projected
+    across every cube face that falls inside it, otherwise it is stretched over the one face."""
+    return M('sheet', sheet=sheet, box=box, region=region, flip=flip, alpha=alpha, glow=glow)
+
+
+def Tl(sheet, box, ppu=14, alpha=None, glow=None):
+    """A plain swatch of a sheet, tiled at ppu sheet pixels per model unit."""
+    return M('sheet', sheet=sheet, box=box, ppu=ppu, region=None, flip=False, alpha=alpha, glow=glow)
+
+
+def box_(x, y, z, w, h, d, mat, inflate=0.0, **faces):
+    return C(x, y, z, w, h, d, mat, inflate=inflate, **faces)
+
+
+def all_(mat):
+    return dict(front=mat, back=mat, left=mat, right=mat)
+
+
+# ------------------------------------------------------------------ head
+def head(face_mat, hair_m, skin_m, y=24, curls=0, glasses=None, short_hair=True, extra=(), children=(),
+         z=0, w=8, h=9, d=8, left=None, right=None, back=None, top=None):
     hw = w / 2
-    cubes = [C(-hw, y, z - d / 2, w, h, d, M('head', rgb(skin_c), rgb(hair_c)),
-               front=face(who, **(face_kw or {})))]
-    hm = hair(hair_c)
+    fbox = face_mat['box']
+    sheet = face_mat['sheet']
+    face_proj = D(sheet, fbox, region=(-hw, hw, y, y + h))
+    cubes = [C(-hw, y, z - d / 2, w, h, d, hair_m, front=face_proj, left=left or hair_m, right=right or hair_m,
+               back=back or hair_m, top=top or hair_m, bottom=skin_m)]
     if short_hair:
-        cubes += [C(-hw, y + h - 1, z - d / 2, w, 2, d, hm, inflate=0.25),
-                  C(-hw, y + 3, z + d / 2 - 2, w, h - 3, 2, hm, inflate=0.3)]
+        cubes += [C(-hw, y + h - 1, z - d / 2, w, 2, d, hair_m, inflate=0.25, front=face_proj),
+                  C(-hw, y + 3, z + d / 2 - 2, w, h - 3, 2, hair_m, inflate=0.3, back=back or hair_m)]
     if curls:  # a cloud of chunky curls framing the face
         r = curls
-        cubes += [C(-hw - r, y + 3, z - 2, r, h - 2, d - 1, hm),
-                  C(hw, y + 3, z - 2, r, h - 2, d - 1, hm),
-                  C(-hw - r + 1, y + h, z - 3, w + 2 * r - 2, r, d - 1, hm),
-                  C(-hw - r + 1, y + 1, z + d / 2, w + 2 * r - 2, h, r, hm)]
+        cubes += [C(-hw - r, y + 3, z - 2, r, h - 2, d - 1, hair_m),
+                  C(hw, y + 3, z - 2, r, h - 2, d - 1, hair_m),
+                  C(-hw - r + 1, y + h, z - 3, w + 2 * r - 2, r, d - 1, hair_m),
+                  C(-hw - r + 1, y + 1, z + d / 2, w + 2 * r - 2, h, r, hair_m)]
         spots = [(-hw - r - 1, y + 5, -1), (-hw - r - 1, y + 9, 1), (hw + r - 1, y + 4, 0),
                  (hw + r - 1, y + 8, -2), (-hw - 1, y + h + r - 1, -1), (hw - 2, y + h + r - 1, 0),
                  (-1, y + h + r - 1, 2), (-hw - r, y + 1, 1), (hw + r - 2, y + 1, 1),
                  (-hw - 1, y + h - 1, -d / 2 - 0.5), (hw - 1, y + h - 1, -d / 2 - 0.5),
                  (-2, y + h, -d / 2 - 0.4)]
         for i, (sx, sy, sz) in enumerate(spots):
-            cubes.append(C(sx, sy, z + sz, 2, 2, 2, hm, inflate=0.15 * (i % 3)))
-    if glasses:
-        g = flat(glasses)
-        gz = z - d / 2 - 0.8
-        gy = y + h * (1 - eye) - 1.2
-        for x0 in (-3.9, 0.4):
-            cubes += [C(x0, gy + 2.1, gz, 3.5, 0.45, 0.5, g), C(x0, gy, gz, 3.5, 0.45, 0.5, g),
-                      C(x0, gy, gz, 0.45, 2.5, 0.5, g), C(x0 + 3.05, gy, gz, 0.45, 2.5, 0.5, g)]
-        cubes += [C(-0.4, gy + 1.6, gz, 0.8, 0.45, 0.5, g),
-                  C(-hw - 0.3, gy + 1.8, gz, 0.4, 0.4, d / 2 + 1, g),
-                  C(hw - 0.1, gy + 1.8, gz, 0.4, 0.4, d / 2 + 1, g)]
+            cubes.append(C(sx, sy, z + sz, 2, 2, 2, hair_m, inflate=0.15 * (i % 3)))
+    if glasses:  # 3D frames sat exactly over the glasses painted on the sheet
+        (gx0, gy0, gx1, gy1), colour = glasses
+        cx0, cy0, cx1, cy1 = fbox
+        left_x = -hw + (gx0 - cx0) / (cx1 - cx0) * w
+        right_x = -hw + (gx1 - cx0) / (cx1 - cx0) * w
+        top_y = y + h - (gy0 - cy0) / (cy1 - cy0) * h
+        bot_y = y + h - (gy1 - cy0) / (cy1 - cy0) * h
+        g = flat(colour)
+        gz = z - d / 2 - 0.75
+        lw = (right_x - left_x - 0.7) / 2
+        for x0 in (left_x, left_x + lw + 0.7):
+            cubes += [C(x0, top_y - 0.3, gz, lw, 0.3, 0.45, g), C(x0, bot_y, gz, lw, 0.3, 0.45, g),
+                      C(x0, bot_y, gz, 0.3, top_y - bot_y, 0.45, g),
+                      C(x0 + lw - 0.3, bot_y, gz, 0.3, top_y - bot_y, 0.45, g)]
+        mid = bot_y + (top_y - bot_y) * 0.65
+        cubes += [C(left_x + lw, mid, gz, 0.7, 0.35, 0.45, g),
+                  C(-hw - 0.3, mid, gz, 0.4, 0.35, d / 2 + 1, g),
+                  C(hw - 0.1, mid, gz, 0.4, 0.35, d / 2 + 1, g)]
     cubes += list(extra)
     return P('head', (0, y, z), cubes, children)
 
 
-def limb(name, pivot, cubes, children=()):
-    return P(name, pivot, cubes, children)
-
-
-def humanoid(head_part, torso, arm, leg, hand=None, shoe=None, bulk=0, torso_front=None,
-             torso_extra=(), arm_r_extra=(), arm_l_extra=(), body_children=(), bare_fore=None):
-    """Proportions: legs 12, torso 12, head 9. bulk widens torso and limbs."""
+def humanoid(head_part, k, bulk=0, torso_extra=(), arm_r_extra=(), arm_l_extra=(), body_children=(), shoe=None):
+    """Proportions: legs 12, torso 12, head 9. bulk widens torso and limbs.  k holds sheet boxes."""
     b = bulk
-    hand = hand or skin('b07855')
-    shoe = shoe or flat('15151a')
+    s = k['sheet']
     tw, td, aw = 8 + 2 * b, 4 + b, 4 + b
     lw = 4 + b // 2
-    body = [C(-tw / 2, 18, -td / 2, tw, 6, td, torso, front=torso_front[0] if torso_front else None),
-            C(-tw / 2 + b / 2, 12, -td / 2 + 0.25, tw - b, 6, td - 0.5, torso,
-              front=torso_front[1] if torso_front else None)]
+    torso = k['torso_side']
+    tf = D(s, k['torso_front'], region=(-tw / 2, tw / 2, 12, 24))
+    tb = D(s, k['torso_back'], region=(-tw / 2, tw / 2, 12, 24))
+    tkw = dict(front=tf, back=tb, left=torso, right=torso, top=torso, bottom=torso)
+    body = [C(-tw / 2, 18, -td / 2, tw, 6, td, torso, **tkw),
+            C(-tw / 2 + b / 2, 12, -td / 2 + 0.25, tw - b, 6, td - 0.5, torso, **tkw)]
     body += list(torso_extra)
     kids = [head_part]
     for side, sx, extra in (('right', -1, arm_r_extra), ('left', 1, arm_l_extra)):
         x0 = -tw / 2 - aw if sx < 0 else tw / 2
         cx = x0 + aw / 2
-        upper = [C(x0, 18, -aw / 2, aw, 6, aw, arm, inflate=0.25 if b > 1 else 0)]
-        fore_m = bare_fore or arm
-        fore = [C(x0 + 0.25, 14, -aw / 2 + 0.25, aw - 0.5, 4, aw - 0.5, fore_m),
-                C(x0, 11, -aw / 2, aw, 3, aw, hand)] + list(extra)
+        region = (x0, x0 + aw, 11, 24)
+        front = D(s, k[f'arm_{side}'], region=region)
+        back = D(s, k.get(f'arm_{side}_back', k[f'arm_{side}']), region=region)
+        side_box = k.get(f'arm_{side}_side', k[f'arm_{side}'])
+        sides = D(s, side_box, region=(-aw / 2, aw / 2, 11, 24))
+        akw = dict(front=front, back=back, left=sides, right=sides, top=torso, bottom=k['skin'])
+        upper = [C(x0, 18, -aw / 2, aw, 6, aw, torso, inflate=0.25 if b > 1 else 0, **akw)]
+        fore = [C(x0 + 0.25, 14, -aw / 2 + 0.25, aw - 0.5, 4, aw - 0.5, torso, **akw),
+                C(x0, 11, -aw / 2, aw, 3, aw, k['skin'], **dict(akw, top=k['skin']))] + list(extra)
         kids.append(P(f'{side}_arm', (sx * (tw / 2 + 1), 22, 0), upper,
                       [P(f'{side}_forearm', (cx, 18, 0), fore)]))
     kids += list(body_children)
     parts = [P('body', (0, 12, 0), body, kids)]
     for side, x0 in (('right', -lw - 0.1), ('left', 0.1)):
         cx = x0 + lw / 2
-        parts.append(P(f'{side}_leg', (cx, 12, 0), [C(x0, 6, -lw / 2, lw, 6, lw, leg)],
+        lo = k.get('leg_floor', 0)
+        region = (x0, x0 + lw, lo, 12)
+        front = D(s, k[f'leg_{side}'], region=region)
+        back = D(s, k.get(f'leg_{side}_back', k[f'leg_{side}']), region=region)
+        sides = D(s, k.get(f'leg_{side}_side', k[f'leg_{side}']), region=(-lw / 2 - 1, lw / 2, lo, 12))
+        lkw = dict(front=front, back=back, left=sides, right=sides, top=k['pants'], bottom=k['pants'])
+        skw = dict(lkw)
+        if shoe:
+            sm = D(s, shoe[0] if side == 'right' else shoe[1])
+            skw = dict(front=sm, back=sm, left=sm, right=sm, top=k['pants'], bottom=k['pants'])
+        parts.append(P(f'{side}_leg', (cx, 12, 0), [C(x0, 6, -lw / 2, lw, 6, lw, k['pants'], **lkw)],
                        [P(f'{side}_shin', (cx, 6, 0),
-                          [C(x0 + 0.2, 2, -lw / 2 + 0.2, lw - 0.4, 4, lw - 0.4, leg),
-                           C(x0, 0, -lw / 2 - 1, lw, 2, lw + 1, shoe)])]))
+                          [C(x0 + 0.2, 2, -lw / 2 + 0.2, lw - 0.4, 4, lw - 0.4, k['pants'], **lkw),
+                           C(x0, 0, -lw / 2 - 1, lw, 2, lw + 1, k['pants'], **skw)])]))
     return parts
 
 
 # ------------------------------------------------------------------ 1. nico cockroach
 def roach():
-    shell, dark, belly, black = plate('6e3418'), plate('35170d'), plate('a4602c', seg=True), plate('17100e')
-    ant = plate('5a2a16', seg=True)
+    s = 'nico_cockroach'
+    hair_m = Tl(s, (1320, 70, 1470, 250), 12)
+    chitin = Tl(s, (262, 420, 402, 560), 9)
+    dark = Tl(s, (240, 790, 300, 900), 9)
+    black = Tl(s, (92, 850, 130, 920), 12)
+    ant = Tl(s, (1402, 440, 1416, 540), 9)
+    skin_m = Tl(s, (282, 90, 370, 130), 14)
 
     def antenna(side, sx):
-        base = (sx * 2.5, 45, -2)
-        pts = [base, (sx * 8, 53, -2), (sx * 15, 58, -1), (sx * 21, 54, -1), (sx * 23, 44, -1)]
+        pts = [(sx * 2.5, 45, -2), (sx * 8, 53, -2), (sx * 15, 58, -1), (sx * 21, 54, -1), (sx * 23, 44, -1)]
         widths = [2.2, 1.8, 1.4, 1.0]
         node = None
         for i in range(len(pts) - 1, 0, -1):
             (ax, ay, az), (bx, by, bz) = pts[i - 1], pts[i]
             n, w = 4, widths[i - 1]
             cubes = []
-            for k in range(n * 2 + 1):
-                t = k / (n * 2)
-                s = w + (0.5 if k % 2 == 0 else 0)
-                cubes.append(C(ax + (bx - ax) * t - s / 2, ay + (by - ay) * t - s / 2,
-                               az + (bz - az) * t - s / 2, s, s, s, ant))
+            for q in range(n * 2 + 1):
+                t = q / (n * 2)
+                sz = w + (0.5 if q % 2 == 0 else 0)
+                cubes.append(C(ax + (bx - ax) * t - sz / 2, ay + (by - ay) * t - sz / 2,
+                               az + (bz - az) * t - sz / 2, sz, sz, sz, ant))
             node = P(f'{side}_antenna{i}', pts[i - 1], cubes, [node] if node else [])
         return node
 
-    hd = head('roach', 'a86a45', '1c1210', y=32, z=-3, short_hair=False, extra=[
-        C(-4, 39.5, -6.5, 8, 3, 8, hair('1c1210'), inflate=0.3),
-        C(-5, 34, -4, 1, 7, 6, hair('1c1210')), C(4, 34, -4, 1, 7, 6, hair('1c1210')),
-        C(-4, 33, 1, 8, 8, 2, hair('1c1210')),
-        C(-3, 40.6, -7.8, 2.6, 0.9, 1, shell), C(0.4, 40.6, -7.8, 2.6, 0.9, 1, shell),
-        C(-4.6, 36, -7.8, 0.9, 4.6, 1, shell), C(3.7, 36, -7.8, 0.9, 4.6, 1, shell),
-        C(-3.6, 34.6, -7.8, 1, 1.6, 1, shell), C(2.6, 34.6, -7.8, 1, 1.6, 1, shell),
-        C(-2.6, 30.8, -7.6, 1, 2, 1, dark), C(1.6, 30.8, -7.6, 1, 2, 1, dark),
-        C(-1.9, 30.4, -7.6, 1, 0.9, 1, dark), C(0.9, 30.4, -7.6, 1, 0.9, 1, dark),
+    face_m = D(s, (238, 80, 416, 276))
+    back = D(s, (905, 70, 1118, 268))
+    hd = head(face_m, hair_m, skin_m, y=32, z=-3, short_hair=False, back=back, extra=[
+        C(-4, 39.5, -6.5, 8, 3, 8, hair_m, inflate=0.3),
+        C(-5, 34, -4, 1, 7, 6, hair_m), C(4, 34, -4, 1, 7, 6, hair_m),
+        C(-4, 33, 1, 8, 8, 2, hair_m, back=back),
+        C(-3, 40.6, -7.8, 2.6, 0.9, 1, ant), C(0.4, 40.6, -7.8, 2.6, 0.9, 1, ant),
+        C(-4.6, 36, -7.8, 0.9, 4.6, 1, ant), C(3.7, 36, -7.8, 0.9, 4.6, 1, ant),
+        C(-3.6, 34.6, -7.8, 1, 1.6, 1, ant), C(2.6, 34.6, -7.8, 1, 1.6, 1, ant),
+        C(-2.6, 30.8, -7.6, 1, 2, 1, black), C(1.6, 30.8, -7.6, 1, 2, 1, black),
+        C(-1.9, 30.4, -7.6, 1, 0.9, 1, black), C(0.9, 30.4, -7.6, 1, 0.9, 1, black),
     ], children=[antenna('right', -1), antenna('left', 1)])
-    chest = [C(-9, 24, -6, 9, 8, 9, belly if False else plate('9a5526', gloss=True)),
-             C(0, 24, -6, 9, 8, 9, plate('9a5526', gloss=True)),
-             C(-7, 20, -4.5, 14, 4, 7, belly), C(-5.5, 14, -4, 11, 6, 6, belly),
-             C(-4, 12, -3.5, 8, 2, 5, dark),
-             C(-7.5, 30, -3, 15, 4, 8, shell), C(-5, 33, -4, 10, 1.5, 3, dark),
-             C(-8, 22, 3, 16, 11, 3, dark)]
+    tf = D(s, (208, 312, 459, 646), region=(-9, 9, 12, 32))
+    tb = D(s, (942, 312, 1186, 646), region=(-9, 9, 12, 32))
+    tk = dict(front=tf, back=tb, left=chitin, right=chitin, top=chitin, bottom=dark)
+    chest = [C(-9, 24, -6, 9, 8, 9, chitin, **tk), C(0, 24, -6, 9, 8, 9, chitin, **tk),
+             C(-7, 20, -4.5, 14, 4, 7, chitin, **tk), C(-5.5, 14, -4, 11, 6, 6, chitin, **tk),
+             C(-4, 12, -3.5, 8, 2, 5, dark, **tk),
+             C(-7.5, 30, -3, 15, 4, 8, chitin, back=tb), C(-5, 33, -4, 10, 1.5, 3, dark),
+             C(-8, 22, 3, 16, 11, 3, dark, back=tb)]
     wings = []
+    wm = D(s, (975, 320, 1150, 560), region=(-8, 8, 8, 34))
     for side, sx in (('right', -1), ('left', 1)):
         x0 = -8 if sx < 0 else 0.2
+        wk = dict(front=wm, back=wm)
         wings.append(P(f'{side}_wing', (sx * 3, 32, 6), [
-            C(x0, 22, 5.6, 7.8, 12, 1, plate('4d2312', veins=True)),
-            C(x0 + 1, 13, 6, 6, 9, 0.8, plate('3e1c10', veins=True)),
-            C(x0 + 2.2, 8, 6.2, 3.6, 5, 0.6, plate('32160d', veins=True))]))
+            C(x0, 22, 5.6, 7.8, 12, 1, dark, **wk), C(x0 + 1, 13, 6, 6, 9, 0.8, dark, **wk),
+            C(x0 + 2.2, 8, 6.2, 3.6, 5, 0.6, dark, **wk)]))
     arms = []
     for side, sx in (('right', -1), ('left', 1)):
         m = (lambda x, w: x) if sx > 0 else (lambda x, w: -x - w)
-        upper = [C(m(8, 8), 25, -5, 8, 8, 8, plate('8a4a22', gloss=True), inflate=0.3),
-                 C(m(10, 6), 18, -3.5, 6, 8, 6, shell)]
-        fore = [C(m(10.5, 7), 13, -4.5, 7, 7, 7, plate('8a4a22', gloss=True)),
-                C(m(11, 6), 9, -4, 6, 4, 6, dark)]
+        fb = (60, 310, 166, 694) if sx < 0 else (501, 310, 603, 694)
+        bb = (643, 310, 745, 700) if sx < 0 else (808, 310, 907, 700)
+        x0 = -18 if sx < 0 else 8
+        fr = D(s, fb, region=(x0, x0 + 10, 2, 33))
+        bk = D(s, bb, region=(x0, x0 + 10, 2, 33))
+        sd = D(s, fb, region=(-5, 4, 2, 33))
+        ak = dict(front=fr, back=bk, left=sd, right=sd, top=chitin, bottom=dark)
+        upper = [C(m(8, 8), 25, -5, 8, 8, 8, chitin, inflate=0.3, **ak), C(m(10, 6), 18, -3.5, 6, 8, 6, chitin, **ak)]
+        fore = [C(m(10.5, 7), 13, -4.5, 7, 7, 7, chitin, **ak), C(m(11, 6), 9, -4, 6, 4, 6, dark, **ak)]
         claws = [C(m(11, 1.5), 3, -4.5, 1.5, 6, 1.5, black), C(m(13.2, 1.5), 2, -3.5, 1.5, 7, 1.5, black),
                  C(m(15.4, 1.5), 3, -2.5, 1.5, 6, 1.5, black), C(m(10, 1.5), 5, -1, 1.5, 4, 1.5, black)]
         arms.append(P(f'{side}_arm', (sx * 10, 30, -1), upper,
@@ -189,9 +246,14 @@ def roach():
     legs = []
     for side, sx in (('right', -1), ('left', 1)):
         m = (lambda x, w: x) if sx > 0 else (lambda x, w: -x - w)
-        thigh = [C(m(2.5, 6), 8, -5, 6, 8, 7, shell), C(m(5, 4), 6, -6.5, 4, 4, 4, black, inflate=0.2)]
-        shin = [C(m(5.5, 5), 3, -5, 5, 5, 5, shell), C(m(7, 4), 1, -3, 4, 3, 4, dark),
-                C(m(6, 7), 0, -6, 7, 2, 7, dark),
+        lb = (193, 690, 313, 980) if sx < 0 else (358, 690, 477, 980)
+        x0 = -13.5 if sx < 0 else 2
+        fr = D(s, lb, region=(x0, x0 + 11.5, 0, 16))
+        sd = D(s, lb, region=(-8, 3, 0, 16))
+        lk = dict(front=fr, back=fr, left=sd, right=sd, top=dark, bottom=dark)
+        thigh = [C(m(2.5, 6), 8, -5, 6, 8, 7, chitin, **lk), C(m(5, 4), 6, -6.5, 4, 4, 4, black, inflate=0.2)]
+        shin = [C(m(5.5, 5), 3, -5, 5, 5, 5, dark, **lk), C(m(7, 4), 1, -3, 4, 3, 4, dark, **lk),
+                C(m(6, 7), 0, -6, 7, 2, 7, dark, **lk),
                 C(m(5.5, 1.5), 0, -9, 1.5, 1.5, 3, black), C(m(8.7, 1.5), 0, -10, 1.5, 1.5, 4, black),
                 C(m(11.8, 1.5), 0, -8.5, 1.5, 1.5, 3, black)]
         legs.append(P(f'{side}_leg', (sx * 4, 14, 0), thigh, [P(f'{side}_shin', (sx * 7, 7, -3), shin)]))
@@ -200,23 +262,41 @@ def roach():
 
 # ------------------------------------------------------------------ 2. burger
 def burger():
-    bun, bun_in = M('bun', rgb('b8651f')), cloth('d99a4e')
-    patty, cheese = M('patty', rgb('4a2414')), M('flat', rgb('f2a81d'))
-    lettuce, tomato = M('lettuce', rgb('5a9a2a')), cloth('c2271c')
-    crab = plate('9c3a12', gloss=True)
-    black = plate('1a0f0c')
-    top = [C(-9, 22, -7, 18, 3, 14, bun), C(-8, 25, -6, 16, 2, 12, bun), C(-6, 27, -5, 12, 2, 10, bun)]
-    for i, (x, z) in enumerate([(-5, -3), (-1, -1), (3, -4), (1, 2), (-4, 2), (4, 1), (-2, -4)]):
-        top.append(C(x, 29, z, 1.4, 0.5, 0.9, flat('f4e0b0')))
+    s = 'claude_burger'
+    seeds = Tl(s, (470, 40, 800, 165), 20)
+    lettuce = Tl(s, (345, 472, 900, 515), 27)
+    tomato = Tl(s, (25, 470, 305, 520), 22)
+    patty = Tl(s, (430, 600, 830, 680), 24)
+    cheese = Tl(s, (450, 537, 800, 562), 22)
+    bun_in = Tl(s, (425, 705, 830, 790), 24)
+    crab = Tl(s, (178, 812, 285, 872), 24)
+    joint = Tl(s, (330, 995, 425, 1045), 22)
+    black = Tl(s, (360, 1090, 385, 1130), 14)
+    seed = Tl(s, (597, 72, 604, 80), 8)
+    bf = D(s, (371, 12, 884, 174), region=(-9, 9, 22, 29))
+    br = D(s, (13, 12, 340, 170), region=(-7, 7, 22, 29))
+    bl = D(s, (914, 12, 1242, 170), region=(-7, 7, 22, 29))
+    bb = D(s, (14, 207, 318, 364), region=(-9, 9, 22, 29))
+    tk = dict(front=bf, right=br, left=bl, back=bb, top=seeds, bottom=bun_in)
+    top = [C(-9, 22, -7, 18, 3, 14, seeds, **tk), C(-8, 25, -6, 16, 2, 12, seeds, **tk),
+           C(-6, 27, -5, 12, 2, 10, seeds, **tk)]
+    for x, z in [(-5, -3), (-1, -1), (3, -4), (1, 2), (-4, 2), (4, 1), (-2, -4)]:
+        top.append(C(x, 29, z, 1.4, 0.5, 0.9, seed))
+    pf = D(s, (428, 532, 826, 683), region=(-9.5, 9.5, 8.5, 15))
+    psr = D(s, (14, 596, 378, 700), region=(-7.5, 7.5, 9, 13))
+    psl = D(s, (876, 596, 1240, 700), region=(-7.5, 7.5, 9, 13))
+    pk = dict(front=pf, back=pf, right=psr, left=psl)
     mid = [C(-10, 20, -7.5, 20, 2, 15, lettuce), C(-9.5, 17, -7, 4, 3, 14, tomato),
-           C(5.5, 17, -7, 4, 3, 14, tomato), C(-9, 12, -7, 18, 3, 14, patty),
+           C(5.5, 17, -7, 4, 3, 14, tomato), C(-9, 12, -7, 18, 3, 14, patty, **pk),
            C(-9.5, 10.6, -7.5, 19, 1.6, 15, cheese), C(-8, 8, -7.4, 2, 3, 1, cheese),
-           C(5, 8.5, -7.4, 2, 2.5, 1, cheese), C(-9, 9, -7, 18, 2, 14, patty),
+           C(5, 8.5, -7.4, 2, 2.5, 1, cheese), C(-9, 9, -7, 18, 2, 14, patty, **pk),
            C(-9.6, 7.6, -7.4, 19.2, 1.4, 14.8, lettuce), C(-8.5, 4, -6.5, 17, 4, 13, bun_in),
-           C(-5.5, 12, -5, 11, 10, 8, cloth('3b1a0c'))]
+           C(-5.5, 12, -5, 11, 10, 8, patty)]
+    hair_m = Tl(s, (400, 205, 450, 290), 18)
     head_p = P('head', (0, 16, -6), [
-        C(-5, 10.5, -9, 10, 11.5, 4, M('head', rgb('c98a5c'), rgb('2b1a12')), front=face('burger')),
-        C(-6, 19, -8.5, 2, 3, 3, hair('2b1a12')), C(4, 19, -8.5, 2, 3, 3, hair('2b1a12'))])
+        C(-5, 10.5, -9, 10, 11.5, 4, hair_m, front=D(s, (481, 199, 769, 448)),
+          right=D(s, (353, 199, 457, 446)), left=D(s, (796, 199, 901, 446))),
+        C(-6, 19, -8.5, 2, 3, 3, hair_m), C(4, 19, -8.5, 2, 3, 3, hair_m)])
     body = P('body', (0, 8, 0), mid, [P('bun', (0, 22, 0), top), head_p])
     legs = []
     for side, sx in (('right', -1), ('left', 1)):
@@ -225,7 +305,7 @@ def burger():
             reach = [2, 1, 0][i]
             legs.append(P(f'{side}_leg{i}', (sx * 8, 11, z), [
                 C(m(8, 6 + reach), 10, z - 1.5, 6 + reach, 3, 3, crab),
-                C(m(13 + reach, 3), 5, z - 1.5, 3, 6, 3, crab, inflate=0.2),
+                C(m(13 + reach, 3), 5, z - 1.5, 3, 6, 3, joint, inflate=0.2),
                 C(m(14 + reach, 2), 1.5, z - 1, 2, 4, 2, black),
                 C(m(14.3 + reach, 1), 0, z - 0.5, 1, 1.6, 1, black)]))
     return [body] + legs
@@ -233,96 +313,177 @@ def burger():
 
 # ------------------------------------------------------------------ 3. professor
 def professor():
-    tweed, gold = M('tweed', rgb('4a3328')), metal('d8a832')
-    mono = [C(-3.7, 31.9, -5, 3.8, 0.6, 0.6, gold), C(-3.7, 28.9, -5, 3.8, 0.6, 0.6, gold),
-            C(-3.7, 28.9, -5, 0.6, 3.6, 0.6, gold), C(-0.5, 28.9, -5, 0.6, 3.6, 0.6, gold),
-            C(-3.8, 21, -5, 0.35, 8.2, 0.35, gold)]
-    hd = head('professor', 'd08a62', '24140e', curls=2, extra=mono)
-    ex = [C(-3, 22.6, -2.9, 2.6, 2.2, 1, cloth('7c1523')), C(0.4, 22.6, -2.9, 2.6, 2.2, 1, cloth('7c1523')),
-          C(-0.6, 23, -3.1, 1.2, 1.4, 1, cloth('59101a')),
-          C(-4.3, 12, -2.7, 8.6, 1, 5.4, cloth('2a1d16'))]
-    shirt = M('suit', rgb('4a3328'), rgb('eeeae4'))
-    cane = [C(-7, 0.5, -4.5, 1.2, 15, 1.2, cloth('3a2012')), C(-7.6, 15.5, -5.1, 2.4, 2.4, 2.4, gold)]
-    parts = humanoid(hd, tweed, tweed, cloth('2c2420'), hand=skin('d08a62'), shoe=cloth('3c2314'),
-                     torso_front=(shirt, None), torso_extra=ex, arm_r_extra=cane)
-    return parts
+    s = 'comedy_professor'
+    hair_m = Tl(s, (570, 70, 830, 330), 26)
+    skin_m = Tl(s, (240, 345, 330, 385), 20)
+    gold = Tl(s, (24, 484, 104, 560), 30)
+    wood = Tl(s, (1174, 620, 1204, 900), 22)
+    pants = Tl(s, (240, 890, 370, 1100), 22)
+    face_m = D(s, (121, 118, 353, 390))
+    mono = [C(-3.2, 29.2, -4.9, 2.8, 0.35, 0.45, gold), C(-3.2, 31.5, -4.9, 2.8, 0.35, 0.45, gold),
+            C(-3.2, 29.2, -4.9, 0.35, 2.65, 0.45, gold), C(-0.75, 29.2, -4.9, 0.35, 2.65, 0.45, gold),
+            C(-3.5, 22.6, -4.9, 0.3, 6.8, 0.3, gold)]
+    hd = head(face_m, hair_m, skin_m, curls=2, extra=mono, back=D(s, (510, 40, 890, 392)))
+    bow = D(s, (1137, 434, 1236, 490))
+    ex = [C(-1.5, 21.4, -2.8, 1.3, 1.7, 0.7, bow), C(0.2, 21.4, -2.8, 1.3, 1.7, 0.7, bow),
+          C(-0.3, 21.8, -2.95, 0.6, 0.9, 0.6, bow)]
+    # the walking cane runs straight through the fist (x -6, z -2) and reaches the floor
+    cane = [C(-6.55, 0, -2.75, 1.1, 14.4, 1.1, wood), C(-7.2, 14.2, -3.4, 2.4, 2.4, 2.4, gold),
+            C(-7.3, 11.4, -3.15, 2.6, 0.7, 0.7, skin_m), C(-7.3, 12.3, -3.15, 2.6, 0.7, 0.7, skin_m),
+            C(-7.3, 13.2, -3.15, 2.6, 0.7, 0.7, skin_m)]
+    k = dict(sheet=s, torso_front=(208, 437, 572, 857), torso_back=(752, 437, 990, 857),
+             torso_side=Tl(s, (800, 620, 960, 840), 26), skin=skin_m, pants=pants,
+             arm_right=(18, 481, 188, 857), arm_left=(591, 481, 667, 857),
+             arm_right_side=(591, 481, 667, 857), arm_left_side=(1012, 481, 1076, 857),
+             leg_right=(230, 877, 380, 1219), leg_left=(409, 877, 555, 1219), leg_right_side=(81, 878, 203, 1219),
+             leg_left_side=(81, 878, 203, 1219))
+    return humanoid(hd, k, torso_extra=ex, arm_r_extra=cane)
 
 
-# ------------------------------------------------------------------ 4. jester minion
+# ------------------------------------------------------------------ 4. joker minion
 def jester():
-    # An original clown: teal curls, orange/teal motley and diamond paint.
-    teal, orange = cloth('147d78'), cloth('d86018')
-    hd = head('jester', 'e8e4dc', '12695f', curls=2, face_kw={'paint': 'jester'}, extra=[
-        C(-1, 27, -5.4, 2, 2, 1.4, flat('e02020'))])
-    ex = [C(-5, 23, -3, 10, 1.4, 6, M('motley', rgb('f0e6c8'), rgb('d86018'))),
-          C(-0.7, 21, -2.6, 1.4, 1.4, 0.8, flat('f2c230')), C(-0.7, 17, -2.6, 1.4, 1.4, 0.8, flat('f2c230')),
-          C(-4.2, 11.6, -2.6, 8.4, 1.2, 5.2, flat('f2c230'))]
-    motley = M('motley', rgb('147d78'), rgb('d86018'))
-    dagger = [C(-6.6, 11, -3.2, 1.2, 2.6, 1.2, cloth('4a2a14')), C(-7.4, 11.4, -4.2, 2.8, 2, 1, metal('b8902c')),
-              C(-6.5, 11.6, -11, 1, 1.6, 7, metal('d8dee6')), C(-6.3, 11.9, -12.4, 0.6, 1, 1.4, metal('f4f8ff'))]
-    return humanoid(hd, motley, teal, orange, hand=flat('f4f4f4'), shoe=cloth('6a1a50'),
-                    torso_extra=ex, arm_r_extra=dagger)
+    s = 'joker'
+    hair_m = Tl(s, (805, 50, 970, 200), 20)
+    skin_m = Tl(s, (80, 465, 135, 505), 16)
+    suit = Tl(s, (1140, 790, 1190, 950), 20)
+    pants = Tl(s, (50, 720, 95, 900), 20)
+    face_m = D(s, (252, 90, 410, 240))
+    hd = head(face_m, hair_m, skin_m, curls=2, back=D(s, (778, 22, 1000, 232)),
+              extra=[C(-4, 32.2, -4.6, 8, 1.6, 2, hair_m, inflate=0.3)])
+    ex = [C(-5, 23, -3, 10, 1.4, 6, suit), C(-4.2, 11.6, -2.6, 8.4, 1.2, 5.2, pants)]
+    blade = D(s, (1384, 618, 1414, 792))
+    handle = D(s, (1374, 818, 1420, 928))
+    brass = Tl(s, (1362, 803, 1434, 815), 24)
+    dagger = [C(-6.6, 10.8, -2.9, 1.2, 3, 1.2, handle), C(-7.4, 11.3, -3.5, 2.8, 2, 0.8, brass),
+              C(-6.3, 11.5, -10.5, 0.6, 1.6, 7, blade), C(-6.2, 11.9, -12, 0.4, 0.9, 1.5, blade),
+              C(-7, 11.4, 1.6, 2, 1.8, 0.8, brass)]
+    k = dict(sheet=s, torso_front=(712, 729, 892, 966), torso_back=(1201, 733, 1321, 966), torso_side=suit,
+             skin=skin_m, pants=pants,
+             arm_right=(67, 202, 150, 509), arm_left=(511, 202, 593, 509), arm_right_back=(670, 202, 750, 510),
+             arm_left_back=(1026, 202, 1107, 510), arm_right_side=(403, 703, 481, 960),
+             arm_left_side=(513, 703, 591, 960),
+             leg_right=(242, 498, 328, 669), leg_left=(333, 498, 418, 669), leg_right_back=(802, 498, 886, 669),
+             leg_left_back=(890, 498, 973, 669), leg_right_side=(37, 702, 105, 977), leg_left_side=(235, 702, 302, 976))
+    return humanoid(hd, k, torso_extra=ex, arm_r_extra=dagger)
 
 
 # ------------------------------------------------------------------ 5. golden king
 def goldking():
-    black, gold = M('tweed', rgb('1d1a18')), metal('e0a828')
-    hd = head('goldking', 'b06a40', '15100c', extra=[
-        C(-4.5, 34, -4.5, 9, 2, 9, gold),
-        C(-4.5, 36, -4.5, 2, 3, 2, gold), C(2.5, 36, -4.5, 2, 3, 2, gold), C(-1, 36, -4.5, 2, 4, 2, gold),
-        C(-4.5, 36, 2.5, 2, 3, 2, gold), C(2.5, 36, 2.5, 2, 3, 2, gold),
-        C(-0.6, 37.5, -5, 1.2, 1.2, 0.6, flat('c01830'), glow=rgb('ff3050'))])
-    chain = [C(-3, 21, -3.4, 0.8, 3, 0.8, gold), C(2.2, 21, -3.4, 0.8, 3, 0.8, gold),
-             C(-2.4, 19, -3.4, 0.8, 2.4, 0.8, gold), C(1.6, 19, -3.4, 0.8, 2.4, 0.8, gold),
-             C(-2, 16, -3.8, 4, 3.2, 1, gold, glow=rgb('ffc840')),
-             C(-0.6, 17, -4.2, 1.2, 1.2, 0.5, flat('fff0a0'), glow=rgb('ffffd0'))]
+    s = 'golden_king'
+    hair_m = Tl(s, (60, 30, 270, 160), 24)
+    skin_m = Tl(s, (60, 750, 200, 810), 22)
+    pants = Tl(s, (50, 900, 135, 1180), 24)
+    gold = Tl(s, (335, 130, 560, 160), 24)
+    face_m = D(s, (338, 198, 542, 438))
+    crown_f = D(s, (323, 23, 575, 168), region=(-4.5, 4.5, 34, 40))
+    crown_o = D(s, (615, 23, 854, 161), region=(-4.5, 4.5, 34, 40))
+    ck = dict(front=crown_f, back=crown_o, left=crown_o, right=crown_o)
+    hd = head(face_m, hair_m, skin_m, right=D(s, (56, 197, 251, 433)), left=D(s, (864, 196, 1018, 436)),
+              back=D(s, (624, 196, 818, 436)), extra=[
+        C(-4.5, 34, -4.5, 9, 2, 9, gold, **ck),
+        C(-4.5, 36, -4.5, 2, 3, 2, gold, **ck), C(2.5, 36, -4.5, 2, 3, 2, gold, **ck),
+        C(-1, 36, -4.5, 2, 4, 2, gold, **ck), C(-4.5, 36, 2.5, 2, 3, 2, gold, **ck),
+        C(2.5, 36, 2.5, 2, 3, 2, gold, **ck),
+        C(-0.6, 37.5, -5, 1.2, 1.2, 0.6, D(s, (1134, 250, 1163, 303)))])
+    link = D(s, (1044, 906, 1072, 1158))
+    pend = D(s, (803, 1068, 892, 1157))
+    chain = [C(-3, 21, -3.5, 0.8, 3, 0.5, link), C(2.2, 21, -3.5, 0.8, 3, 0.5, link),
+             C(-2.4, 19, -3.5, 0.8, 2.4, 0.5, link), C(1.6, 19, -3.5, 0.8, 2.4, 0.5, link),
+             C(-2, 15.6, -3.8, 4, 3.8, 0.8, pend)]
+    black = Tl(s, (700, 560, 940, 800), 26)
     hood = [C(-6, 22, -0.5, 12, 3.5, 4, black)]
     ring = [C(-9, 12, -2.6, 1.6, 1.2, 0.8, gold)]
     watch = [C(5.3, 13.8, -2.7, 4.4, 1.6, 5.4, gold)]
-    return humanoid(hd, black, black, cloth('151412'), hand=skin('b06a40'), shoe=cloth('0e0d0c'), bulk=2,
-                    torso_extra=chain + hood, arm_r_extra=ring, arm_l_extra=watch)
+    k = dict(sheet=s, torso_front=(266, 488, 620, 845), torso_back=(672, 488, 982, 844), torso_side=black,
+             skin=skin_m, pants=pants, arm_right=(30, 499, 232, 821), arm_left=(1025, 497, 1226, 824),
+             leg_right=(36, 876, 152, 1214), leg_left=(360, 876, 483, 1213), leg_right_side=(185, 876, 302, 1214),
+             leg_left_side=(509, 876, 649, 1214))
+    return humanoid(hd, k, bulk=2, torso_extra=chain + hood, arm_r_extra=ring, arm_l_extra=watch)
 
 
 # ------------------------------------------------------------------ 6. geek squad
 def geek():
-    suit, glow = plate('171425'), rgb('9040ff')
-    neon = flat('8a3cf0')
-    hd = head('geek', 'b07a52', '2a1a18', curls=3, glasses='10101a', eye=0.27)
-    chest = [C(-5.2, 17, -3.4, 10.4, 6, 1, M('emblem', rgb('12101c'), rgb('c8ccd8'), text='GEEK')),
-             C(-5.8, 22.8, -3.5, 11.6, 0.8, 1, neon, glow=glow), C(-5.2, 16.6, -3.5, 10.4, 0.6, 1, neon, glow=glow),
-             C(-6, 22, -3, 2, 2.4, 6, cloth('5a1496')), C(4, 22, -3, 2, 2.4, 6, cloth('5a1496'))]
-    cape = P('cape', (0, 23, 3), [C(-7, 3, 2.8, 14, 20, 1, cloth('5a1496', folds=True))])
-    bolt = M('bolt', rgb('171425'), rgb('48a0ff'))
-    return humanoid(hd, suit, bolt, bolt, hand=plate('22203a'), shoe=plate('3a1480'), bulk=2,
-                    torso_extra=chest, body_children=[cape])
+    s = 'geek_squad'
+    hair_m = Tl(s, (1010, 90, 1160, 240), 22)
+    skin_m = Tl(s, (150, 98, 195, 122), 14)
+    suit = Tl(s, (560, 470, 660, 560), 20, glow='neon')
+    pants = Tl(s, (516, 700, 610, 900), 22, glow='neon')
+    purple = Tl(s, (505, 765, 615, 785), 16)
+    face_m = D(s, (98, 80, 240, 265), glow='neon')
+    prof = (372, 80, 515, 268)
+    hd = head(face_m, hair_m, skin_m, curls=3, glasses=((101, 135, 238, 173), '10101a'),
+              left=D(s, prof, glow='neon'), right=D(s, prof, flip=True, glow='neon'))
+    badge = D(s, (1097, 697, 1309, 830), glow='neon')
+    chest = [C(-5.2, 17, -3.5, 10.4, 6, 1, purple, front=badge),
+             C(-6, 22, -3, 2, 2.4, 6, purple), C(4, 22, -3, 2, 2.4, 6, purple)]
+    cm = D(s, (862, 345, 1094, 648))
+    cape = P('cape', (0, 23, 3), [C(-7, 3, 2.8, 14, 20, 1, purple, front=cm, back=cm)])
+    k = dict(sheet=s, torso_front=(228, 318, 500, 643), torso_back=(1180, 340, 1385, 645), torso_side=suit,
+             skin=skin_m, pants=pants,
+             arm_right=(33, 311, 167, 644), arm_left=(550, 311, 667, 640), arm_right_side=(712, 318, 813, 645),
+             arm_left_side=(1419, 341, 1506, 644),
+             leg_right=(33, 687, 185, 900), leg_left=(249, 687, 401, 900), leg_right_back=(702, 688, 842, 930),
+             leg_left_back=(929, 688, 1060, 930), leg_floor=2)
+    parts = humanoid(hd, k, bulk=2, torso_extra=chest, body_children=[cape],
+                     shoe=((20, 925, 188, 993), (246, 925, 426, 993)))
+    for p in walk(parts):  # the lightning seams on the suit light up
+        for c in p.cubes:
+            for m in list(c.faces.values()):
+                if m.get('sheet') == s and p.name != 'head':
+                    m['glow'] = 'neon'
+    return parts
+
+
+def walk(parts):
+    for p in parts:
+        yield p
+        yield from walk(p.children)
 
 
 # ------------------------------------------------------------------ 7. night stalker
 def stalker():
-    # Original nightmare outfit: beanie, ribbed violet/bone jersey, long bone-needle fingers.
-    jersey = M('stripes', rgb('2a1840'), rgb('b8ac8c'))
-    ink = M('ink', rgb('9a6844'), rgb('2a2422'))
-    beanie = cloth('101014', folds=True)
-    hd = head('stalker', '7a5038', '140e0c', curls=1, glasses='0c0c0e', short_hair=False, eye=0.33, extra=[
-        C(-4.5, 30.5, -4.5, 9, 4.5, 9, beanie), C(-3.5, 35, -3.5, 7, 1.5, 7, beanie),
-        C(-1, 31.5, -4.8, 2, 1.6, 0.4, flat('e8e4d8'))])
+    s = 'night_stalker'
+    hair_m = Tl(s, (620, 140, 800, 260), 18)
+    skin_m = Tl(s, (870, 320, 945, 345), 18)
+    jersey = Tl(s, (452, 490, 630, 640), 24)
+    pants = Tl(s, (460, 700, 600, 960), 24)
+    beanie = Tl(s, (1270, 110, 1470, 200), 26)
+    brass = Tl(s, (95, 575, 220, 630), 24)
+    steel = Tl(s, (97, 660, 106, 760), 12)
+    face_m = D(s, (244, 76, 408, 275))
+    bf = D(s, (1241, 76, 1504, 276), region=(-4.5, 4.5, 30.5, 36.5))
+    bk = dict(front=bf, back=bf)
+    hd = head(face_m, hair_m, skin_m, curls=1, glasses=((240, 158, 414, 212), '0c0c0e'), short_hair=False,
+              extra=[C(-4.5, 30.5, -4.5, 9, 4.5, 9, beanie, **bk), C(-3.5, 35, -3.5, 7, 1.5, 7, beanie, **bk)])
     needles = []
-    bone, steel = plate('6a5436'), metal('c8d0d8')
     for i in range(4):
         x = -9.6 + i * 1.15
-        needles += [C(x, 8, -2.4 + i * 0.2, 0.7, 3.2, 0.7, bone),
+        needles += [C(x, 8, -2.4 + i * 0.2, 0.7, 3.2, 0.7, brass),
                     C(x + 0.1, 1.5 + abs(i - 1.5), -2.3 + i * 0.2, 0.45, 6.5 - abs(i - 1.5), 0.45, steel)]
-    needles += [C(-9.4, 10.8, -2.8, 4.6, 2.4, 5.6, plate('5a4628'))]
-    logo = [C(-3, 19.5, -2.65, 6, 1.2, 0.3, M('emblem', rgb('2a1840'), rgb('d8b860'), text='SLEEP'))]
-    return humanoid(hd, jersey, skin('9a6844'), cloth('0e0e12'), hand=skin('7a5038'),
-                    shoe=flat('0a0a0c'), bulk=1, torso_extra=logo, arm_r_extra=needles, bare_fore=ink)
+    glove = D(s, (89, 568, 226, 640))
+    needles += [C(-9.4, 10.8, -2.8, 4.6, 2.4, 5.6, brass, front=glove)]
+    k = dict(sheet=s, torso_front=(449, 316, 634, 640), torso_back=(978, 316, 1199, 640), torso_side=jersey,
+             skin=skin_m, pants=pants,
+             arm_right=(87, 314, 227, 640), arm_left=(1220, 314, 1337, 640), arm_right_back=(1391, 314, 1498, 640),
+             arm_left_back=(857, 314, 959, 640), arm_right_side=(857, 314, 959, 640),
+             arm_left_side=(1391, 314, 1498, 640),
+             leg_right=(281, 675, 416, 995), leg_left=(649, 675, 782, 995), leg_right_back=(869, 675, 1046, 995),
+             leg_left_back=(1070, 675, 1194, 995), leg_right_side=(449, 675, 617, 995),
+             leg_left_side=(449, 675, 617, 995))
+    return humanoid(hd, k, bulk=1, arm_r_extra=needles)
 
 
 # ------------------------------------------------------------------ 8. headphone pup
 def pup():
-    fur, tan, curl = cloth('c47a2e'), cloth('e8b86a'), hair('3c2012')
-    purple, black = plate('8a5ae0', gloss=True), flat('141418')
-    hh = [C(-7, 16, -6, 14, 13, 11, fur, front=face('pup')),
+    s = 'chill_pup'
+    curl = Tl(s, (1470, 70, 1660, 270), 20)
+    fur = Tl(s, (90, 500, 215, 575), 24)
+    shirt = Tl(s, (1150, 450, 1340, 570), 24)
+    khaki = Tl(s, (540, 640, 690, 820), 30)
+    purple = Tl(s, (224, 185, 244, 265), 12)
+    black = Tl(s, (245, 190, 262, 260), 12)
+    face_m = D(s, (220, 92, 527, 298))
+    hh = [C(-7, 16, -6, 14, 13, 11, curl, front=face_m, bottom=fur),
           C(-8.5, 26, -5, 17, 5, 11, curl), C(-9.5, 17, -3, 3, 11, 8, curl), C(6.5, 17, -3, 3, 11, 8, curl),
           C(-7, 17, 4.5, 14, 13, 3, curl)]
     for i, (x, y, z) in enumerate([(-9, 29, -4), (-5, 30.5, -5), (0, 31, -3), (4, 30, -5), (7, 28, -2),
@@ -330,126 +491,225 @@ def pup():
                                    (-7, 26.5, -7), (4.5, 26.5, -7)]):
         hh.append(C(x, y, z, 3, 3, 3, curl, inflate=0.2 * (i % 3)))
     head_p = P('head', (0, 16, 0), hh)
-    body_c = [C(-6, 6, -4, 12, 10, 8, cloth('22242e')), C(-4, 9, -4.3, 8, 1.2, 0.4, flat('3a80d8')),
+    tf = D(s, (518, 322, 740, 586), region=(-6, 6, 6, 16))
+    tb = D(s, (1130, 322, 1366, 586), region=(-6, 6, 6, 16))
+    body_c = [C(-6, 6, -4, 12, 10, 8, shirt, front=tf, back=tb),
               C(-8.5, 14, -5, 4, 5, 4, purple), C(4.5, 14, -5, 4, 5, 4, purple),
               C(-9, 14.8, -4.3, 1, 3.4, 2.6, black), C(8, 14.8, -4.3, 1, 3.4, 2.6, black),
               C(-6, 15.5, 1, 12, 1.5, 4, purple)]
-    arms = [P(f'{s}_arm', (sx * 7, 14, 0), [C(sx * 7.5 - 1.5, 9, -1.5, 3, 6, 3, cloth('22242e')),
-                                          C(sx * 7.5 - 1.5, 6, -1.5, 3, 3, 3, fur)])
-            for s, sx in (('right', -1), ('left', 1))]
+    arms = []
+    for side, sx in (('right', -1), ('left', 1)):
+        box = (81, 312, 227, 583) if sx < 0 else (1387, 313, 1530, 586)
+        am = D(s, box, region=(sx * 7.5 - 1.5, sx * 7.5 + 1.5, 6, 15))
+        sm = D(s, box, region=(-1.5, 1.5, 6, 15))
+        ak = dict(front=am, back=am, left=sm, right=sm)
+        arms.append(P(f'{side}_arm', (sx * 7, 14, 0), [C(sx * 7.5 - 1.5, 9, -1.5, 3, 6, 3, shirt, **ak),
+                                                      C(sx * 7.5 - 1.5, 6, -1.5, 3, 3, 3, fur, **ak)]))
     body = P('body', (0, 6, 0), body_c, [head_p] + arms + [
-        P('tail', (0, 8, 4), [C(-1.5, 7, 4, 3, 3, 5, fur), C(-1, 8.5, 8, 2, 4, 2, tan)])])
-    legs = [P(f'{s}_leg', (x, 6, 0), [C(x - 2, 0, -2, 4, 6, 4, fur), C(x - 2.2, 0, -3.5, 4.4, 2, 2, tan)])
-            for s, x in (('right', -3), ('left', 3))]
+        P('tail', (0, 8, 4), [C(-1.5, 7, 4, 3, 3, 5, curl), C(-1, 8.5, 8, 2, 4, 2, fur)])])
+    legs = []
+    for side, x in (('right', -3), ('left', 3)):
+        box = (330, 609, 492, 896) if x < 0 else (746, 610, 903, 895)
+        lm = D(s, box, region=(x - 2, x + 2, 0, 6))
+        sm = D(s, box, region=(-3.5, 2, 0, 6))
+        lk = dict(front=lm, back=lm, left=sm, right=sm)
+        legs.append(P(f'{side}_leg', (x, 6, 0), [C(x - 2, 0, -2, 4, 6, 4, khaki, **lk),
+                                                C(x - 2.2, 0, -3.5, 4.4, 2, 2, khaki, **lk)]))
     return [body] + legs
 
 
 # ------------------------------------------------------------------ 9. bong walker
 def bong():
-    glass = M('glass', rgb('cfeef4'), rgb('8a50e0'))
-    water = M('glass', rgb('5ab4e0'), rgb('5ab4e0'), solid=True)
-    steel, purple = metal('a8aeb8'), plate('7a30c8', gloss=True)
-    hd = head('bong', 'bc8660', '2e1c14', y=25, curls=3, glasses='0c0c10', short_hair=False, eye=0.27)
+    s = 'bong_walker'
+    hair_m = Tl(s, (360, 130, 540, 300), 20)
+    skin_m = Tl(s, (80, 800, 170, 880), 24)
+    glass = Tl(s, (692, 372, 782, 470), 16, alpha=175)
+    purple = Tl(s, (280, 505, 560, 522), 14)
+    water = Tl(s, (280, 620, 560, 690), 24, alpha=215)
+    steel = Tl(s, (1112, 590, 1150, 630), 12)
+    weed = Tl(s, (1130, 510, 1190, 528), 14)
+    flesh = skin_m
+    face_m = D(s, (76, 150, 240, 346))
+    hd = head(face_m, hair_m, skin_m, y=25, curls=3, glasses=((76, 218, 240, 266), '0c0c10'), short_hair=False,
+              left=D(s, (618, 130, 802, 343)), right=D(s, (830, 130, 1015, 343)), back=D(s, (322, 110, 584, 340)))
     chimney = P('chimney', (0, 34, 1), [C(-3, 34, -1, 6, 8, 6, glass), C(-4, 41, -2, 8, 2, 8, purple)])
     hd.children.append(chimney)
-    flask = [C(-7, 14, -7, 14, 7, 14, glass), C(-6, 12.5, -6, 12, 1.5, 12, glass),
-             C(-4.5, 21, -4.5, 9, 2, 9, glass), C(-3, 23, -3, 6, 2.5, 6, glass),
+    ff = D(s, (251, 497, 590, 748), alpha=225)
+    fs = D(s, (29, 509, 226, 718), alpha=225)
+    fb = D(s, (776, 506, 1059, 721), alpha=225)
+    flask = [C(-7, 14, -7, 14, 7, 14, glass, front=ff, left=fs, right=fs, back=fb),
+             C(-6, 12.5, -6, 12, 1.5, 12, purple), C(-4.5, 21, -4.5, 9, 2, 9, glass), C(-3, 23, -3, 6, 2.5, 6, glass),
              C(-6.4, 14.4, -6.4, 12.8, 3.6, 12.8, water)]
     stem = [C(5, 17, -8, 2.2, 2.2, 3, steel), C(6, 18.5, -10, 2.2, 2.2, 3, steel),
             C(7, 20, -12, 2.2, 2.2, 3, steel), C(7, 21.5, -14, 3.6, 1.4, 3.6, purple),
-            C(6.5, 22.9, -14.5, 4.6, 2, 4.6, purple), C(7.3, 24.9, -13.7, 3, 1.2, 3, M('lettuce', rgb('55702a')))]
+            C(6.5, 22.9, -14.5, 4.6, 2, 4.6, purple), C(7.3, 24.9, -13.7, 3, 1.2, 3, weed)]
     body = P('body', (0, 13, 0), flask + stem, [hd])
     legs = []
-    for s, sx in (('right', -1), ('left', 1)):
+    for side, sx in (('right', -1), ('left', 1)):
         m = (lambda x, w: x) if sx > 0 else (lambda x, w: -x - w)
-        flesh = skin('b07a50')
-        legs.append(P(f'{s}_leg', (sx * 4, 13, 0), [C(m(3, 5), 8, -3, 5, 6, 6, flesh, inflate=0.4),
-                                                 C(m(5, 4), 6, -3.5, 4, 3, 5, flesh)], [
-            P(f'{s}_shin', (sx * 7, 7, 0), [
-                C(m(5.8, 4), 3.5, -2, 4, 4, 4, flesh, inflate=0.2), C(m(5.8, 4), 2, -2, 4, 2, 4, flat('eeeeee')),
-                C(m(5.3, 5), 0, -5, 5, 2.6, 8, M('sneaker', rgb('16141c'), rgb('7a30c8'), rgb('f0f0f0')))])]))
+        box = (40, 776, 228, 1229) if sx < 0 else (266, 776, 453, 1229)
+        shoe = D(s, (818, 802, 997, 1064) if sx < 0 else (1020, 802, 1212, 1064))
+        x0 = -10.4 if sx < 0 else 2.4
+        lm = D(s, box, region=(x0, x0 + 8, 0, 14.4))
+        sm = D(s, box, region=(-4, 4, 0, 14.4))
+        lk = dict(front=lm, back=lm, left=sm, right=sm)
+        legs.append(P(f'{side}_leg', (sx * 4, 13, 0), [C(m(3, 5), 8, -3, 5, 6, 6, flesh, inflate=0.4, **lk),
+                                                      C(m(5, 4), 6, -3.5, 4, 3, 5, flesh, **lk)], [
+            P(f'{side}_shin', (sx * 7, 7, 0), [
+                C(m(5.8, 4), 3.5, -2, 4, 4, 4, flesh, inflate=0.2, **lk), C(m(5.8, 4), 2, -2, 4, 2, 4, flesh, **lk),
+                C(m(5.3, 5), 0, -5, 5, 2.6, 8, purple, **all_(shoe))])]))
     return [body] + legs
 
 
 # ------------------------------------------------------------------ 10. murphyquest
-def muscle_boss(hd, suit, chest_extra, arm_r_extra=(), arm_l_extra=(), legs=None, hand=None, shoe=None,
-                body_children=()):
+def muscle_boss(hd, k, chest_extra, arm_r_extra=(), arm_l_extra=(), body_children=()):
     """Shared broad-shouldered frame for the two heavyweight bosses."""
-    torso = [C(-10, 22, -5, 10, 8, 10, suit, inflate=0.2), C(0, 22, -5, 10, 8, 10, suit, inflate=0.2),
-             C(-7.5, 17, -4, 15, 5, 8, suit), C(-6, 13, -3.5, 12, 4, 7, suit),
-             C(-6, 29, -3, 12, 3, 7, suit)] + list(chest_extra)
+    s = k['sheet']
+    torso = k['torso_side']
+    tf = D(s, k['torso_front'], region=k['torso_region'])
+    tb = D(s, k['torso_back'], region=k['torso_region'])
+    low = k.get('low', torso)
+    y0 = k['torso_region'][2]
+
+    def tk(y):
+        under = y < y0
+        return dict(front=low if under else tf, back=low if under else tb, left=torso, right=torso, top=torso)
+    body_c = [C(-10, 22, -5, 10, 8, 10, torso, inflate=0.2, **tk(22)), C(0, 22, -5, 10, 8, 10, torso, inflate=0.2, **tk(22)),
+              C(-7.5, 17, -4, 15, 5, 8, torso, **tk(18)), C(-6, 13, -3.5, 12, 4, 7, torso, **tk(13)),
+              C(-6, 29, -3, 12, 3, 7, torso, **tk(29))] + list(chest_extra)
     arms = []
-    for s, sx in (('right', -1), ('left', 1)):
+    for side, sx in (('right', -1), ('left', 1)):
         m = (lambda x, w: x) if sx > 0 else (lambda x, w: -x - w)
         ex = arm_r_extra if sx < 0 else arm_l_extra
-        arms.append(P(f'{s}_arm', (sx * 11, 28, 0), [C(m(9.5, 8), 23, -4.5, 8, 8, 9, suit, inflate=0.4),
-                                                    C(m(10.5, 6), 18, -3, 6, 6, 6, suit)], [
-            P(f'{s}_forearm', (sx * 13.5, 19, 0), [C(m(10, 7), 12, -3.5, 7, 7, 7, suit),
-                                                   C(m(10.5, 6), 7, -3, 6, 5, 6, hand)] + list(ex))]))
-    body = P('body', (0, 13, 0), torso, [hd] + arms + list(body_children))
+        up, fore = k[f'upper_{side}'], k[f'fore_{side}']
+        x0 = -18 if sx < 0 else 9
+        uf = D(s, up, region=(x0, x0 + 9, 18, 31))
+        us = D(s, up, region=(-4.5, 4.5, 18, 31))
+        ff = D(s, fore, region=(x0, x0 + 9, 7, 19))
+        fs = D(s, fore, region=(-3.5, 3.5, 7, 19))
+        uk = dict(front=uf, back=uf, left=us, right=us, top=torso)
+        fk = dict(front=ff, back=ff, left=fs, right=fs, top=torso, bottom=k['skin'])
+        arms.append(P(f'{side}_arm', (sx * 11, 28, 0), [C(m(9.5, 8), 23, -4.5, 8, 8, 9, torso, inflate=0.4, **uk),
+                                                       C(m(10.5, 6), 18, -3, 6, 6, 6, torso, **uk)], [
+            P(f'{side}_forearm', (sx * 13.5, 19, 0), [C(m(10, 7), 12, -3.5, 7, 7, 7, torso, **fk),
+                                                     C(m(10.5, 6), 7, -3, 6, 5, 6, k['skin'], **fk)] + list(ex))]))
+    body = P('body', (0, 13, 0), body_c, [hd] + arms + list(body_children))
     out = [body]
-    for s, sx in (('right', -1), ('left', 1)):
+    for side, sx in (('right', -1), ('left', 1)):
         m = (lambda x, w: x) if sx > 0 else (lambda x, w: -x - w)
-        out.append(P(f'{s}_leg', (sx * 3.5, 13, 0), [C(m(0.3, 7), 6, -3.5, 7, 8, 7, legs)], [
-            P(f'{s}_shin', (sx * 4, 7, 0), [C(m(1, 6), 2, -3, 6, 5, 6, legs),
-                                            C(m(0.6, 7), 0, -4.5, 7, 3, 8, shoe)])]))
+        x0 = -7.6 if sx < 0 else 0.3
+        lm = D(s, k[f'leg_{side}'], region=(x0, x0 + 7.3, 0, 14))
+        sm = D(s, k[f'leg_{side}'], region=(-4.5, 3.5, 0, 14))
+        lk = dict(front=lm, back=lm, left=sm, right=sm, top=k['pants'], bottom=k['pants'])
+        out.append(P(f'{side}_leg', (sx * 3.5, 13, 0), [C(m(0.3, 7), 6, -3.5, 7, 8, 7, k['pants'], **lk)], [
+            P(f'{side}_shin', (sx * 4, 7, 0), [C(m(1, 6), 2, -3, 6, 5, 6, k['pants'], **lk),
+                                               C(m(0.6, 7), 0, -4.5, 7, 3, 8, k['pants'], **lk)])]))
     return out
 
 
 def murphy():
-    grey, black = cloth('6e6a6e'), flat('121216')
-    hd = head('murphy', '8a5a40', '140e0e', y=31, curls=3, glasses='0a0a0e', short_hair=False, eye=0.37, extra=[
-        C(-2.9, 36.1, -5.1, 1.6, 0.8, 0.4, flat('ffffff'), glow=rgb('ffffff')),
-        C(1.3, 36.1, -5.1, 1.6, 0.8, 0.4, flat('ffffff'), glow=rgb('ffffff'))])
-    chest = [C(-9, 28.2, -5.6, 18, 1, 1, black), C(-3.5, 21, -5.6, 7, 5, 1, black),
-             C(-0.8, 18, -5, 1.6, 4, 1, black), C(-0.8, 25, -5.6, 1.6, 4, 1, black),
-             C(-6.4, 12.6, -3.9, 12.8, 2, 7.8, black)]
-    bronze = metal('6a5a44')
-    gaunt = [C(-18, 11, -4.5, 9, 8, 9, bronze), C(-18.6, 14, -2, 1, 4, 4, metal('2868d8'), glow=rgb('4890ff')),
-             C(-17.5, 6.5, -4, 8, 5, 8, bronze)]
+    s = 'murphyquest'
+    hair_m = Tl(s, (360, 60, 540, 200), 20)
+    skin_m = Tl(s, (1310, 950, 1405, 992), 20)
+    grey = Tl(s, (1330, 450, 1395, 590), 22)
+    pants = Tl(s, (1045, 690, 1155, 740), 24)
+    black = Tl(s, (262, 552, 385, 575), 16)
+    metal_m = Tl(s, (35, 440, 140, 500), 20)
+    face_m = D(s, (82, 75, 224, 263))
+    hd = head(face_m, hair_m, skin_m, y=31, curls=3, glasses=((86, 160, 222, 198), '0a0a0e'), short_hair=False,
+              left=D(s, (946, 75, 1088, 262)), right=D(s, (946, 75, 1088, 262), flip=True), extra=[
+        C(-2.9, 34.6, -4.6, 1.9, 0.8, 0.4, flat('ffffff'), glow=rgb('ffffff')),
+        C(1.2, 34.6, -4.6, 1.9, 0.8, 0.4, flat('ffffff'), glow=rgb('ffffff'))])
+    chest = [C(-6.4, 12.6, -3.9, 12.8, 2, 7.8, black, front=D(s, (205, 540, 440, 590)))]
+    gem = D(s, (30, 496, 100, 570))
+    gk = dict(front=D(s, (27, 425, 146, 610)), back=metal_m, left=metal_m, right=metal_m)
+    gaunt = [C(-18, 11, -4.5, 9, 8, 9, metal_m, **gk), C(-18.6, 13.5, -2, 1, 4, 4, gem, glow=rgb('4890ff')),
+             C(-17.5, 6.5, -4, 8, 5, 8, metal_m, **gk)]
     band = [C(9.6, 23.5, -5, 8.4, 1.4, 10, black)]
-    return muscle_boss(hd, grey, chest, arm_r_extra=gaunt, arm_l_extra=band, legs=grey, hand=skin('8a5a40'),
-                       shoe=cloth('2a282c'))
+    k = dict(sheet=s, torso_side=grey, torso_front=(163, 292, 480, 638), torso_back=(728, 292, 946, 645),
+             torso_region=(-10, 10, 13, 32), skin=skin_m, pants=pants,
+             upper_right=(1325, 310, 1401, 560), upper_left=(1427, 310, 1503, 560),
+             fore_right=(27, 425, 146, 645), fore_left=(495, 425, 614, 645),
+             leg_right=(54, 674, 232, 985), leg_left=(261, 674, 458, 985))
+    return muscle_boss(hd, k, chest, arm_r_extra=gaunt, arm_l_extra=band)
 
 
 # ------------------------------------------------------------------ 11. jagg
 def jagg():
-    red, silver, white = M('muscle', rgb('a41c14')), metal('b8bcc4'), cloth('d8d4cc')
-    fur = M('fur', rgb('c8bca8'))
-    hd = head('jagg', 'c09070', '1c1410', y=31, extra=[C(-4, 40, -4.3, 8, 1.5, 6, hair('1c1410'), inflate=0.2)])
-    chest = [C(-6, 24, -5.7, 12, 6, 0.8, white), C(-2.5, 24.5, -6.1, 5, 4.6, 0.6, M('emblem', rgb('d8d4cc'), rgb('b01c14'), text='J')),
-             C(-13, 27.5, -6, 9, 5, 12, fur), C(4, 27.5, -6, 9, 5, 12, fur), C(-4, 29, 2, 8, 4, 5, fur),
-             C(-6.6, 13, -4.2, 13.2, 3, 8.4, silver)]
-    cape = P('cape', (0, 29, 5), [C(-11, 2, 5.4, 22, 28, 1, cloth('6a0e0a', folds=True))])
-    skirt = P('skirt', (0, 13, 0), [C(-7, 2, -4.6, 7, 11, 1, cloth('84807a', folds=True)),
-                                    C(-7, 4, 3.6, 14, 9, 1, cloth('6a0e0a', folds=True))])
+    s = 'jagg'
+    hair_m = Tl(s, (640, 25, 750, 150), 16)
+    skin_m = Tl(s, (805, 100, 915, 155), 18)
+    red = Tl(s, (705, 260, 860, 380), 16)
+    silver = Tl(s, (25, 515, 115, 545), 14)
+    face_m = D(s, (156, 15, 290, 177))
+    hd = head(face_m, hair_m, skin_m, y=31, right=D(s, (27, 13, 133, 156)), left=D(s, (312, 13, 416, 156)),
+              back=D(s, (446, 14, 592, 162)), extra=[C(-4, 40, -4.3, 8, 1.5, 6, hair_m, inflate=0.2)])
+    badge = D(s, (1173, 211, 1315, 326))
+    pad_r = D(s, (1030, 187, 1148, 300))
+    pad_l = D(s, (1339, 187, 1461, 300))
+    belt = D(s, (683, 577, 1087, 648))
+    chest = [C(-6, 24, -5.7, 12, 6, 0.8, silver, front=badge),
+             C(-13, 27.5, -6, 9, 5, 12, silver, **all_(pad_r)), C(4, 27.5, -6, 9, 5, 12, silver, **all_(pad_l)),
+             C(-4, 29, 2, 8, 4, 5, red),
+             C(-6.6, 13, -4.2, 13.2, 3, 8.4, silver, front=belt, back=belt)]
+    red_cape = D(s, (1102, 648, 1446, 996))
+    grey_cape = D(s, (120, 632, 322, 998))
+    cape = P('cape', (0, 29, 5), [C(-11, 2, 5.4, 22, 28, 1, red, front=red_cape, back=red_cape)])
+    skirt = P('skirt', (0, 13, 0), [C(-7, 2, -4.6, 7, 11, 1, silver, front=grey_cape, back=grey_cape),
+                                    C(-7, 4, 3.6, 14, 9, 1, red, front=red_cape, back=red_cape)])
     cuff_r = [C(-17.4, 11.6, -3.8, 7.6, 3.4, 7.6, silver)]
     cuff_l = [C(9.8, 11.6, -3.8, 7.6, 3.4, 7.6, silver)]
-    return muscle_boss(hd, red, chest, cuff_r, cuff_l, legs=red, hand=skin('c09070'), shoe=cloth('b0aca6'),
-                       body_children=[cape, skirt])
+    k = dict(sheet=s, torso_side=red, torso_front=(20, 193, 535, 388), torso_back=(560, 193, 1008, 388),
+             torso_region=(-18, 18, 18, 32), low=Tl(s, (240, 330, 330, 385), 14), skin=skin_m, pants=red,
+             upper_right=(1036, 240, 1140, 366), upper_left=(1346, 240, 1452, 366),
+             fore_right=(1249, 404, 1351, 604), fore_left=(1392, 404, 1504, 604),
+             leg_right=(749, 664, 853, 998), leg_left=(880, 664, 981, 998))
+    return muscle_boss(hd, k, chest, cuff_r, cuff_l, body_children=[cape, skirt])
 
 
 # ------------------------------------------------------------------ 12. crashout
 def crashout():
-    flesh = M('muscle', rgb('c4705a'))
-    shorts = M('tracks', rgb('141216'), rgb('e8e8e8'))
-    hd = head('crashout', 'c4705a', '30140e', y=24, extra=[C(-3.5, 33.5, -4.6, 7, 2, 5, hair('30140e'))])
-    abs_front = (M('pecs', rgb('c4705a')), M('abs', rgb('c4705a')))
-    return humanoid(hd, flesh, flesh, shorts, hand=skin('c4705a'), shoe=flat('201c20'), bulk=2,
-                    torso_front=abs_front, torso_extra=[C(-4.6, 11.4, -2.9, 9.2, 2.4, 5.8, shorts)])
+    s = 'crashout'
+    hair_m = Tl(s, (1230, 40, 1400, 200), 18)
+    skin_m = Tl(s, (620, 590, 720, 660), 24)
+    black = Tl(s, (300, 700, 370, 900), 24)
+    face_m = D(s, (206, 22, 460, 273))
+    side = (584, 22, 747, 273)
+    hd = head(face_m, hair_m, skin_m, y=24, left=D(s, side), right=D(s, side, flip=True),
+              back=D(s, (1220, 22, 1419, 273)), extra=[C(-3.5, 33.5, -4.6, 7, 2, 5, hair_m)])
+    k = dict(sheet=s, torso_front=(214, 300, 590, 645), torso_back=(990, 300, 1330, 646), torso_side=skin_m,
+             skin=skin_m, pants=black,
+             arm_right=(49, 300, 210, 669), arm_left=(596, 300, 759, 669), arm_right_back=(810, 300, 977, 669),
+             arm_left_back=(1345, 300, 1483, 669),
+             leg_right=(238, 646, 393, 990), leg_left=(411, 646, 572, 990), leg_right_back=(1014, 646, 1154, 990),
+             leg_left_back=(1171, 646, 1326, 990), leg_left_side=(470, 646, 572, 990))
+    return humanoid(hd, k, bulk=2,
+                    torso_extra=[C(-4.6, 11.4, -2.9, 9.2, 2.4, 5.8, black, front=D(s, (253, 588, 548, 645)))])
 
 
 # ------------------------------------------------------------------ 13. high roller
 def highroller():
-    coat, gold, shirt = M('tweed', rgb('1a1410')), metal('dca024'), cloth('121010')
-    hd = head('highroller', '9a5c38', '241408', extra=[C(-4, 33, -5, 7, 1.6, 3, hair('241408'), inflate=0.15)])
-    chain = [C(-2.8, 20, -2.9, 0.9, 4, 0.9, gold), C(1.9, 20, -2.9, 0.9, 4, 0.9, gold),
-             C(-2, 18.6, -2.9, 4, 1.4, 0.9, gold), C(-1.4, 15.6, -3.1, 2.8, 3, 1, gold, glow=rgb('d89820'))]
-    rings = [C(-8.2, 11.8, -2.4, 1.4, 1.2, 0.8, gold), C(-6.4, 11.8, -2.4, 1.4, 1.2, 0.8, flat('6a30c0'))]
+    s = 'high_roller'
+    hair_m = Tl(s, (40, 40, 245, 250), 26)
+    skin_m = Tl(s, (60, 700, 160, 770), 26)
+    black = Tl(s, (820, 620, 950, 760), 26)
+    pants = Tl(s, (50, 860, 180, 1100), 30)
+    gold = Tl(s, (48, 640, 175, 680), 30)
+    face_m = D(s, (284, 30, 507, 297))
+    hd = head(face_m, hair_m, skin_m, left=D(s, (784, 30, 907, 296)), right=D(s, (939, 30, 1055, 296)),
+              back=D(s, (540, 30, 751, 296)), extra=[C(-4, 33, -5, 7, 1.6, 3, hair_m, inflate=0.15)])
+    pend = D(s, (391, 508, 447, 571))
+    link = Tl(s, (351, 375, 366, 440), 10)
+    chain = [C(-2.8, 20, -2.9, 0.9, 4, 0.5, link), C(1.9, 20, -2.9, 0.9, 4, 0.5, link),
+             C(-2, 18.6, -2.9, 4, 1.4, 0.5, link), C(-1.4, 15.6, -3.1, 2.8, 3, 0.7, gold, front=pend)]
+    rings = [C(-8.2, 11.8, -2.4, 1.4, 1.2, 0.8, gold), C(-6.4, 11.8, -2.4, 1.4, 1.2, 0.8, D(s, (66, 645, 100, 678)))]
     watch = [C(3.8, 13.8, -2.4, 4.4, 1.6, 4.8, gold)]
-    return humanoid(hd, coat, coat, cloth('100e0c'), hand=skin('9a5c38'), shoe=cloth('0a0806'),
-                    torso_front=(M('suit', rgb('1a1410'), rgb('121010'), skin=rgb('9a5c38')), None),
-                    torso_extra=chain, arm_r_extra=rings, arm_l_extra=watch)
+    k = dict(sheet=s, torso_front=(238, 366, 598, 786), torso_back=(770, 366, 1022, 786), torso_side=black,
+             skin=skin_m, pants=pants, arm_right=(43, 366, 178, 790), arm_left=(1076, 366, 1212, 790),
+             arm_right_side=(640, 366, 736, 786), arm_left_side=(640, 366, 736, 786),
+             leg_right=(35, 836, 192, 1213), leg_left=(239, 836, 398, 1213), leg_right_side=(466, 836, 634, 1213),
+             leg_left_side=(466, 836, 634, 1213))
+    return humanoid(hd, k, torso_extra=chain, arm_r_extra=rings, arm_l_extra=watch)
 
 
 # ------------------------------------------------------------------ passive critters
@@ -481,7 +741,10 @@ def slider():
 
 
 # ------------------------------------------------------------------ animations
-# name -> (length seconds, looping, {part: [(time, 'rot'|'pos', x, y, z)]})
+from anims import (CAST, DEATH, FLY, GRAB, HAMMER, HEADBUTT, IDLE, INTRO, LASER, LEAP, POUND, PRANK, PUNCH,  # noqa: E402
+                   ROAR, STAB, STAGGER, SUMMON, SUPLEX, SWIPE)  # choreography lives in anims.py
+
+
 def R(*kf):
     return [(t, 'rot', x, y, z) for t, x, y, z in kf]
 
@@ -489,92 +752,6 @@ def R(*kf):
 def T(*kf):
     return [(t, 'pos', x, y, z) for t, x, y, z in kf]
 
-
-def mirror(track):
-    return [(t, k, x, -y, -z) for t, k, x, y, z in track]
-
-
-def both_arms(track):
-    return {'right_arm': track, 'left_arm': mirror(track)}
-
-
-IDLE = (3.0, True, {
-    'body': T((0, 0, 0, 0), (1.5, 0, 0.45, 0), (3, 0, 0, 0)),
-    'head': R((0, 0, 0, 0), (1.5, 2, 0, 0), (3, 0, 0, 0)),
-    **both_arms(R((0, 0, 0, 3), (1.5, 2, 0, 7), (3, 0, 0, 3)))})
-
-SLAM = (1.6, False, {
-    'body': R((0, 0, 0, 0), (0.5, -20, 0, 0), (0.75, -24, 0, 0), (0.95, 42, 0, 0), (1.25, 38, 0, 0), (1.6, 0, 0, 0))
-    + T((0, 0, 0, 0), (0.5, 0, 2, 0), (0.95, 0, -5, -2), (1.25, 0, -5, -2), (1.6, 0, 0, 0)),
-    'head': R((0, 0, 0, 0), (0.75, 10, 0, 0), (0.95, -30, 0, 0), (1.6, 0, 0, 0)),
-    **both_arms(R((0, 0, 0, 0), (0.5, -165, 0, 14), (0.75, -185, 0, 8), (0.95, -55, 0, 6), (1.25, -55, 0, 6),
-                  (1.6, 0, 0, 0))),
-    'right_leg': R((0, 0, 0, 0), (0.95, -30, 0, 8), (1.25, -30, 0, 8), (1.6, 0, 0, 0)),
-    'left_leg': R((0, 0, 0, 0), (0.95, -30, 0, -8), (1.25, -30, 0, -8), (1.6, 0, 0, 0))})
-
-LASER = (2.6, False, {
-    'head': R((0, 0, 0, 0), (0.4, -14, 0, 0), (0.8, 4, 0, 0), (1.0, 4, -14, 0), (1.9, 4, 14, 0), (2.3, 4, 0, 0),
-              (2.6, 0, 0, 0)),
-    'body': R((0, 0, 0, 0), (0.8, -8, 0, 0), (2.2, -8, 0, 0), (2.6, 0, 0, 0)),
-    **both_arms(R((0, 0, 0, 0), (0.6, 24, 0, 38), (2.2, 24, 0, 38), (2.6, 0, 0, 0)))})
-
-SUMMON = (2.0, False, {
-    'body': R((0, 0, 0, 0), (0.5, 14, 0, 0), (1.0, -16, 0, 0), (1.6, -16, 0, 0), (2, 0, 0, 0))
-    + T((0, 0, 0, 0), (1.0, 0, 2, 0), (1.6, 0, 2, 0), (2, 0, 0, 0)),
-    'head': R((0, 0, 0, 0), (1.0, -24, 0, 0), (1.6, -24, 0, 0), (2, 0, 0, 0)),
-    **both_arms(R((0, 0, 0, 0), (0.5, -20, 0, -10), (1.0, -40, 0, 118), (1.3, -52, 0, 126), (1.6, -40, 0, 118),
-                  (2, 0, 0, 0)))})
-
-PUNCH = (0.8, False, {
-    'body': R((0, 0, 0, 0), (0.25, 0, -32, 0), (0.42, 12, 34, 0), (0.6, 8, 24, 0), (0.8, 0, 0, 0)),
-    'right_arm': R((0, 0, 0, 0), (0.25, 35, 0, 22), (0.42, -100, -8, 0), (0.6, -92, -8, 0), (0.8, 0, 0, 0)),
-    'right_forearm': R((0, 0, 0, 0), (0.25, -95, 0, 0), (0.42, 0, 0, 0), (0.8, 0, 0, 0)),
-    'left_arm': R((0, 0, 0, 0), (0.25, -40, 0, -10), (0.42, 20, 0, -20), (0.8, 0, 0, 0))})
-
-GRAB = (1.8, False, {
-    'body': R((0, 0, 0, 0), (0.35, 26, 0, 0), (0.7, -14, 0, 0), (1.05, -8, -55, 0), (1.3, 14, 45, 0), (1.8, 0, 0, 0)),
-    'right_arm': R((0, 0, 0, 0), (0.35, -75, -20, 18), (0.7, -172, 0, 0), (1.05, -165, 0, 0), (1.3, -30, 0, 0),
-                   (1.8, 0, 0, 0)),
-    'left_arm': R((0, 0, 0, 0), (0.35, -75, 20, -18), (0.7, -172, 0, 0), (1.05, -165, 0, 0), (1.3, -30, 0, 0),
-                  (1.8, 0, 0, 0))})
-
-HEADBUTT = (1.5, False, {
-    'body': R((0, 0, 0, 0), (0.3, 18, 0, 0), (0.65, -30, 0, 0), (0.82, 46, 0, 0), (1.1, 22, 0, 0), (1.5, 0, 0, 0)),
-    'head': R((0, 0, 0, 0), (0.65, -35, 0, 0), (0.82, 30, 0, 0), (1.5, 0, 0, 0)),
-    **both_arms(R((0, 0, 0, 0), (0.3, -85, -10, 10), (0.65, -100, -28, 0), (1.1, -90, -24, 0), (1.5, 0, 0, 0)))})
-
-SUPLEX = (2.0, False, {
-    'body': R((0, 0, 0, 0), (0.35, 38, 0, 0), (0.75, -25, 0, 0), (1.1, -95, 0, 0), (1.4, -95, 0, 0), (2, 0, 0, 0))
-    + T((0, 0, 0, 0), (0.75, 0, 3, 0), (1.1, 0, -6, 4), (1.4, 0, -6, 4), (2, 0, 0, 0)),
-    **both_arms(R((0, 0, 0, 0), (0.35, -80, -18, 0), (0.75, -130, -12, 0), (1.1, -180, 0, 0), (1.4, -180, 0, 0),
-                  (2, 0, 0, 0))),
-    'right_leg': R((0, 0, 0, 0), (1.1, -45, 0, 0), (1.4, -45, 0, 0), (2, 0, 0, 0)),
-    'left_leg': R((0, 0, 0, 0), (1.1, -45, 0, 0), (1.4, -45, 0, 0), (2, 0, 0, 0))})
-
-FLY = (1.2, True, {
-    'body': R((0, 24, 0, 0), (0.6, 28, 0, 0), (1.2, 24, 0, 0)),
-    'head': R((0, -20, 0, 0), (1.2, -20, 0, 0)),
-    **both_arms(R((0, 28, 0, 16), (0.6, 36, 0, 24), (1.2, 28, 0, 16))),
-    'right_leg': R((0, 30, 0, 3), (0.6, 40, 0, 3), (1.2, 30, 0, 3)),
-    'left_leg': R((0, 40, 0, -3), (0.6, 30, 0, -3), (1.2, 40, 0, -3)),
-    'right_wing': R((0, 40, 0, -55), (0.1, 40, 0, -20), (0.2, 40, 0, -55), (0.3, 40, 0, -20), (0.4, 40, 0, -55),
-                    (0.5, 40, 0, -20), (0.6, 40, 0, -55), (1.2, 40, 0, -55)),
-    'left_wing': R((0, 40, 0, 55), (0.1, 40, 0, 20), (0.2, 40, 0, 55), (0.3, 40, 0, 20), (0.4, 40, 0, 55),
-                   (0.5, 40, 0, 20), (0.6, 40, 0, 55), (1.2, 40, 0, 55)),
-    'cape': R((0, 45, 0, 0), (0.3, 58, 0, 0), (0.6, 45, 0, 0), (0.9, 58, 0, 0), (1.2, 45, 0, 0))})
-
-CAST = (1.4, False, {
-    'right_arm': R((0, 0, 0, 0), (0.45, -175, 0, 10), (0.75, -180, 0, 4), (0.95, -75, 0, 0), (1.4, 0, 0, 0)),
-    'left_arm': R((0, 0, 0, 0), (0.45, -30, 0, -45), (0.95, -30, 0, -45), (1.4, 0, 0, 0)),
-    'head': R((0, 0, 0, 0), (0.45, -20, 0, 0), (0.95, 8, 0, 0), (1.4, 0, 0, 0)),
-    'body': R((0, 0, 0, 0), (0.45, -10, 0, 0), (0.95, 16, 0, 0), (1.4, 0, 0, 0))})
-
-PRANK = (2.0, False, {  # a deep theatrical bow, then jazz hands
-    'body': R((0, 0, 0, 0), (0.45, 55, 0, 0), (0.8, 55, 0, 0), (1.1, -12, 0, 0), (1.3, -12, 0, 14),
-              (1.5, -12, 0, -14), (1.7, -12, 0, 14), (2, 0, 0, 0)),
-    'head': R((0, 0, 0, 0), (0.45, -25, 0, 0), (1.1, -10, 0, 18), (1.5, -10, 0, -18), (2, 0, 0, 0)),
-    **both_arms(R((0, 0, 0, 0), (0.45, 45, 0, 40), (1.1, -60, 0, 95), (1.3, -60, 0, 70), (1.5, -60, 0, 95),
-                  (1.7, -60, 0, 70), (2, 0, 0, 0)))})
 
 EMERGE = (2.4, False, {  # claws up out of the floor, broken and twitching
     'body': T((0, 0, -30, 0), (0.5, 0, -24, 0), (0.6, 0, -26, 0), (1.3, 0, -10, 0), (1.45, 0, -13, 0),
@@ -600,30 +777,31 @@ WAVE = (1.2, False, {
                    (1.2, 0, 0, 0))})
 
 
-def idle_only():
-    return {'idle': IDLE}
+
+
+STAGED = {'intro': INTRO, 'roar': ROAR, 'death': DEATH}
 
 
 # id -> (builder, atlas scale, animations)
 MODELS = {
-    'nico_cockroach': (roach, 6, {'idle': IDLE, 'attack': PUNCH, 'slam': SLAM, 'laser': LASER, 'summon': SUMMON, 'fly': FLY}),
-    'claude_burger': (burger, 6, {'idle': (1.2, True, {'bun': T((0, 0, 0, 0), (0.6, 0, 0.8, 0), (1.2, 0, 0, 0))}),
+    'nico_cockroach': (roach, 12, {'idle': IDLE, 'attack': PUNCH, 'slam': LEAP, 'laser': LASER, 'summon': SUMMON, 'fly': FLY, **STAGED}),
+    'claude_burger': (burger, 12, {'idle': (1.2, True, {'bun': T((0, 0, 0, 0), (0.6, 0, 0.8, 0), (1.2, 0, 0, 0))}),
                                  'fuse': (1.5, False, {'bun': T((0, 0, 0, 0), (0.3, 0, 2, 0), (0.5, 0, 0, 0), (0.8, 0, 3, 0), (1.0, 0, 0, 0), (1.5, 0, 6, 0)),
                                                        'body': R((0, 0, 0, 0), (0.2, 0, 0, 8), (0.4, 0, 0, -8), (0.6, 0, 0, 10), (0.8, 0, 0, -10), (1.0, 0, 0, 12), (1.2, 0, 0, -12), (1.5, 0, 0, 0))})}),
-    'comedy_professor': (professor, 8, {'idle': IDLE, 'attack': PUNCH, 'cast': CAST, 'prank': PRANK, 'slam': SLAM, 'summon': SUMMON}),
-    'joker': (jester, 8, {'idle': IDLE, 'attack': PUNCH, 'prank': PRANK}),
-    'golden_king': (goldking, 8, {'idle': SIT, 'wave': WAVE}),
-    'geek_squad': (geek, 8, {'idle': IDLE, 'attack': PUNCH, 'cast': CAST, 'fly': FLY}),
-    'night_stalker': (stalker, 8, {'idle': IDLE, 'attack': PUNCH, 'emerge': EMERGE, 'slam': SLAM, 'cast': CAST, 'prank': PRANK}),
-    'chill_pup': (pup, 6, {'idle': (2.4, True, {'head': R((0, 0, 0, 0), (0.6, 6, 0, 7), (1.2, 0, 0, 0), (1.8, 6, 0, -7), (2.4, 0, 0, 0)),
+    'comedy_professor': (professor, 12, {'idle': IDLE, 'attack': PUNCH, 'cast': CAST, 'prank': PRANK, 'summon': SUMMON, **STAGED}),
+    'joker': (jester, 12, {'idle': IDLE, 'attack': STAB, 'prank': PRANK}),
+    'golden_king': (goldking, 12, {'idle': SIT, 'wave': WAVE}),
+    'geek_squad': (geek, 12, {'idle': IDLE, 'attack': PUNCH, 'cast': CAST, 'fly': FLY}),
+    'night_stalker': (stalker, 12, {'idle': IDLE, 'attack': SWIPE, 'emerge': EMERGE, 'slam': HAMMER, 'cast': CAST, 'prank': PRANK, **STAGED}),
+    'chill_pup': (pup, 12, {'idle': (2.4, True, {'head': R((0, 0, 0, 0), (0.6, 6, 0, 7), (1.2, 0, 0, 0), (1.8, 6, 0, -7), (2.4, 0, 0, 0)),
                                              'tail': R((0, 0, -25, 0), (0.3, 0, 25, 0), (0.6, 0, -25, 0), (0.9, 0, 25, 0), (1.2, 0, -25, 0), (2.4, 0, -25, 0))})}),
-    'bong_walker': (bong, 8, {'idle': (3.0, True, {'body': T((0, 0, 0, 0), (1.5, 0, -1, 0), (3, 0, 0, 0)),
+    'bong_walker': (bong, 12, {'idle': (3.0, True, {'body': T((0, 0, 0, 0), (1.5, 0, -1, 0), (3, 0, 0, 0)),
                                                   'head': R((0, 0, 0, 0), (1, 4, 0, 6), (2, -3, 0, -6), (3, 0, 0, 0))})}),
-    'murphyquest': (murphy, 6, {'idle': IDLE, 'attack': PUNCH, 'slam': SLAM, 'grab': GRAB, 'fly': FLY, 'laser': LASER}),
-    'jagg': (jagg, 6, {'idle': IDLE, 'attack': PUNCH, 'slam': SLAM, 'grab': GRAB, 'headbutt': HEADBUTT, 'suplex': SUPLEX,
-                       'fly': FLY, 'laser': LASER, 'summon': SUMMON}),
-    'crashout': (crashout, 8, {'idle': IDLE, 'attack': PUNCH}),
-    'high_roller': (highroller, 8, {'idle': SIT, 'wave': WAVE}),
+    'murphyquest': (murphy, 12, {'idle': IDLE, 'attack': PUNCH, 'slam': HAMMER, 'grab': GRAB, 'fly': FLY, 'laser': LASER, 'stagger': STAGGER, **STAGED}),
+    'jagg': (jagg, 12, {'idle': IDLE, 'attack': PUNCH, 'slam': LEAP, 'grab': GRAB, 'headbutt': HEADBUTT, 'suplex': SUPLEX,
+                       'fly': FLY, 'laser': LASER, 'summon': SUMMON, **STAGED}),
+    'crashout': (crashout, 12, {'idle': IDLE, 'attack': POUND}),
+    'high_roller': (highroller, 12, {'idle': SIT, 'wave': WAVE}),
     'roachling': (roachling, 6, {}),
     'slider': (slider, 6, {}),
 }

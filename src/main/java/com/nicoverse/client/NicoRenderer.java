@@ -46,6 +46,12 @@ public class NicoRenderer<T extends Mob & Animated> extends MobRenderer<T, NicoM
         return texture;
     }
 
+    /** Bosses play their own death animation. */
+    @Override
+    protected float getFlipDegrees(T entity) {
+        return entity instanceof NicoBoss ? 0.0F : super.getFlipDegrees(entity);
+    }
+
     @Override
     protected void scale(T entity, PoseStack pose, float partialTick) {
         pose.scale(scale, scale, scale);

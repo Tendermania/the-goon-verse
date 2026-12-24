@@ -40,7 +40,7 @@ public class Jagg extends Bruiser {
             if (r < 5) {
                 punch(22);
             } else if (r < 7) {
-                slam(enraged() ? 14 : 10, 16);
+                leapSlam(enraged() ? 14 : 10, 16);
             } else if (r < 9) {
                 perform("grab", 36, 9, () -> seize(target));
                 cooldown = recovery(60);
@@ -48,7 +48,7 @@ public class Jagg extends Bruiser {
                 perform("headbutt", 30, 6, () -> seize(target));
                 cooldown = recovery(55);
             } else {
-                perform("suplex", 40, 8, () -> seize(target));
+                perform("suplex", 40, 10, () -> seize(target));
                 cooldown = recovery(70);
             }
         } else if (distance < 36 && random.nextInt(3) == 0) {
@@ -56,13 +56,18 @@ public class Jagg extends Bruiser {
             perform("laser", 52, -1, null);
             cooldown = recovery(70);
         } else if (distance > 7) {
-            startFlying(90);
-            cooldown = 12;
+            if (distance < 16 && random.nextBoolean()) {
+                leapSlam(enraged() ? 14 : 10, 16);
+            } else {
+                startFlying(90);
+                cooldown = 12;
+            }
         }
     }
 
     @Override
     protected void duringMove(String anim, int elapsed) {
+        super.duringMove(anim, elapsed);
         switch (anim) {
             case "grab" -> {
                 if (elapsed == 25) hurl(2.6, 0.9, 14);

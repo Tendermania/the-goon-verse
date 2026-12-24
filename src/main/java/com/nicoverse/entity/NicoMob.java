@@ -2,6 +2,7 @@ package com.nicoverse.entity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -20,7 +21,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.Iterator;
 import java.util.List;
 
 /** Base for every hostile mob: synced animations plus a tiny "move" scheduler. */
@@ -37,6 +42,24 @@ public abstract class NicoMob extends Monster implements Animated {
     private int moveHit;
     private Runnable moveAction;
     protected int cooldown = 30;
+    private int actionStart;
+
+    private static final DustParticleOptions WARNING = new DustParticleOptions(new Vector3f(1.0F, 0.12F, 0.08F), 1.4F);
+
+    private static final class Telegraph {
+        final Vec3 center;
+        final double radius;
+        final int total;
+        int age;
+
+        Telegraph(Vec3 center, double radius, int total) {
+            this.center = center;
+            this.radius = radius;
+            this.total = total;
+        }
+    }
+
+    private final List<Telegraph> telegraphs = new ArrayList<>();
 
     protected NicoMob(EntityType<? extends NicoMob> type, Level level) {
         super(type, level);
@@ -129,16 +152,53 @@ public abstract class NicoMob extends Monster implements Animated {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (level().isClientSide) return;
+        if (level().isClientSide || isDeadOrDying()) return;
         if (cooldown > 0) cooldown--;
+        tickTelegraphs();
         if (moveTicks > 0) {
             moveTicks--;
             LivingEntity t = getTarget();
-            if (t != null) face(t.position());
+            // Track the target only during the wind-up: once a strike commits it can be sidestepped.
+            if (t != null && (moveElapsed < moveHit - 4 || moveHit < 0 && !actionName.equals("stagger"))) face(t.position());
             duringMove(actionName, moveElapsed);
             if (moveElapsed++ == moveHit && moveAction != null) moveAction.run();
-        } else if (cooldown == 0 && getTarget() != null && getTarget().isAlive()) {
+        } else if (getTarget() != null && getTarget().isAlive() && !beforeThink() && cooldown == 0) {
             think(getTarget(), distanceTo(getTarget()));
+        }
+    }
+
+    /** Staged moments (entrances, phase changes) that pre-empt attacks. */
+    protected boolean beforeThink() {
+        return false;
+    }
+
+    protected void cancelMove() {
+        moveTicks = 0;
+        moveAction = null;
+        telegraphs.clear();
+    }
+
+    /** Ticks since the current animation began, on either side. */
+    public int actionTicks() {
+        return tickCount - actionStart;
+    }
+
+    /** A red ring that fills from the middle; the hit lands when it is full. */
+    protected void telegraph(Vec3 center, double radius, int ticks) {
+        telegraphs.add(new Telegraph(center, radius, Math.max(1, ticks)));
+    }
+
+    private void tickTelegraphs() {
+        for (Iterator<Telegraph> it = telegraphs.iterator(); it.hasNext(); ) {
+            Telegraph g = it.next();
+            if (++g.age > g.total) {
+                it.remove();
+                continue;
+            }
+            if (g.age % 3 == 1) {
+                ring(WARNING, g.center, g.radius);
+                ring(WARNING, g.center, g.radius * g.age / g.total);
+            }
         }
     }
 
@@ -202,6 +262,7 @@ public abstract class NicoMob extends Monster implements Animated {
         if (ACTION.equals(key)) {
             String v = entityData.get(ACTION);
             actionName = v.isEmpty() ? "" : v.substring(0, v.indexOf('#'));
+            actionStart = tickCount;
             if (level().isClientSide && !actionName.isEmpty()) action.start(tickCount);
         }
         super.onSyncedDataUpdated(key);

@@ -50,7 +50,7 @@ public final class BiomeInjector {
                     List.copyOf(source.possibleBiomes()), b -> b.value().getGenerationSettings().features(), true))::get;
             set(gen, Supplier.class, features);
         } catch (ReflectiveOperationException e) {
-            LogUtils.getLogger().error("Nicoverse could not add its biomes to this world", e);
+            LogUtils.getLogger().error("The Goon Verse could not add its biomes to this world", e);
         }
     }
 

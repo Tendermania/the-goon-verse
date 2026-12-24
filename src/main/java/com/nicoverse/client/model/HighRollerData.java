@@ -11,7 +11,7 @@ import net.minecraft.client.model.geom.builders.*;
 import java.util.Map;
 
 public final class HighRollerData {
-    public static final boolean GLOW = true;
+    public static final boolean GLOW = false;
 
     public static LayerDefinition layer() {
         MeshDefinition mesh = new MeshDefinition();
@@ -19,22 +19,22 @@ public final class HighRollerData {
         PartDefinition p1 = root.addOrReplaceChild("body", CubeListBuilder.create()
                 .texOffs(33, 0).addBox(-4.0F, -12.0F, -2.0F, 8.0F, 6.0F, 4.0F)
                 .texOffs(58, 0).addBox(-4.0F, -6.0F, -1.75F, 8.0F, 6.0F, 3.5F)
-                .texOffs(0, 38).addBox(-2.8F, -12.0F, -2.9F, 0.9F, 4.0F, 0.9F)
-                .texOffs(5, 38).addBox(1.9F, -12.0F, -2.9F, 0.9F, 4.0F, 0.9F)
-                .texOffs(40, 38).addBox(-2.0F, -8.0F, -2.9F, 4.0F, 1.4F, 0.9F)
-                .texOffs(31, 38).addBox(-1.4F, -6.6F, -3.1F, 2.8F, 3.0F, 1.0F), PartPose.offset(0.0F, -12.0F, 0.0F));
+                .texOffs(124, 29).addBox(-2.8F, -12.0F, -2.9F, 0.9F, 4.0F, 0.5F)
+                .texOffs(0, 38).addBox(1.9F, -12.0F, -2.9F, 0.9F, 4.0F, 0.5F)
+                .texOffs(33, 38).addBox(-2.0F, -8.0F, -2.9F, 4.0F, 1.4F, 0.5F)
+                .texOffs(25, 38).addBox(-1.4F, -6.6F, -3.1F, 2.8F, 3.0F, 0.7F), PartPose.offset(0.0F, -12.0F, 0.0F));
         PartDefinition p2 = p1.addOrReplaceChild("head", CubeListBuilder.create()
                 .texOffs(0, 0).addBox(-4.0F, -9.0F, -4.0F, 8.0F, 9.0F, 8.0F)
                 .texOffs(82, 0).addBox(-4.0F, -10.0F, -4.0F, 8.0F, 2.0F, 8.0F, new CubeDeformation(0.25F))
                 .texOffs(68, 18).addBox(-4.0F, -9.0F, 2.0F, 8.0F, 6.0F, 2.0F, new CubeDeformation(0.3F))
-                .texOffs(10, 38).addBox(-4.0F, -10.6F, -5.0F, 7.0F, 1.6F, 3.0F, new CubeDeformation(0.15F)), PartPose.offset(0.0F, -12.0F, 0.0F));
+                .texOffs(4, 38).addBox(-4.0F, -10.6F, -5.0F, 7.0F, 1.6F, 3.0F, new CubeDeformation(0.15F)), PartPose.offset(0.0F, -12.0F, 0.0F));
         PartDefinition p3 = p1.addOrReplaceChild("right_arm", CubeListBuilder.create()
                 .texOffs(0, 18).addBox(-3.0F, -2.0F, -2.0F, 4.0F, 6.0F, 4.0F), PartPose.offset(-5.0F, -10.0F, 0.0F));
         PartDefinition p4 = p3.addOrReplaceChild("right_forearm", CubeListBuilder.create()
                 .texOffs(89, 18).addBox(-1.75F, 0.0F, -1.75F, 3.5F, 4.0F, 3.5F)
                 .texOffs(32, 29).addBox(-2.0F, 4.0F, -2.0F, 4.0F, 3.0F, 4.0F)
-                .texOffs(51, 38).addBox(-2.2F, 5.0F, -2.4F, 1.4F, 1.2F, 0.8F)
-                .texOffs(57, 38).addBox(-0.4F, 5.0F, -2.4F, 1.4F, 1.2F, 0.8F), PartPose.offset(-1.0F, 4.0F, 0.0F));
+                .texOffs(43, 38).addBox(-2.2F, 5.0F, -2.4F, 1.4F, 1.2F, 0.8F)
+                .texOffs(49, 38).addBox(-0.4F, 5.0F, -2.4F, 1.4F, 1.2F, 0.8F), PartPose.offset(-1.0F, 4.0F, 0.0F));
         PartDefinition p5 = p1.addOrReplaceChild("left_arm", CubeListBuilder.create()
                 .texOffs(17, 18).addBox(-1.0F, -2.0F, -2.0F, 4.0F, 6.0F, 4.0F), PartPose.offset(5.0F, -10.0F, 0.0F));
         PartDefinition p6 = p5.addOrReplaceChild("left_forearm", CubeListBuilder.create()

@@ -16,6 +16,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 public class MurphyQuest extends Bruiser {
+    private int staggeredAt = -1000;
+
     public MurphyQuest(EntityType<? extends MurphyQuest> type, Level level) {
         super(type, level, BossEvent.BossBarColor.WHITE);
     }
@@ -29,12 +31,19 @@ public class MurphyQuest extends Bruiser {
     /** Explosions are his weakness: triple damage and a stagger. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (source.is(DamageTypeTags.IS_EXPLOSION)) {
-            amount *= 3;
+        boolean blast = source.is(DamageTypeTags.IS_EXPLOSION);
+        boolean landed = super.hurt(source, blast ? amount * 3 : amount);
+        if (landed && blast && !level().isClientSide && isAlive()) {
             particles(ParticleTypes.CRIT, position().add(0, 2, 0), 40, 1, 0.3);
-            cooldown = Math.max(cooldown, 30);
+            if (tickCount - staggeredAt > 100) { // reels once, not forever
+                staggeredAt = tickCount;
+                cancelMove();
+                release();
+                perform("stagger", 30, -1, null);
+                cooldown = 40;
+            }
         }
-        return super.hurt(source, amount);
+        return landed;
     }
 
     @Override
@@ -61,6 +70,7 @@ public class MurphyQuest extends Bruiser {
 
     @Override
     protected void duringMove(String anim, int elapsed) {
+        super.duringMove(anim, elapsed);
         if (anim.equals("grab") && elapsed == 25) hurl(2.2, 0.8, 10);
         if (anim.equals("laser") && getTarget() != null) beamTick(getTarget(), elapsed, 14, 46, 6);
     }

@@ -122,7 +122,7 @@ public final class NicoCommands {
                 "/nico spawn <mob> [n]  - spawn mobs or bosses",
                 "/nico kit <set>        - pixel, dreamweave, titan, regalia, relics, supplies",
                 "/nico stalker <peek|lunge|jumpscare|fight|leave|reset>",
-                "/nico clear            - remove Nicoverse hostiles within 64 blocks"}) {
+                "/nico clear            - remove Goon Verse hostiles within 64 blocks"}) {
             say(s, line);
         }
         return 1;

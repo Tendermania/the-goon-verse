@@ -199,6 +199,12 @@ public final class Stalking {
         Data data = Data.get(level.getServer());
         data.defeated = true;
         data.setDirty();
+    }
+
+    /** Rewards and the trip home, once he has finished falling. */
+    public static void reward(NightStalker boss) {
+        ServerLevel level = (ServerLevel) boss.level();
+        if (level.dimension() != DREAM) return;
         for (ServerPlayer p : new ArrayList<>(level.players())) {
             give(p, new ItemStack(Reg.NIGHTMARE_CLAW.get()));
             give(p, new ItemStack(Reg.LUCID_CHARM.get()));

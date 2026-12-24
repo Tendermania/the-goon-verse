@@ -5,7 +5,7 @@ plugins {
 
 group = 'com.nicoverse'
 version = mod_version
-base.archivesName = "nicoverse-${minecraft_version}"
+base.archivesName = "the-goon-verse-${minecraft_version}"
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 minecraft {

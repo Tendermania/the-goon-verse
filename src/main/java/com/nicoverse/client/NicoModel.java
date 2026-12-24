@@ -21,6 +21,10 @@ public class NicoModel<T extends LivingEntity & Animated> extends HierarchicalMo
     private final ModelPart head;
     private final List<ModelPart> legsA = new ArrayList<>(), legsB = new ArrayList<>();
     private final ModelPart rightArm, leftArm;
+    private final ModelPart body, cape, skirt, rightWing, leftWing;
+    private final List<ModelPart> shinsA = new ArrayList<>(), shinsB = new ArrayList<>();
+    private final List<ModelPart> forearms = new ArrayList<>();
+    private final List<ModelPart> antennae = new ArrayList<>();
 
     public NicoModel(ModelPart root, Map<String, AnimationDefinition> animations, Function<ResourceLocation, RenderType> type) {
         super(type);
@@ -36,6 +40,21 @@ public class NicoModel<T extends LivingEntity & Animated> extends HierarchicalMo
             if (r != null) (odd ? legsB : legsA).add(r);
             if (l != null) (odd ? legsA : legsB).add(l);
         }
+        body = find("body");
+        cape = find("cape");
+        skirt = find("skirt");
+        rightWing = find("right_wing");
+        leftWing = find("left_wing");
+        if (find("right_shin") != null) shinsA.add(find("right_shin"));
+        if (find("left_shin") != null) shinsB.add(find("left_shin"));
+        for (String n : new String[]{"right_forearm", "left_forearm"}) {
+            if (find(n) != null) forearms.add(find(n));
+        }
+        for (int i = 1; i <= 4; i++) {
+            for (String n : new String[]{"right_antenna", "left_antenna"}) {
+                if (find(n + i) != null) antennae.add(find(n + i));
+            }
+        }
     }
 
     private ModelPart find(String name) {
@@ -50,25 +69,53 @@ public class NicoModel<T extends LivingEntity & Animated> extends HierarchicalMo
     @Override
     public void setupAnim(T mob, float limbSwing, float amount, float age, float yaw, float pitch) {
         root.getAllParts().forEach(ModelPart::resetPose);
-        if (head != null) {
-            head.yRot = yaw * Mth.DEG_TO_RAD * 0.8F;
-            head.xRot = pitch * Mth.DEG_TO_RAD * 0.8F;
+        AnimationDefinition action = animations.get(mob.actionName());
+        boolean dead = mob.deathTime > 0;
+        boolean acting = action != null && mob.actionState().isStarted()
+                && mob.actionState().getAccumulatedTime() < action.lengthInSeconds() * 1000;
+        if (head != null && !dead) {
+            float follow = acting ? 0.3F : 0.8F; // let choreography own the head
+            head.yRot = yaw * Mth.DEG_TO_RAD * follow;
+            head.xRot = pitch * Mth.DEG_TO_RAD * follow;
         }
         boolean flying = mob.isFlyingPose() && animations.containsKey("fly");
-        if (!flying) {
-            float swing = Mth.cos(limbSwing * 0.6662F) * Math.min(1, amount);
-            for (ModelPart p : legsA) p.xRot = swing * 1.1F;
-            for (ModelPart p : legsB) p.xRot = -swing * 1.1F;
+        float walk = dead || flying ? 0 : Math.min(1, amount);
+        if (walk > 0) {
+            float phase = limbSwing * 0.6662F;
+            float swing = Mth.cos(phase) * walk;
+            for (ModelPart p : legsA) p.xRot = swing * 1.0F;
+            for (ModelPart p : legsB) p.xRot = -swing * 1.0F;
+            // knees bend as each foot swings through
+            for (ModelPart p : shinsA) p.xRot = Math.max(0, Mth.sin(phase)) * walk * 1.0F;
+            for (ModelPart p : shinsB) p.xRot = Math.max(0, -Mth.sin(phase)) * walk * 1.0F;
             if (rightArm != null) rightArm.xRot = -swing * 0.7F;
             if (leftArm != null) leftArm.xRot = swing * 0.7F;
+            for (ModelPart p : forearms) p.xRot = -walk * 0.3F;
+            if (body != null) {
+                body.y += Math.abs(Mth.sin(phase)) * walk * 0.8F;
+                body.xRot += walk * 0.08F;
+                body.yRot += Mth.cos(phase) * walk * 0.07F;
+            }
         }
-        if (animations.containsKey("idle")) animate(mob.idleState(), animations.get("idle"), age);
-        if (flying) {
+        if (!dead) {
+            float breeze = Mth.sin(age * 0.09F) * 0.05F;
+            if (cape != null) cape.xRot += walk * 0.75F + breeze + 0.04F;
+            if (skirt != null) skirt.xRot += walk * 0.2F + breeze * 0.4F;
+            for (int i = 0; i < antennae.size(); i++) { // each segment lags the one before: a whip
+                ModelPart p = antennae.get(i);
+                p.zRot += Mth.sin(age * 0.11F - i * 0.45F) * 0.07F * (i % 2 == 0 ? 1 : -1);
+                p.xRot += Mth.sin(age * 0.07F - i * 0.35F) * 0.05F + walk * 0.1F;
+            }
+            float twitch = Mth.sin(age * 0.05F) > 0.92F ? Mth.sin(age * 2.2F) * 0.12F : 0;
+            if (rightWing != null) rightWing.zRot -= Math.abs(twitch);
+            if (leftWing != null) leftWing.zRot += Math.abs(twitch);
+        }
+        if (!dead && animations.containsKey("idle")) animate(mob.idleState(), animations.get("idle"), age);
+        if (flying && !dead) {
             // Looping wing/body pose, driven straight from entity age.
             net.minecraft.client.animation.KeyframeAnimations.animate(this, animations.get("fly"), (long) (age * 50), 1.0F,
                     new org.joml.Vector3f());
         }
-        AnimationDefinition action = animations.get(mob.actionName());
         if (action != null) animate(mob.actionState(), action, age);
     }
 }
