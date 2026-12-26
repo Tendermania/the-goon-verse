@@ -28,12 +28,13 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
-/** Everything about the Night Stalker: random haunting, the hotel bed, the dream arena. */
+/** Everything about the Murphy Stalker: random haunting, the hotel bed, the dream arena. */
 public final class Stalking {
     public static final ResourceKey<Level> DREAM = ResourceKey.create(Registries.DIMENSION, Nicoverse.id("dreamscape"));
     private static final BlockPos ARENA = new BlockPos(0, 80, 0);
-    private static final String BED = "NicoBed", NEXT = "NicoNextHaunt";
+    private static final String BED = "NicoBed", NEXT = "NicoNextHaunt", PENDING = "NicoBossDue";
 
     private Stalking() {
     }
@@ -41,11 +42,14 @@ public final class Stalking {
     /** World-wide: has he been beaten? */
     public static class Data extends SavedData {
         public boolean defeated;
+        /** The one dream boss that is allowed to exist. */
+        public UUID boss;
 
         public static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(tag -> {
                 Data d = new Data();
                 d.defeated = tag.getBoolean("Defeated");
+                if (tag.hasUUID("Boss")) d.boss = tag.getUUID("Boss");
                 return d;
             }, Data::new, "nicoverse_stalker");
         }
@@ -53,8 +57,34 @@ public final class Stalking {
         @Override
         public CompoundTag save(CompoundTag tag) {
             tag.putBoolean("Defeated", defeated);
+            if (boss != null) tag.putUUID("Boss", boss);
             return tag;
         }
+    }
+
+    public static boolean isTheBoss(NightStalker s) {
+        return s.getUUID().equals(Data.get(s.level().getServer()).boss);
+    }
+
+    private static void spawnBoss(ServerLevel dream) {
+        NightStalker s = Reg.NIGHT_STALKER.get().create(dream);
+        if (s == null) return;
+        s.moveTo(0.5, ARENA.getY() + 1, 8.5, 0, 0);
+        s.setMode(NightStalker.Mode.BOSS);
+        Data data = Data.get(dream.getServer());
+        data.boss = s.getUUID();
+        data.setDirty();
+        dream.addFreshEntity(s);
+    }
+
+    /** Gives a saved boss time to load before deciding he is missing. */
+    private static void awaitBoss(ServerPlayer p) {
+        long due = p.getPersistentData().getLong(PENDING);
+        if (due == 0 || p.level().dimension() != DREAM || p.level().getGameTime() < due) return;
+        p.getPersistentData().remove(PENDING);
+        ServerLevel dream = p.serverLevel();
+        Data data = Data.get(p.server);
+        if (data.boss == null || dream.getEntity(data.boss) == null) spawnBoss(dream);
     }
 
     public static boolean haunted(ServerPlayer p) {
@@ -66,15 +96,16 @@ public final class Stalking {
         p.playNotifySound(Reg.SCREECH.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
     }
 
-    /** Runs every player tick. Events are 2.5 to 6 minutes apart: often enough to stay on edge. */
+    /** Runs every player tick. Events are about 1 to 3 minutes apart: often enough to know he is there. */
     public static void tick(ServerPlayer p) {
+        awaitBoss(p);
         if (p.tickCount % 20 != 0 || p.isSpectator() || p.isCreative() || !haunted(p)) return;
         CompoundTag data = p.getPersistentData();
         long now = p.level().getGameTime();
         long next = data.getLong(NEXT);
         RandomSource r = p.getRandom();
-        if (next == 0 || next - now > 20 * 360) {
-            data.putLong(NEXT, now + 20 * (60 + r.nextInt(90)));
+        if (next == 0 || next - now > 20 * 170) {
+            data.putLong(NEXT, now + 20 * (25 + r.nextInt(45)));
             return;
         }
         if (now < next) {
@@ -84,7 +115,7 @@ public final class Stalking {
             }
             return;
         }
-        data.putLong(NEXT, now + 20 * (150 + r.nextInt(210)));
+        data.putLong(NEXT, now + 20 * (60 + r.nextInt(100)));
         int roll = r.nextInt(10);
         if (roll < 5) peek(p);
         else if (roll < 8) lunge(p);
@@ -157,8 +188,8 @@ public final class Stalking {
         buildArena(dream);
         Net.fx(p, Net.Fx.DREAM_FADE, 60);
         p.teleportTo(dream, ARENA.getX() + 0.5, ARENA.getY() + 1, ARENA.getZ() - 14.5, 0, 0);
-        boolean alive = !dream.getEntitiesOfClass(NightStalker.class, new AABB(ARENA).inflate(64)).isEmpty();
-        if (!alive) spawn(dream, new Vec3(0.5, ARENA.getY() + 1, 8.5), NightStalker.Mode.BOSS);
+        if (Data.get(p.server).boss == null) spawnBoss(dream);
+        else p.getPersistentData().putLong(PENDING, dream.getGameTime() + 60);
     }
 
     private static void buildArena(ServerLevel level) {
@@ -198,6 +229,7 @@ public final class Stalking {
         if (level.dimension() != DREAM) return;
         Data data = Data.get(level.getServer());
         data.defeated = true;
+        data.boss = null;
         data.setDirty();
     }
 

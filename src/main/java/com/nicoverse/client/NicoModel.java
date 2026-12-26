@@ -88,6 +88,9 @@ public class NicoModel<T extends LivingEntity & Animated> extends HierarchicalMo
             if (!dead && body != null) body.xRot += walk * 0.3F;
             walk = 0;
         }
+        ghost = mob instanceof com.nicoverse.entity.NightStalker s && s.ghost();
+        ModelPart barbell = find("barbell");
+        if (barbell != null) barbell.visible = mob.actionName().equals("curl");
         ModelPart flap = find("right_flap");
         if (flap != null) { // membrane wings, only out while he is airborne
             boolean air = mob.isFlyingPose() || mob.actionName().equals("missile");
@@ -146,5 +149,14 @@ public class NicoModel<T extends LivingEntity & Animated> extends HierarchicalMo
                     new org.joml.Vector3f());
         }
         if (action != null) animate(mob.actionState(), action, age);
+    }
+
+    private boolean ghost;
+
+    @Override
+    public void renderToBuffer(com.mojang.blaze3d.vertex.PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer vc, int light,
+                               int overlay, float r, float g, float b, float a) {
+        if (ghost) super.renderToBuffer(pose, vc, light, overlay, r * 0.45F, g * 0.9F, b, a * 0.45F);
+        else super.renderToBuffer(pose, vc, light, overlay, r, g, b, a);
     }
 }

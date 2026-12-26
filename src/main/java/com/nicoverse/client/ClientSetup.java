@@ -32,6 +32,7 @@ public final class ClientSetup {
         e.registerLayerDefinition(layer("murphyquest"), MurphyquestData::layer);
         e.registerLayerDefinition(layer("jagg"), JaggData::layer);
         e.registerLayerDefinition(layer("crashout"), CrashoutData::layer);
+        e.registerLayerDefinition(layer("fuse_fiend"), com.nicoverse.client.model.FuseFiendData::layer);
         e.registerLayerDefinition(layer("high_roller"), HighRollerData::layer);
         e.registerLayerDefinition(layer("roachling"), RoachlingData::layer);
         e.registerLayerDefinition(layer("jack_black"), JackBlackData::layer);
@@ -61,6 +62,8 @@ public final class ClientSetup {
                 MurphyquestData.ANIMATIONS, MurphyquestData.GLOW, 1.35F));
         e.registerEntityRenderer(Reg.JAGG.get(), c -> new NicoRenderer<>(c, "jagg", layer("jagg"),
                 JaggData.ANIMATIONS, JaggData.GLOW, 1.55F));
+        e.registerEntityRenderer(Reg.FUSE_FIEND.get(), c -> new NicoRenderer<>(c, "fuse_fiend", layer("fuse_fiend"),
+                com.nicoverse.client.model.FuseFiendData.ANIMATIONS, com.nicoverse.client.model.FuseFiendData.GLOW, 1.0F));
         e.registerEntityRenderer(Reg.CRASHOUT.get(), c -> new NicoRenderer<>(c, "crashout", layer("crashout"),
                 CrashoutData.ANIMATIONS, CrashoutData.GLOW, 1.05F));
         e.registerEntityRenderer(Reg.HIGH_ROLLER.get(), c -> new NicoRenderer<>(c, "high_roller", layer("high_roller"),

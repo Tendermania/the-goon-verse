@@ -12,6 +12,8 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -81,7 +83,23 @@ public class JackBlack extends NicoBoss {
     }
 
     public boolean staggered() {
-        return busy() && actionName().equals("stagger");
+        return busy() && (actionName().equals("stagger") || actionName().equals("downed"));
+    }
+
+    private int headImmuneUntil;
+
+    private void knockDown() {
+        headImmuneUntil = tickCount + 240;
+        endCharge();
+        stopBeam();
+        cancelMove();
+        stopFlying();
+        setDeltaMovement(0, -0.7, 0);
+        perform("downed", 80, -1, null);
+        cooldown = 90;
+        sound(SoundEvents.ANVIL_LAND, 2.5F, 1.2F);
+        sound(SoundEvents.PLAYER_ATTACK_CRIT, 3.0F, 0.6F);
+        particles(ParticleTypes.CRIT, position().add(0, getBbHeight(), 0), 50, 0.4, 0.5);
     }
 
     private void interrupt() {
@@ -102,9 +120,17 @@ public class JackBlack extends NicoBoss {
     public boolean hurt(DamageSource source, float amount) {
         // transformed, he trades his guard for fury
         if (powered()) amount *= 1.35F;
-        if (staggered()) amount *= 1.5F;
+        boolean down = busy() && actionName().equals("downed");
+        if (staggered()) amount *= down ? 2.0F : 1.5F;
+        Entity shot = source.getDirectEntity();
+        boolean headshot = shot instanceof Projectile && shot.getY() >= getY() + getBbHeight() * 0.68;
         float before = getHealth();
-        boolean hit = super.hurt(source, amount);
+        boolean hit = super.hurt(source, headshot ? amount * 1.5F : amount);
+        if (hit && !level().isClientSide && down) particles(ParticleTypes.CRIT, position().add(0, 1.2, 0), 14, 0.4, 0.4);
+        if (hit && !level().isClientSide && headshot && isAlive() && tickCount > headImmuneUntil) {
+            knockDown();
+            return true;
+        }
         if (hit && !level().isClientSide && charge() != 0 && isAlive()) {
             poise += before - getHealth();
             particles(ParticleTypes.ENCHANTED_HIT, position().add(0, 1.6, 0), 8, 0.5, 0.3);
@@ -153,7 +179,7 @@ public class JackBlack extends NicoBoss {
         do {
             float r = random.nextFloat();
             if (distance < 5) pick = r < 0.3F ? 0 : r < 0.65F ? 1 : r < 0.75F ? 3 : r < 0.85F ? 6 : 2;
-            else pick = r < 0.15F ? 0 : r < 0.3F ? 2 : r < 0.5F ? 3 : r < 0.68F ? 4 : r < 0.82F ? 5 : 6;
+            else pick = r < 0.12F ? 0 : r < 0.23F ? 2 : r < 0.38F ? 3 : r < 0.53F ? 4 : r < 0.7F ? 5 : r < 0.84F ? 6 : 7;
             if (powered() && random.nextFloat() < 0.2F) pick = 0;
         } while (pick == last && pick != 0);
         last = pick;
@@ -164,6 +190,7 @@ public class JackBlack extends NicoBoss {
             case 3 -> barrage();
             case 4 -> kiBeam(target);
             case 5 -> sphere(target);
+            case 7 -> callBombs();
             default -> spikes();
         }
     }
@@ -172,6 +199,21 @@ public class JackBlack extends NicoBoss {
         particles(ParticleTypes.FLASH, position().add(0, 1.4, 0), 1, 0, 0);
         particles(powered() ? BLAZE : PINK, position().add(0, 1.4, 0), 36, 0.45, 0);
         sound(SoundEvents.ENDERMAN_TELEPORT, 1.6F, 1.8F);
+    }
+
+    /** Calls up a few walking bombs, then takes to the air while they close in. */
+    private void callBombs() {
+        if (level().getEntitiesOfClass(FuseFiend.class, getBoundingBox().inflate(24)).size() >= 3) {
+            startFlying(80);
+            cooldown = 20;
+            return;
+        }
+        sound(SoundEvents.EVOKER_PREPARE_SUMMON, 3.0F, 0.6F);
+        perform("summon", 30, 18, () -> {
+            summon(Reg.FUSE_FIEND.get(), powered() ? 3 : 2, 3);
+            startFlying(90);
+        });
+        cooldown = recovery(70);
     }
 
     /** Vanish, reappear behind the target already swinging. */

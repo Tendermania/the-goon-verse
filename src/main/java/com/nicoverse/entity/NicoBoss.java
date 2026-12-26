@@ -87,6 +87,16 @@ public abstract class NicoBoss extends NicoMob {
         return false;
     }
 
+    private int rolledMove = -1000;
+
+    /** One dice roll per move, however many times he is hit during it. */
+    protected boolean chanceOnce(float chance, int elapsed) {
+        int started = tickCount - elapsed;
+        if (Math.abs(started - rolledMove) <= 1) return false;
+        rolledMove = started;
+        return random.nextFloat() < chance;
+    }
+
     /** Drop whatever an interrupted move was holding. */
     protected void onInterrupted() {
     }

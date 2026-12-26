@@ -192,7 +192,7 @@ public class NicoCockroach extends NicoBoss {
     @Override
     protected boolean interrupts(DamageSource source, float amount, String anim, int elapsed) {
         return switch (anim) {
-            case "spin" -> random.nextFloat() < 0.3F;
+            case "spin" -> chanceOnce(0.4F, elapsed);
             case "eat" -> amount >= 6;
             default -> false;
         };

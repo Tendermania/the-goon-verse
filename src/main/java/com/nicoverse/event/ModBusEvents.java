@@ -29,6 +29,7 @@ public final class ModBusEvents {
         e.put(Reg.MURPHYQUEST.get(), MurphyQuest.attributes().build());
         e.put(Reg.JAGG.get(), Jagg.attributes().build());
         e.put(Reg.CRASHOUT.get(), Crashout.attributes().build());
+        e.put(Reg.FUSE_FIEND.get(), com.nicoverse.entity.FuseFiend.attributes().build());
         e.put(Reg.HIGH_ROLLER.get(), Trader.attributes().build());
         e.put(Reg.ROACHLING.get(), NicoRoach.attributes().build());
         e.put(Reg.JACK_BLACK.get(), JackBlack.attributes().build());
@@ -40,6 +41,7 @@ public final class ModBusEvents {
         wild(e, Reg.ROACHLING.get());
         wild(e, Reg.JOKER.get());
         hostile(e, Reg.CRASHOUT.get());
+        hostile(e, Reg.FUSE_FIEND.get());
         for (EntityType<Critter> t : java.util.List.of(Reg.CHILL_PUP.get(), Reg.BONG_WALKER.get())) {
             e.register(t, SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                     Mob::checkMobSpawnRules, SpawnPlacementRegisterEvent.Operation.REPLACE);

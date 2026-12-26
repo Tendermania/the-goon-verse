@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** A straight-flying ball or crescent of energy. Both sides move it, so it is smooth on screen. */
 public class KiBolt extends Entity {
-    public static final int BLUE = 0, GOLD = 1, CRESCENT = 2, SPHERE = 3;
+    public static final int BLUE = 0, GOLD = 1, CRESCENT = 2, SPHERE = 3, SOUL = 4;
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(KiBolt.class, EntityDataSerializers.INT);
 
     private LivingEntity owner;
@@ -48,7 +48,7 @@ public class KiBolt extends Entity {
     private double radius() {
         return switch (kind()) {
             case CRESCENT -> 1.2;
-            case SPHERE -> 1.6;
+            case SPHERE, SOUL -> 1.6;
             default -> 0.3;
         };
     }
@@ -70,7 +70,7 @@ public class KiBolt extends Entity {
                 getBoundingBox().inflate(r - 0.3, kind() == CRESCENT ? -0.1 : r - 0.3, r - 0.3), this::enemy)) {
             if (e.hurt(damageSources().indirectMagic(this, owner), damage)) hit = true;
         }
-        if (kind() == SPHERE && (hit || wall)) {
+        if ((kind() == SPHERE || kind() == SOUL) && (hit || wall)) {
             explode();
         } else if (wall || hit && kind() != CRESCENT) {
             discard();

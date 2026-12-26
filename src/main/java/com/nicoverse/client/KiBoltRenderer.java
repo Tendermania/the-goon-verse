@@ -25,6 +25,16 @@ public class KiBoltRenderer extends EntityRenderer<KiBolt> {
         Vec3 dir = bolt.getDeltaMovement().normalize();
         switch (bolt.kind()) {
             case KiBolt.CRESCENT -> crescent(vc, m, dir, 1.7 + Math.sin(age * 0.8) * 0.08);
+            case KiBolt.SOUL -> {
+                double r = 1.2 + Math.sin(age * 1.1) * 0.1;
+                Glow.orb(vc, m, Vec3.ZERO, r, age * 0.3, 0x30D8E0);
+                Glow.orb(vc, m, Vec3.ZERO, r * 0.55, -age * 0.5, 0xE0FFFF);
+                for (int i = 0; i < 10; i++) { // trapped souls streaming off the back
+                    double a = age * 0.4 + i * 0.63;
+                    Vec3 side = new Vec3(Math.cos(a), Math.sin(a * 1.3), Math.sin(a)).normalize().scale(r);
+                    Glow.beam(vc, m, side, side.scale(0.4).subtract(dir.scale(2.6 + i % 3)), 0.14, 0.0, 0x60F0FF, 150);
+                }
+            }
             case KiBolt.SPHERE -> {
                 double r = 1.1 + Math.sin(age * 0.9) * 0.08;
                 Glow.orb(vc, m, Vec3.ZERO, r, age * 0.25, 0xFF40B0);

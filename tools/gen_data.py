@@ -164,7 +164,7 @@ def sounds():
 NAMES = {'nico_cockroach': 'Giga Nico Roach', 'claude_burger': 'Claude Burger', 'comedy_professor': 'Comedy Professor',
          'joker': 'Joker', 'golden_king': 'The Golden King', 'geek_squad': 'Geek Squad',
          'night_stalker': 'The Murphy Stalker', 'chill_pup': 'Chill Pup', 'bong_walker': 'ChatGPT Bong',
-         'murphyquest': 'MurphyQuest', 'jagg': 'Jagg', 'crashout': 'Crash Out', 'high_roller': 'The High Roller',
+         'murphyquest': 'MurphyQuest', 'jagg': 'Jagg', 'crashout': 'Crash Out', 'fuse_fiend': 'Fuse Fiend', 'high_roller': 'The High Roller',
          'roachling': 'Nico Roach', 'jack_black': 'Jack Black'}
 ITEM_NAMES = {'pixel_shard': 'Pixel Shard', 'rgb_dust': 'RGB Dust', 'dream_shard': 'Dream Shard',
               'titan_chunk': 'Titan Chunk', 'roach_chitin': 'Roach Chitin', 'roach_scale': 'Roach Scale', 'burger_bits': 'Burger Bits',
@@ -288,6 +288,7 @@ def loot():
         'claude_burger': [pool([entry(n('burger_bits'), 1, 3)]), pool([entry(n('pixel_shard'))], chance=0.1)],
         'joker': [pool([entry(n('pixel_shard'))], chance=0.25), pool([entry(n('joker_dagger'))], chance=0.05),
                   pool([entry(n('glitch_die'))], chance=0.03)],
+        'fuse_fiend': [pool([entry('minecraft:gunpowder', 1, 3)])],
         'crashout': [pool([entry(n('titan_chunk'))], chance=0.15), pool([entry('minecraft:rotten_flesh', 1, 3)]),
                      pool([entry(n('sweatband'))], chance=0.04)],
         'chill_pup': [pool([entry(n('dream_shard'))], chance=0.2), pool([entry('minecraft:glow_berries', 1, 3)]),

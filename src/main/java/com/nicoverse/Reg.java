@@ -227,6 +227,8 @@ public final class Reg {
             mob("murphyquest", MurphyQuest::new, MobCategory.MONSTER, 1.6F, 3.4F, 0x6e6a6e, 0x121216);
     public static final RegistryObject<EntityType<Jagg>> JAGG =
             mob("jagg", Jagg::new, MobCategory.MONSTER, 1.8F, 3.9F, 0xa41c14, 0xd8d4cc);
+    public static final RegistryObject<EntityType<FuseFiend>> FUSE_FIEND =
+            mob("fuse_fiend", FuseFiend::new, MobCategory.MONSTER, 0.9F, 1.6F, 0x16121c, 0xffa020);
     public static final RegistryObject<EntityType<Crashout>> CRASHOUT =
             mob("crashout", Crashout::new, MobCategory.MONSTER, 0.9F, 2.2F, 0xc4705a, 0x141216);
     public static final RegistryObject<EntityType<Trader>> HIGH_ROLLER =

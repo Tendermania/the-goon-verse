@@ -669,7 +669,22 @@ def jagg():
              upper_right=(1036, 240, 1140, 366), upper_left=(1346, 240, 1452, 366),
              fore_right=(1249, 404, 1351, 604), fore_left=(1392, 404, 1504, 604),
              leg_right=(749, 664, 853, 998), leg_left=(880, 664, 981, 998))
-    return muscle_boss(hd, k, chest, cuff_r, cuff_l, body_children=[cape, skirt])
+    parts = muscle_boss(hd, k, chest, cuff_r, cuff_l, body_children=[cape, skirt])
+    iron, bar = flat('2c2c34'), flat('b8bcc8')
+    weight = [C(-24, 8.4, -0.8, 48, 1.6, 1.6, bar)]
+    for x in (-25.5, -23, 21, 23.5):
+        h = 9 if x in (-23, 21) else 6.5
+        weight.append(C(x, 9.2 - h / 2, -h / 2, 2, h, h, iron))
+
+    def arm(p):
+        if p.name == 'right_forearm':
+            p.children.append(P('barbell', (-13.5, 19, 0), weight))
+        for c in p.children:
+            arm(c)
+
+    for p in parts:
+        arm(p)
+    return parts
 
 
 # ------------------------------------------------------------------ 12. crashout
@@ -745,6 +760,38 @@ def roachling():
 
 
 # ------------------------------------------------------------------ 14. jack black, ascended
+def fuse_fiend():
+    """An original bomb creature: riveted iron shell for a head, a brass fuse cap, ember eyes and a saw-tooth grin,
+    on a small body with a scorched teal scarf and oversized clogs."""
+    iron, iron_hi, rivet = flat('17131f'), flat('2e2940'), flat('8a86a0')
+    brass, rope = metal('c89838'), flat('d8c090')
+    ember, hot = flat('ffa020'), flat('ffe060')
+    scarf, coat, clog = cloth('1f8a8a', folds=True), cloth('3a2a44'), cloth('6a4a30')
+    head = [C(-7, 12, -7, 14, 12, 14, iron), C(-6, 11, -6, 12, 14, 12, iron), C(-8, 13, -6, 16, 10, 12, iron),
+            C(-6, 13, -8, 12, 10, 16, iron), C(-5.5, 21.5, -8.2, 3, 2, 0.4, iron_hi), C(-6, 20, -8.2, 1.2, 1.2, 0.4, iron_hi)]
+    for side in (-1, 1):  # slanted burning eyes
+        for n, (dx, y) in enumerate(((1.4, 17.6), (2.6, 18.2), (3.8, 18.8), (5.0, 19.4))):
+            head.append(C(side * dx - 0.7, y - 0.8, -8.5, 1.5, 2.0 - n * 0.2, 0.5, ember, glow=rgb('ff9010')))
+        head.append(C(side * 2.6 - 0.5, 17.8, -8.8, 1.0, 1.0, 0.4, hot, glow=rgb('ffe060')))
+    for n, x in enumerate(range(-4, 4)):
+        head.append(C(x, 13.6 + (n % 2) * 0.9, -8.4, 1.0, 1.2, 0.4, ember, glow=rgb('ff7000')))
+    head += [C(x, y, z, 0.9, 0.9, 0.9, rivet) for x in (-8.3, 7.4) for y in (14.5, 21) for z in (-3, 2)]
+    head += [C(-2.5, 24, -2.5, 5, 2.4, 5, brass), C(-1.5, 26.4, -1.5, 3, 1, 3, brass)]
+    head += [C(-0.4 + i * 0.7, 27.2 + i * 0.9 - (i * i) * 0.09, -0.4, 0.9, 1.3, 0.9, rope) for i in range(6)]
+    head += [C(3.4, 29.0, -0.9, 1.8, 1.8, 1.8, ember, glow=rgb('ffb020')), C(4.0, 30.6, -0.3, 0.7, 1.4, 0.7, hot, glow=rgb('ffe880')),
+             C(5.2, 29.6, -0.3, 1.4, 0.6, 0.6, hot, glow=rgb('ffe880'))]
+    body = P('body', (0, 6, 0), [C(-4, 5.5, -2.5, 8, 6, 5, coat), C(-4.8, 10, -3.3, 9.6, 2.2, 6.6, scarf),
+                                 C(1.2, 5.5, -3.4, 2.2, 5, 0.6, scarf), C(-4.2, 5.5, -2.7, 8.4, 1.2, 5.4, brass)],
+             [P('head', (0, 11, 0), head)]
+             + [P(f'{side}_arm', (sx * 4.6, 10, 0), [C(sx * 4.2 + (0 if sx > 0 else -2.4), 5, -1.2, 2.4, 5.5, 2.4, coat),
+                                                     C(sx * 4.0 + (0 if sx > 0 else -3), 2.6, -1.5, 3, 3, 3, iron_hi)])
+                for side, sx in (('right', -1), ('left', 1))])
+    legs = [P(f'{side}_leg', (sx * 2.2, 6, 0), [C(sx * 2.2 - 1.2, 2, -1.2, 2.4, 4.2, 2.4, coat),
+                                                C(sx * 2.4 - 1.8, 0, -3.2, 3.6, 2.4, 4.8, clog)])
+            for side, sx in (('right', -1), ('left', 1))]
+    return [body] + legs
+
+
 def jack_black():
     """A blocky cartoon god: all hand-built, no photo.  Clean shaven, brown skin, lean waist, big arms:
     dark turtleneck, grey sleeveless wrap vest, red sash, baggy plum trousers and cream boots.
@@ -835,7 +882,7 @@ def jack_black():
 
 
 # ------------------------------------------------------------------ animations
-from anims import EAT, LAND, MISSILE, QUAKE, SPIN, THROW, UPPERCUT  # noqa: E402
+from anims import CLAWS, SOULS, CHARGE, CURL, DIVE, DRAG, EAT, LAND, MISSILE, QUAKE, SPIN, THROW, UPPERCUT  # noqa: E402
 from anims import (BARRAGE, BEAM_CHARGE, GOD_IDLE, POWER, REAP, SLASH, SPHERE, SPIKE, STRIKE)  # noqa: E402
 from anims import (CAST, DEATH, FLY, GRAB, HAMMER, HEADBUTT, IDLE, INTRO, LASER, LEAP, POUND, PRANK, PUNCH,  # noqa: E402
                    ROAR, STAB, STAGGER, SUMMON, SUPLEX, SWIPE)  # choreography lives in anims.py
@@ -892,17 +939,35 @@ MODELS = {
     'joker': (jester, 12, {'idle': IDLE, 'attack': STAB, 'prank': PRANK}),
     'golden_king': (goldking, 12, {'idle': SIT, 'wave': WAVE}),
     'geek_squad': (geek, 12, {'idle': IDLE, 'attack': PUNCH, 'cast': CAST, 'fly': FLY}),
-    'night_stalker': (stalker, 12, {'idle': IDLE, 'attack': SWIPE, 'emerge': EMERGE, 'slam': HAMMER, 'cast': CAST, 'prank': PRANK, **STAGED}),
+    'night_stalker': (stalker, 12, {'idle': IDLE, 'attack': SWIPE, 'slash': CLAWS, 'souls': SOULS, 'stagger': STAGGER, 'emerge': EMERGE, 'slam': HAMMER, 'cast': CAST, 'prank': PRANK, **STAGED}),
     'chill_pup': (pup, 12, {'idle': (2.4, True, {'head': R((0, 0, 0, 0), (0.6, 6, 0, 7), (1.2, 0, 0, 0), (1.8, 6, 0, -7), (2.4, 0, 0, 0)),
                                              'tail': R((0, 0, -25, 0), (0.3, 0, 25, 0), (0.6, 0, -25, 0), (0.9, 0, 25, 0), (1.2, 0, -25, 0), (2.4, 0, -25, 0))})}),
     'bong_walker': (bong, 12, {'idle': (3.0, True, {'body': T((0, 0, 0, 0), (1.5, 0, -1, 0), (3, 0, 0, 0)),
                                                   'head': R((0, 0, 0, 0), (1, 4, 0, 6), (2, -3, 0, -6), (3, 0, 0, 0))})}),
-    'murphyquest': (murphy, 12, {'idle': IDLE, 'attack': PUNCH, 'slam': HAMMER, 'grab': GRAB, 'fly': FLY, 'laser': LASER, 'stagger': STAGGER, **STAGED}),
-    'jagg': (jagg, 12, {'idle': IDLE, 'attack': PUNCH, 'slam': LEAP, 'grab': GRAB, 'headbutt': HEADBUTT, 'suplex': SUPLEX,
+    'murphyquest': (murphy, 12, {'idle': IDLE, 'attack': PUNCH, 'uppercut': UPPERCUT, 'dive': DIVE, 'charge': CHARGE, 'drag': DRAG,
+                                 'fly': FLY, 'laser': LASER, 'stagger': STAGGER, **STAGED}),
+    'jagg': (jagg, 12, {'idle': IDLE, 'attack': PUNCH, 'uppercut': UPPERCUT, 'dive': DIVE, 'charge': CHARGE, 'drag': DRAG,
+                       'throw': THROW, 'cast': CAST, 'curl': CURL, 'stagger': STAGGER,
                        'fly': FLY, 'laser': LASER, 'summon': SUMMON, **STAGED}),
     'crashout': (crashout, 12, {'idle': IDLE, 'attack': POUND}),
     'high_roller': (highroller, 12, {'idle': SIT, 'wave': WAVE}),
-    'jack_black': (jack_black, 12, {'idle': GOD_IDLE, 'attack': STRIKE, 'powerup': POWER, 'beam': BEAM_CHARGE,
+    'fuse_fiend': (fuse_fiend, 12, {
+        'idle': (1.2, True, {'head': R((0, 0, 0, 0), (0.3, 0, 0, 5), (0.6, 0, 0, 0), (0.9, 0, 0, -5), (1.2, 0, 0, 0))}),
+        'fuse': (1.6, False, {'head': R((0, 0, 0, 0), (0.3, -8, 0, 6), (0.5, -10, 0, -8), (0.7, -12, 0, 9), (0.85, -12, 0, -10),
+                                       (1.0, -14, 0, 11), (1.1, -14, 0, -12), (1.2, -16, 0, 12), (1.3, -16, 0, -12),
+                                       (1.45, -24, 0, 0)) + T((0, 0, 0, 0), (1.0, 0, 1, 0), (1.45, 0, 3.5, 0)),
+                              'right_arm': R((0, 0, 0, 0), (0.4, -20, 0, 70), (1.45, -160, 0, 30)),
+                              'left_arm': R((0, 0, 0, 0), (0.4, -20, 0, -70), (1.45, -160, 0, -30))})}),
+    'jack_black': (jack_black, 12, {'idle': GOD_IDLE, 'summon': SUMMON,
+        'downed': (4.0, False, {'body': R((0, 0, 0, 0), (0.2, -40, 0, 8), (0.45, 56, 0, 0), (3.2, 52, 0, 0), (3.6, 20, 0, 0), (4.0, 0, 0, 0))
+                                + T((0, 0, 0, 0), (0.45, 0, -5, 0), (3.2, 0, -5, 0), (4.0, 0, 0, 0)),
+                                'head': R((0, 0, 0, 0), (0.45, 24, 0, 0), (1.2, 18, 14, 0), (1.9, 22, -14, 0), (2.6, 18, 10, 0), (3.4, -10, 0, 0), (4.0, 0, 0, 0)),
+                                'right_arm': R((0, 0, 0, 0), (0.45, -50, 0, 14), (3.2, -46, 0, 14), (4.0, 0, 0, 0)),
+                                'left_arm': R((0, 0, 0, 0), (0.45, -30, 0, -34), (3.2, -34, 0, -30), (4.0, 0, 0, 0)),
+                                'right_leg': R((0, 0, 0, 0), (0.45, -70, 0, 6), (3.2, -70, 0, 6), (4.0, 0, 0, 0)),
+                                'right_shin': R((0, 0, 0, 0), (0.45, 100, 0, 0), (3.2, 100, 0, 0), (4.0, 0, 0, 0)),
+                                'left_leg': R((0, 0, 0, 0), (0.45, 20, 0, -6), (3.2, 20, 0, -6), (4.0, 0, 0, 0)),
+                                'left_shin': R((0, 0, 0, 0), (0.45, 90, 0, 0), (3.2, 90, 0, 0), (4.0, 0, 0, 0))}), 'attack': STRIKE, 'powerup': POWER, 'beam': BEAM_CHARGE,
                                     'barrage': BARRAGE, 'sphere': SPHERE, 'slash': SLASH, 'reap': REAP, 'spikes': SPIKE, 'stagger': STAGGER,
                                     **STAGED}),
     'roachling': (roachling, 6, {}),

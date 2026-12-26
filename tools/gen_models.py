@@ -546,6 +546,10 @@ def main():
             continue
         parts, anims, tw, th, tex, glow = build(name)
         tex.save(os.path.join(ASSETS, f'textures/entity/{name}.png'), optimize=True)
+        if name == 'crashout':  # the stone version Jagg throws
+            grey = ImageEnhance.Contrast(tex.convert('L')).enhance(0.75).point(lambda v: min(255, int(v * 0.9 + 30)))
+            Image.merge('RGBA', (grey, grey, grey, tex.getchannel('A'))).save(
+                os.path.join(ASSETS, 'textures/entity/crashout_statue.png'), optimize=True)
         if glow:
             glow.save(os.path.join(ASSETS, f'textures/entity/{name}_glow.png'), optimize=True)
         with open(os.path.join(JAVA, class_name(name) + '.java'), 'w') as f:

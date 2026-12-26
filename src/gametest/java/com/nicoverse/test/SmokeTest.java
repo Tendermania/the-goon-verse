@@ -69,6 +69,7 @@ public class SmokeTest {
             Landmarks.build(kind, new Canvas(level, anchor, null));
             x += 120;
         }
+        Map<Mob, BlockPos> homes = new HashMap<>();
         int i = 0;
         for (var type : Reg.ALL_MOBS) {
             BlockPos at = new BlockPos(200 + (i % 5) * 80, -59, 500 + (i / 5) * 80);
@@ -89,6 +90,7 @@ public class SmokeTest {
                 level.addFreshEntity(golem);
                 targets.put(nm, golem);
                 fighters.add(nm);
+                homes.put(nm, at);
             }
             i++;
         }
@@ -101,6 +103,12 @@ public class SmokeTest {
             check(result > 0 || cmd.equals("nico clear"), "command " + cmd + " -> " + result);
         }
 
+        // stand by Jagg so the minions he summons are not despawned for being far from everyone
+        for (var home : homes.entrySet()) {
+            if (home.getKey().getType() == Reg.JAGG.get()) {
+                player.teleportTo(level, home.getValue().getX(), -50, home.getValue().getZ() + 30, 0, 0);
+            }
+        }
         Set<String> moves = new TreeSet<>();
         Map<Mob, Float> start = new HashMap<>();
         for (int t = 1; t <= 3000; t++) {
@@ -114,7 +122,9 @@ public class SmokeTest {
                     // keep the golem in reach for a while, then far away, to exercise ranged moves
                     if (tick % 200 == 0 && !golem.isPassenger()) {
                         double d = (tick / 200) % 2 == 0 ? 3 : 14;
-                        golem.teleportTo(m.getX() + d, -59, m.getZ());
+                        BlockPos home = homes.get(m); // both stay on their own test floor
+                        m.teleportTo(home.getX() - 7, -59, home.getZ());
+                        golem.teleportTo(home.getX() - 7 + d, -59, home.getZ());
                     }
                     String a = ((Animated) m).actionName();
                     if (!a.isEmpty()) moves.add(m.getType().toShortString() + ":" + a);
@@ -126,10 +136,12 @@ public class SmokeTest {
             log("moves seen: " + moves);
             for (String want : new String[]{"nico_cockroach:summon", "nico_cockroach:quake", "nico_cockroach:uppercut",
                     "nico_cockroach:missile", "nico_cockroach:spin", "roachling:attack",
-                    "comedy_professor:cast", "comedy_professor:prank", "murphyquest:grab", "jagg:suplex", "jagg:headbutt",
+                    "comedy_professor:cast", "comedy_professor:prank", "murphyquest:charge", "murphyquest:uppercut", "jagg:throw", "jagg:curl", "jagg:cast",
                     "claude_burger:pounce", "claude_burger:latch", "joker:attack", "crashout:attack",
+                    "night_stalker:slash", "night_stalker:souls",
+                    "jack_black:summon", "fuse_fiend:fuse",
                     "nico_cockroach:intro", "comedy_professor:intro", "murphyquest:intro", "jagg:intro",
-                    "nico_cockroach:roar", "jagg:roar", "jagg:slam", "murphyquest:slam", "jack_black:intro",
+                    "nico_cockroach:roar", "jagg:roar", "jagg:drag", "murphyquest:drag", "jack_black:intro",
                     "jack_black:attack", "jack_black:slash", "jack_black:reap", "jack_black:barrage", "jack_black:beam",
                     "jack_black:sphere", "jack_black:spikes", "jack_black:powerup"}) {
                 check(moves.contains(want), "move " + want);

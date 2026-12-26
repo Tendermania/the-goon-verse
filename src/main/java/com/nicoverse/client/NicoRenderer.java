@@ -43,7 +43,14 @@ public class NicoRenderer<T extends Mob & Animated> extends MobRenderer<T, NicoM
 
     @Override
     public ResourceLocation getTextureLocation(T entity) {
+        if (entity instanceof com.nicoverse.entity.Crashout c && c.statue()) return Nicoverse.id("textures/entity/crashout_statue.png");
         return texture;
+    }
+
+    @Override
+    protected RenderType getRenderType(T entity, boolean visible, boolean translucent, boolean glowing) {
+        if (entity instanceof com.nicoverse.entity.NightStalker s && s.ghost()) return RenderType.entityTranslucent(texture);
+        return super.getRenderType(entity, visible, translucent, glowing);
     }
 
     /** Bosses play their own death animation. */
