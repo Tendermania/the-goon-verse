@@ -935,6 +935,12 @@ def jack_black():
                      (-3.7, -5.2)[i], (-5.2, -5.4)[i], (6, -5)[n % 2], 0.55)
                  for i, (x0, y0, x1, y1, width) in enumerate(blocks)]
         dark.append(P(f'lk{16 + n}_0r', boxes[0].pivot, [], boxes))
+    # short angled roots over the front edge of the cap, so it never shows as a straight bar
+    for i, (x0, y0, x1, y1, width) in enumerate(((-3.0, 34.0, -4.3, 31.2, 2.0), (-1.3, 34.4, -2.2, 31.8, 2.1),
+                                                 (0.4, 33.6, 0.0, 31.0, 1.7), (2.0, 34.5, 2.6, 31.7, 2.2),
+                                                 (3.3, 33.4, 4.6, 31.0, 1.8))):
+        dark.append(box(f'fr{i}', black[i % 3], (x0, y0), (x1, y1), width, -3.4, -4.7 - 0.12 * (i % 2),
+                        (14, -11)[i % 2], 0.6))
     behind = [  # the same kind of boxes round the sides and back: (from, to, width, z from, z to)
         ((-1.6, 32.6), (-4.6, 37.6), 3.4, 1.4, 4.4), ((1.8, 32.6), (5.0, 36.8), 3.4, 1.6, 4.8),
         ((0.0, 32.0), (0.2, 36.0), 3.8, 2.6, 8.0), ((-3.0, 30.4), (-8.0, 31.6), 3.0, 2.4, 6.0),
