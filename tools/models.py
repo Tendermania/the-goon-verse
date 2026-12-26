@@ -967,8 +967,8 @@ def jack_black():
             n += 1
 
     # one strand rising up and back from the upper back of the head, tucked behind the tall point so the front view barely changes
-    first = box('lk48_0', black[0], (-1.6, 33.0), (-1.3, 35.9), 2.8, 0.4, 4.9, 8, 0.85)
-    last = box('lk48_1', black[1], (-1.3, 35.9), (-1.0, 37.7), 1.4, 4.9, 8.6, -8, 0.85)
+    first = box('lk48_0', black[0], (-1.6, 33.0), (-1.4, 35.4), 2.6, 0.4, 3.9, 8, 0.85)
+    last = box('lk48_1', black[1], (-1.4, 35.4), (-1.2, 36.8), 1.3, 3.9, 6.4, -8, 0.85)
     dark.append(P('lk48_0r', first.pivot, [], [first, last]))
 
     # powered: Super Saiyan Rose.  Big wedges swept up and back, no two the same height or width.
