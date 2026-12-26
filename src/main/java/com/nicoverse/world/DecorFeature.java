@@ -90,14 +90,73 @@ public class DecorFeature extends Feature<DecorFeature.Config> {
                         set(level, p.east(2).above(y), Blocks.IRON_BARS.defaultBlockState());
                         set(level, p.west(2).above(y), Blocks.IRON_BARS.defaultBlockState());
                     }
-                    set(level, p.east(2).above(2), Blocks.ANVIL.defaultBlockState());
-                    set(level, p.west(2).above(2), Blocks.ANVIL.defaultBlockState());
+                    set(level, p.east(2).above(2), Blocks.BLACK_WOOL.defaultBlockState());
+                    set(level, p.west(2).above(2), Blocks.BLACK_WOOL.defaultBlockState());
                     set(level, p.above(2), Blocks.CHAIN.defaultBlockState().setValue(net.minecraft.world.level.block.ChainBlock.AXIS, Direction.Axis.X));
                     set(level, p.above(2).east(), Blocks.CHAIN.defaultBlockState().setValue(net.minecraft.world.level.block.ChainBlock.AXIS, Direction.Axis.X));
                     set(level, p.above(2).west(), Blocks.CHAIN.defaultBlockState().setValue(net.minecraft.world.level.block.ChainBlock.AXIS, Direction.Axis.X));
                 } else {
-                    set(level, p, Blocks.ANVIL.defaultBlockState());
+                    set(level, p, Blocks.POLISHED_BLACKSTONE_WALL.defaultBlockState());
                     set(level, p.east(), Reg.PROTEIN_TUB.get().defaultBlockState());
+                }
+            }
+            case "punch_bag" -> {
+                for (int y = 0; y < 5; y++) set(level, p.above(y), Blocks.IRON_BARS.defaultBlockState());
+                set(level, p.above(4).east(), Blocks.POLISHED_DEEPSLATE_SLAB.defaultBlockState());
+                set(level, p.above(4).east(2), Blocks.POLISHED_DEEPSLATE_SLAB.defaultBlockState());
+                set(level, p.above(3).east(2), Blocks.CHAIN.defaultBlockState());
+                set(level, p.above(2).east(2), Blocks.RED_WOOL.defaultBlockState());
+                set(level, p.above().east(2), Blocks.RED_TERRACOTTA.defaultBlockState());
+            }
+            case "treadmill" -> {
+                for (int z = 0; z < 3; z++) set(level, p.south(z), Blocks.BLACK_CARPET.defaultBlockState());
+                for (int y = 0; y < 2; y++) set(level, p.north().above(y), Blocks.IRON_BARS.defaultBlockState());
+                set(level, p.north().above(2), Blocks.OBSERVER.defaultBlockState());
+            }
+            case "trophy_stand" -> {
+                for (int x = -1; x <= 1; x++) set(level, p.east(x), Blocks.QUARTZ_BRICKS.defaultBlockState());
+                set(level, p.above(), Blocks.QUARTZ_PILLAR.defaultBlockState());
+                set(level, p.above(2), Reg.FOOLS_GOLD.get().defaultBlockState());
+                set(level, p.above().east(), Blocks.YELLOW_CANDLE.defaultBlockState());
+                set(level, p.above().west(), Blocks.YELLOW_CANDLE.defaultBlockState());
+            }
+            case "water_cooler" -> {
+                set(level, p, Blocks.SMOOTH_QUARTZ.defaultBlockState());
+                set(level, p.above(), Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState());
+                set(level, p.above(2), Blocks.QUARTZ_SLAB.defaultBlockState());
+                set(level, p.east(), Blocks.FLOWER_POT.defaultBlockState());
+            }
+            case "mini_ring" -> {
+                for (int x = -3; x <= 3; x++)
+                    for (int z = -3; z <= 3; z++) {
+                        boolean corner = Math.abs(x) == 3 && Math.abs(z) == 3;
+                        set(level, p.offset(x, 0, z), corner ? Blocks.POLISHED_BLACKSTONE_WALL.defaultBlockState()
+                                : (Math.abs(x) == 3 || Math.abs(z) == 3 ? Blocks.RED_CARPET : Blocks.WHITE_CARPET).defaultBlockState());
+                        if (corner) set(level, p.offset(x, 1, z), Blocks.LANTERN.defaultBlockState());
+                    }
+            }
+            case "mirror_wall" -> {
+                for (int x = -3; x <= 3; x++)
+                    for (int y = 0; y < 4; y++)
+                        set(level, p.offset(x, y, 0), (Math.abs(x) == 3 || y == 3 ? Blocks.POLISHED_DEEPSLATE : Blocks.LIGHT_BLUE_STAINED_GLASS).defaultBlockState());
+                set(level, p.offset(-2, 0, 1), Reg.PROTEIN_TUB.get().defaultBlockState());
+            }
+            case "ki_crater" -> { // where somebody landed far too hard
+                for (int x = -4; x <= 4; x++)
+                    for (int z = -4; z <= 4; z++) {
+                        double d = Math.sqrt(x * x + z * z) + r.nextDouble() * 0.6;
+                        BlockPos q = p.offset(x, -1, z);
+                        if (d < 2.2) set(level, q, (r.nextInt(3) == 0 ? Blocks.CRYING_OBSIDIAN : Blocks.BLACKSTONE).defaultBlockState());
+                        else if (d < 3.4) set(level, q, Blocks.COARSE_DIRT.defaultBlockState());
+                        else if (d < 4.4 && r.nextInt(3) == 0) set(level, q.above(), Blocks.COBBLED_DEEPSLATE_SLAB.defaultBlockState());
+                    }
+                set(level, p, Blocks.PINK_CANDLE.defaultBlockState().setValue(net.minecraft.world.level.block.CandleBlock.LIT, true));
+            }
+            case "dumbbell_row" -> {
+                for (int i = 0; i < 4; i++) {
+                    BlockPos q = p.east(i * 2 - 3);
+                    set(level, q, Blocks.POLISHED_BASALT.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Z));
+                    set(level, q.south(), Blocks.POLISHED_BLACKSTONE_BUTTON.defaultBlockState());
                 }
             }
             case "server_rack" -> {

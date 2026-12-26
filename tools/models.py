@@ -4,6 +4,9 @@ Coordinates: pixels (16 = one block), +y up from the ground, front = -z, the mob
 right hand side = -x. Pivots and cube origins are absolute (rest pose)."""
 
 
+import math
+
+
 class P:
     def __init__(self, name, pivot, cubes=(), children=(), rot=(0, 0, 0)):
         self.name, self.pivot, self.cubes = name, pivot, list(cubes)
@@ -800,51 +803,80 @@ def fuse_fiend():
 
 
 def jack_black():
-    """A blocky cartoon god: all hand-built, no photo.  Clean shaven, brown skin, lean waist, big arms:
-    dark turtleneck, grey sleeveless wrap vest, red sash, baggy plum trousers and cream boots.
-    "hair" is his everyday spikes; "godhair" (taller, blazing pink) replaces it when he powers up."""
-    skin_m, hair_m = skin('9a6240'), flat('1a141c')
-    gi, under, white = cloth('2c1228', folds=True), cloth('77727e', folds=True), flat('f4f0e8')
-    black, lip, shade_m = flat('100c0e'), flat('6a2c28'), flat('74462c')
-    band, sash, boot = cloth('121016'), cloth('c01830', folds=True), cloth('e8e0cc', folds=True)
-    trim = metal('ff70c0')
-    ki, iris = rgb('ff60c0'), flat('ff50b0')
-    muscle = M('muscle', rgb('2c1228'))
+    """Goku-black styled: hand-pixelled anime face, huge upswept locks, dark turtleneck, grey wrap vest,
+    red sash, baggy plum trousers and cream boots.  "hair" is his resting black; "godhair" (longer,
+    straighter up, pink) replaces it when he powers up."""
+    skin_m = skin('9a6240')
+    weave = lambda h: M('weave', rgb(h))
+    gi, under, white = weave('2c1228'), weave('77727e'), flat('f4f0e8')
+    band, sash, boot = weave('121016'), weave('c01830'), weave('e8e0cc')
+    muscle = weave('381a34')
 
-    portrait = D('jack_black', (0, 0, 208, 212), region=(-4, 4, 24, 32))  # the face from the reference art
-    face = [C(-4, 24, -4, 8, 8, 8, skin_m, top=hair_m, back=hair_m, front=portrait)]
+    portrait = D('jack_black', (0, 0, 32, 32), region=(-4, 4, 24, 32))
+    portrait['nearest'] = True
+    face = [C(-4, 24, -4, 8, 8, 8, skin_m, top=flat('1a141c'), back=flat('1a141c'), front=portrait)]
 
-    def spike(out, shades, x, y, z, w, h, lean, sweep, **kw):
-        """Five shrinking blocks, each shifted further, so a lock curves out to a sharp point."""
-        root, mid, tip = shades
-        for i in range(8):
-            k = 1.0 - (i / 8.0) ** 1.3 * 0.8
-            sz = w * k * 1.15
-            off = (i / 7.0) ** 1.5
-            out.append(C(x - sz / 2 + lean * off * 0.75, y + i * h * 0.115, z - sz / 2 + sweep * off * 0.75,
-                         sz, h * 0.17, sz, root if i < 3 else mid if i < 6 else tip, **kw))
+    def lock(name, mats, base, tip, width):
+        """One stepped lock running from base to tip: three square-ended blocks, each narrower and kinked."""
+        main, side = mats
+        d = [t - b for b, t in zip(base, tip)]
+        length = sum(v * v for v in d) ** 0.5
+        ux, uy, uz = (v / length for v in d)
+        aim = (math.degrees(math.asin(max(-1, min(1, -uz)))), 0, math.degrees(math.atan2(ux, uy)))
+        x, y, z = base
+        kink = 7 if ux < 0 else -7
+        chain, at = [], y
+        for n, (frac, thin, shift) in enumerate(((0.48, 1.0, 0), (0.31, 0.66, 0.16), (0.23, 0.34, 0.3))):
+            h, w = length * frac, width * thin
+            cx = x + (shift * width if ux < 0 else -shift * width)
+            chain.append((at, C(cx - w / 2, at - 0.3, z - w * 0.42, w, h + 0.3, w * 0.84, main,
+                                left=side, right=side, bottom=side)))
+            at += h
+        child = []
+        for n in (2, 1, 0):
+            py, cube = chain[n]
+            child = [P(f'{name}_{n}', (x, py, z), [cube], child, rot=aim if n == 0 else (0, 0, kink))]
+        return child[0]
 
-    def mane(shades, tall, **kw):
-        root, mid, tip = shades
-        out = [C(-4.3, 30.8, -4.3, 8.6, 1.8, 8.6, root, **kw), C(-4.3, 26.0, 2.6, 8.6, 5.0, 1.9, root, **kw)]
-        for n, (x, z, w, h, lean, sweep) in enumerate((
-                (-3.0, -3.2, 2.4, 7.5, -2.4, -0.4), (0.0, -3.4, 2.6, 10, -0.9, -0.2), (3.0, -3.0, 2.4, 8, 2.0, 0.0),
-                (-3.8, -0.4, 2.4, 8, -3.6, 0.6), (-1.4, -0.4, 2.8, 12, -1.6, 0.8), (1.7, -0.2, 2.8, 11, 1.5, 1.0),
-                (3.9, 0.4, 2.2, 7, 3.6, 0.6), (-2.6, 2.6, 2.6, 8, -2.6, 2.8), (0.3, 2.8, 2.8, 9.5, 0.2, 3.6),
-                (2.9, 2.6, 2.4, 7, 2.6, 2.8))):
-            shade = (root, mid, tip) if n % 2 else (mid, tip, tip)
-            spike(out, shade, x, 32.0, z, w, h * tall, lean * tall, sweep * tall, **kw)
-        for side in (-1, 1):  # side and nape locks kicked outward
-            spike(out, (root, mid, tip), side * 4.3, 28.4, 0.2, 2.0, 4.6 * tall, side * 2.4, 0.6, **kw)
-            spike(out, (root, root, mid), side * 3.0, 26.6, 3.8, 2.0, 4.0 * tall, side * 1.4, 2.2, **kw)
-        # the fringe: two curved locks parting over the brow
-        out += [C(-3.8, 30.2, -4.8, 2.6, 2.0, 1, mid, **kw), C(-3.9, 28.8, -4.9, 1.2, 1.6, 0.8, tip, **kw),
-                C(0.4, 30.4, -4.8, 2.8, 1.8, 1, root, **kw), C(2.8, 29.0, -4.9, 1.1, 1.6, 0.8, mid, **kw)]
-        return out
+    # (base, tip, width), traced from the reference footage: two tall spikes on top, a crown fanning out,
+    # long locks straight out to the sides, short ones by the jaw, the back covered, four over the brow
+    layout = (
+        ((-0.8, 32.0, -0.6), (-2.2, 41.2, -0.8), 3.6), ((1.2, 32.0, 0.0), (2.6, 39.4, 0.2), 3.4),
+        ((-2.6, 31.8, -1.0), (-8.6, 37.0, -1.4), 3.0), ((2.6, 31.8, -0.8), (6.6, 35.0, -1.0), 3.0),
+        ((-3.4, 31.0, -1.6), (-11.0, 32.0, -1.8), 2.8), ((3.4, 31.0, -1.6), (11.2, 31.6, -1.8), 2.8),
+        ((-3.6, 29.2, -1.2), (-8.6, 29.8, -1.0), 2.3), ((3.6, 29.4, -1.2), (9.4, 27.6, -1.0), 2.3),
+        ((-3.8, 28.0, 0.6), (-7.2, 26.8, 0.8), 2.0), ((3.8, 27.8, 0.6), (8.0, 25.6, 0.8), 2.0),
+        ((-1.8, 32.0, 2.0), (-5.0, 37.0, 5.4), 3.0), ((1.8, 32.0, 2.0), (5.2, 36.2, 5.2), 3.0),
+        ((0.0, 31.6, 2.8), (0.2, 36.0, 8.4), 3.4), ((-3.0, 29.8, 3.0), (-7.6, 31.0, 6.4), 2.8),
+        ((3.0, 29.8, 3.0), (7.6, 30.8, 6.2), 2.8), ((0.0, 29.0, 3.4), (0.0, 28.6, 9.0), 3.2),
+        ((-2.2, 27.2, 3.4), (-4.4, 24.4, 6.4), 2.6), ((2.2, 27.2, 3.4), (4.4, 24.4, 6.4), 2.6),
+        # fringe
+        ((-1.9, 32.7, -4.0), (-4.0, 29.0, -5.1), 1.9), ((0.5, 33.0, -3.9), (-1.4, 28.0, -5.4), 2.2),
+        ((2.3, 32.9, -4.0), (1.8, 28.1, -5.3), 2.1), ((3.4, 32.0, -3.7), (4.5, 28.5, -4.9), 1.7))
 
-    dark = mane((flat('151018'), flat('2a2030'), flat('51425c')), 1.0)
-    bright = mane((flat('b8306c'), flat('ee5a9c'), flat('ffa8cc')), 1.25)
-    head_p = P('head', (0, 24, 0), face, [P('hair', (0, 24, 0), dark), P('godhair', (0, 24, 0), bright)])
+    def mane(tag, mats, length, lift, spread=1.0, thick=1.0, deep=None):
+        main, side = mats
+        cap = [C(-4.4, 31.2, -4.3, 8.8, 1.9, 8.7, main, left=side, right=side),
+               C(-4.4, 26.0, 2.8, 8.8, 5.4, 1.8, main, left=side, right=side),
+               C(-4.6, 28.4, -1.4, 1.0, 3.2, 5.0, main, left=side), C(3.6, 28.4, -1.4, 1.0, 3.2, 5.0, main, right=side)]
+        locks = []
+        for n, (base, tip, width) in enumerate(layout):
+            k = 1 if n >= 18 else length  # the fringe keeps its length
+            end = [b + (t - b) * k for b, t in zip(base, tip)]
+            if n < 18:  # spread < 1 gathers the locks into one mass
+                end[0] = base[0] + (end[0] - base[0]) * spread
+                end[2] = base[2] + (end[2] - base[2]) * spread
+            if n < 18:
+                end[1] = base[1] + (end[1] - base[1]) * lift - (1 - lift) * 2.2
+            # every other lock a shade deeper, so each point reads on its own
+            shade = mats if n % 2 == 0 or n >= 18 else (deep or mats)
+            locks.append(lock(f'{tag}{n}', shade, base, end, width * thick))
+        return cap, locks
+
+    dark = mane('lk', (flat('1c1620'), flat('110d15')), 0.72, 0.55)  # at rest: shorter, lying lower
+    bright = mane('gd', (flat('f7aec2'), flat('c46f92')), 1.12, 1.0, 0.86, 1.08, (flat('e794ae'), flat('b06284')))  # powered: the footage's shape
+    head_p = P('head', (0, 24, 0), face, [P('hair', (0, 24, 0), dark[0], dark[1]),
+                                          P('godhair', (0, 24, 0), bright[0], bright[1])])
 
     vest, dark_under = under, gi
     torso = [C(-6.3, 18, -2.9, 12.6, 6, 5.8, vest), C(-5, 14.5, -2.6, 10, 3.6, 5.2, vest),
@@ -852,7 +884,9 @@ def jack_black():
              # the V of the wrap vest, showing the turtleneck under it
              C(-2.8, 21.6, -3.2, 5.6, 2.5, 0.5, dark_under), C(-1.9, 19.4, -3.2, 3.8, 2.3, 0.5, dark_under),
              C(-1.0, 17.4, -3.2, 2.0, 2.1, 0.5, dark_under), C(-2.6, 23.4, -2.6, 5.2, 1.5, 5.2, dark_under),
-             C(-4.9, 10.4, -3.0, 9.8, 3.0, 6.0, sash),
+             C(-4.9, 10.4, -3.0, 9.8, 3.0, 6.0, sash), C(-5.0, 11.6, -3.1, 10.0, 0.6, 6.2, band),
+             C(0.9, 10.2, -3.9, 2.6, 2.6, 1.0, sash), C(-6.4, 23.2, -3.0, 2.6, 0.9, 6.0, band),
+             C(3.8, 23.2, -3.0, 2.6, 0.9, 6.0, band),
              *[C(side * (0.9 + q * 0.55) - 0.45, 16.0 + q * 1.3, -3.45, 0.9, 1.5, 0.4, flat('96909a'))
                for side in (-1, 1) for q in range(6)], C(1.0, 5.4, -3.3, 1.8, 5.2, 0.5, sash),
              C(2.9, 6.8, -3.2, 1.6, 3.8, 0.5, sash),
@@ -868,7 +902,8 @@ def jack_black():
                  C(m(7.2, 4), 15.4, -2.1, 4, 1.6, 4.2, muscle),
                  C(m(6.0, 5.8), 22.6, -3.1, 5.0, 2.4, 6.2, under)]
         fore = [C(m(6.9, 4.6), 11.8, -2.3, 4.6, 4.2, 4.6, muscle), C(m(7.0, 4.4), 9.6, -2.2, 4.4, 2.8, 4.4, gi),
-                C(m(7.2, 4.0), 7.2, -2.0, 4.0, 2.6, 4.0, skin_m)]
+                C(m(7.2, 4.0), 7.2, -2.0, 4.0, 2.6, 4.0, skin_m), C(m(6.9, 4.6), 9.4, -2.3, 4.6, 1.1, 4.6, band),
+                C(m(6.7, 5.0), 20.2, -2.9, 5.0, 0.7, 5.8, band)]
         arms.append(P(f'{side}_arm', (sx * 7.5, 22, 0), upper, [P(f'{side}_forearm', (sx * 9.2, 16.5, 0), fore)]))
     body = P('body', (0, 10, 0), torso, [head_p] + arms)
 
@@ -885,7 +920,7 @@ def jack_black():
 
 # ------------------------------------------------------------------ animations
 from anims import CLAWS, SOULS, CHARGE, CURL, DIVE, DRAG, EAT, LAND, MISSILE, QUAKE, SPIN, THROW, UPPERCUT  # noqa: E402
-from anims import (BARRAGE, BEAM_CHARGE, GOD_IDLE, POWER, REAP, SLASH, SPHERE, SPIKE, STRIKE)  # noqa: E402
+from anims import (BARRAGE, BEAM_CHARGE, GOD_IDLE, POWER, TAKEOFF, REAP, SLASH, SPHERE, SPIKE, STRIKE)  # noqa: E402
 from anims import (CAST, DEATH, FLY, GRAB, HAMMER, HEADBUTT, IDLE, INTRO, LASER, LEAP, POUND, PRANK, PUNCH,  # noqa: E402
                    ROAR, STAB, STAGGER, SUMMON, SUPLEX, SWIPE)  # choreography lives in anims.py
 
@@ -973,7 +1008,7 @@ MODELS = {
                                 'right_leg': R((0, 0, 0, 0), (0.45, -70, 0, 6), (3.2, -70, 0, 6), (4.0, 0, 0, 0)),
                                 'right_shin': R((0, 0, 0, 0), (0.45, 100, 0, 0), (3.2, 100, 0, 0), (4.0, 0, 0, 0)),
                                 'left_leg': R((0, 0, 0, 0), (0.45, 20, 0, -6), (3.2, 20, 0, -6), (4.0, 0, 0, 0)),
-                                'left_shin': R((0, 0, 0, 0), (0.45, 90, 0, 0), (3.2, 90, 0, 0), (4.0, 0, 0, 0))}), 'attack': STRIKE, 'powerup': POWER, 'beam': BEAM_CHARGE,
+                                'left_shin': R((0, 0, 0, 0), (0.45, 90, 0, 0), (3.2, 90, 0, 0), (4.0, 0, 0, 0))}), 'attack': STRIKE, 'powerup': POWER, 'takeoff': TAKEOFF, 'beam': BEAM_CHARGE,
                                     'barrage': BARRAGE, 'sphere': SPHERE, 'slash': SLASH, 'reap': REAP, 'spikes': SPIKE, 'stagger': STAGGER,
                                     **STAGED}),
     'roachling': (roachling, 6, {}),

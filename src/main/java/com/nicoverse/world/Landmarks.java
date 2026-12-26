@@ -484,7 +484,7 @@ public final class Landmarks {
         for (int x = -4; x <= 4; x++) c.set(x, 8, -d - 1, b(Math.floorMod(x, 2) == 0 ? Blocks.SHROOMLIGHT : Blocks.GOLD_BLOCK));
         for (int side : new int[]{-1, 1}) {
             for (int z : new int[]{-8, -3, 2}) { // racks of golden plates
-                c.set(side * 10, 1, z, b(Blocks.ANVIL));
+                c.set(side * 10, 1, z, b(Blocks.POLISHED_BLACKSTONE_WALL));
                 c.set(side * 10, 2, z, b(Blocks.LIGHTNING_ROD));
                 c.set(side * 11, 1, z + 1, b(Reg.PROTEIN_TUB.get()));
             }
@@ -542,7 +542,7 @@ public final class Landmarks {
                 c.fill(x, 8, z - 1, x, 13, z - 1, red);
             }
             for (int z = -20; z <= 20; z += 8) {
-                c.set(x + (x > 0 ? 7 : -7), 1, z, b(Blocks.ANVIL));
+                c.set(x + (x > 0 ? 7 : -7), 1, z, b(Blocks.POLISHED_BLACKSTONE_WALL));
                 c.set(x + (x > 0 ? 7 : -7), 1, z + 2, b(Reg.PROTEIN_TUB.get()));
             }
             c.chest(x + (x > 0 ? 8 : -8), 1, 24, "gym_castle");

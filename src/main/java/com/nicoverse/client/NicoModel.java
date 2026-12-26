@@ -1,5 +1,6 @@
 package com.nicoverse.client;
 
+import java.util.WeakHashMap;
 import com.nicoverse.entity.Animated;
 import com.nicoverse.entity.JackBlack;
 import net.minecraft.client.animation.AnimationDefinition;
@@ -67,6 +68,79 @@ public class NicoModel<T extends LivingEntity & Animated> extends HierarchicalMo
         return root;
     }
 
+    /** Legs stream out and arms sweep back the harder he flies; the hair sways segment by segment. */
+    private void flight(JackBlack god, float age, boolean acting) {
+        float speed = Mth.clamp(god.lean(Mth.frac(age)) / 60.0F, -0.4F, 1.0F);
+        if (!acting && speed > 0.05F) {
+            for (ModelPart p : legsA) p.xRot = Mth.lerp(speed, p.xRot, 0.22F);
+            for (ModelPart p : legsB) p.xRot = Mth.lerp(speed, p.xRot, 0.05F);
+            for (ModelPart p : shinsA) p.xRot = Mth.lerp(speed, p.xRot, 0.5F);
+            for (ModelPart p : shinsB) p.xRot = Mth.lerp(speed, p.xRot, 0.15F);
+            if (rightArm != null) rightArm.xRot += speed * 0.75F;
+            if (leftArm != null) leftArm.xRot += speed * 0.75F;
+            if (head != null) head.xRot -= speed * 0.7F;
+        }
+        boolean wild = god.powered();
+        float sway = wild ? 0.035F : 0.018F;
+        for (int i = 0; i < 22; i++) {
+            for (int seg = 1; seg < 3; seg++) {
+                ModelPart p = find((wild ? "gd" : "lk") + i + "_" + seg);
+                if (p == null) continue;
+                float wave = Mth.sin(age * (wild ? 0.45F : 0.16F) - seg * 1.1F + i * 1.7F);
+                p.zRot += wave * sway * seg;
+                p.xRot += Mth.cos(age * 0.31F + i) * sway * 0.5F + Math.max(0, speed) * 0.1F;
+            }
+        }
+    }
+
+    private static final Map<Object, Blend> BLENDS = new WeakHashMap<>();
+
+    private static final class Blend {
+        String key = "";
+        float start;
+        float[] from, last;
+    }
+
+    /** Ease from whatever pose was on screen whenever a move starts or ends, so nothing ever snaps. */
+    private void blend(Object mob, float age, String key) {
+        Blend b = BLENDS.computeIfAbsent(mob, m -> new Blend());
+        List<ModelPart> parts = root.getAllParts().toList();
+        if (b.last == null || b.last.length != parts.size() * 6) {
+            b.last = new float[parts.size() * 6];
+            b.from = null;
+            b.key = key;
+        } else if (!key.equals(b.key)) {
+            b.key = key;
+            b.start = age;
+            b.from = b.last.clone();
+        }
+        float k = b.from == null ? 1 : Mth.clamp((age - b.start) / 4.0F, 0, 1);
+        k = k * k * (3 - 2 * k);
+        int i = 0;
+        for (ModelPart p : parts) {
+            if (k < 1) {
+                float rest = 1 - k;
+                p.x += (b.from[i] - p.x) * rest;
+                p.y += (b.from[i + 1] - p.y) * rest;
+                p.z += (b.from[i + 2] - p.z) * rest;
+                p.xRot += turn(b.from[i + 3] - p.xRot) * rest;
+                p.yRot += turn(b.from[i + 4] - p.yRot) * rest;
+                p.zRot += turn(b.from[i + 5] - p.zRot) * rest;
+            }
+            b.last[i++] = p.x;
+            b.last[i++] = p.y;
+            b.last[i++] = p.z;
+            b.last[i++] = p.xRot;
+            b.last[i++] = p.yRot;
+            b.last[i++] = p.zRot;
+        }
+    }
+
+    /** The short way round, so a finished spin does not unwind itself. */
+    private static float turn(float radians) {
+        return Mth.wrapDegrees(radians * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD;
+    }
+
     @Override
     public void setupAnim(T mob, float limbSwing, float amount, float age, float yaw, float pitch) {
         root.getAllParts().forEach(ModelPart::resetPose);
@@ -83,9 +157,10 @@ public class NicoModel<T extends LivingEntity & Animated> extends HierarchicalMo
         float walk = dead || flying ? 0 : Math.min(1, amount);
         if (mob instanceof JackBlack god) { // he glides instead of walking, and swaps hair when he transforms
             ModelPart hair = find("hair"), godHair = find("godhair");
-            hair.visible = !god.powered();
-            godHair.visible = god.powered();
-            if (!dead && body != null) body.xRot += walk * 0.3F;
+            boolean pink = god.powered();
+            if (god.actionName().equals("powerup") && !pink && god.actionTicks() > 12) pink = god.actionTicks() % 4 < 2;
+            hair.visible = !pink;
+            godHair.visible = pink;
             walk = 0;
         }
         ghost = mob instanceof com.nicoverse.entity.NightStalker s && s.ghost();
@@ -149,6 +224,8 @@ public class NicoModel<T extends LivingEntity & Animated> extends HierarchicalMo
                     new org.joml.Vector3f());
         }
         if (action != null) animate(mob.actionState(), action, age);
+            if (mob instanceof JackBlack god && !dead) flight(god, age, acting);
+        blend(mob, age, acting ? mob.actionName() : "");
     }
 
     private boolean ghost;

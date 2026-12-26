@@ -96,11 +96,11 @@ public class SmokeTest {
         }
         ServerPlayer player = fakePlayer(level);
         var source = player.createCommandSourceStack().withPermission(4);
-        for (String cmd : new String[]{"nico help", "nico kit pixel", "nico kit trinkets", "nico kit relics", "nico kit supplies",
-                "nico spawn joker 3", "nico build hotel", "nico clear", "nico stalker peek", "nico stalker lunge",
-                "nico stalker jumpscare"}) {
+        for (String cmd : new String[]{"goon help", "goon kit pixel", "goon kit trinkets", "goon kit relics", "goon kit supplies",
+                "goon spawn joker 3", "goon build hotel", "goon clear", "goon stalker peek", "goon stalker lunge",
+                "goon stalker jumpscare"}) {
             int result = level.getServer().getCommands().performPrefixedCommand(source, cmd);
-            check(result > 0 || cmd.equals("nico clear"), "command " + cmd + " -> " + result);
+            check(result > 0 || cmd.equals("goon clear"), "command " + cmd + " -> " + result);
         }
 
         // stand by Jagg so the minions he summons are not despawned for being far from everyone
@@ -234,8 +234,9 @@ public class SmokeTest {
             if (found == null) continue;
             BlockPos at = found.getFirst();
             int hits = 0, ores = 0;
-            for (int cx = -1; cx <= 1; cx++)
-                for (int cz = -1; cz <= 1; cz++) {
+            // ore is rare and the biome search lands on an edge, so look over a generous area
+            for (int cx = -3; cx <= 3; cx++)
+                for (int cz = -3; cz <= 3; cz++) {
                     var chunk = land.getChunk((at.getX() >> 4) + cx, (at.getZ() >> 4) + cz);
                     for (int x = 0; x < 16; x++)
                         for (int z = 0; z < 16; z++) {

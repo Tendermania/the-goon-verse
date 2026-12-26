@@ -277,6 +277,26 @@ def mattress():
     return t.image()
 
 
+def enrich(t, name):
+    """A second pass of small things, so no tile reads as flat."""
+    dot = lambda x, y, c, h=0.8, glow=False: t.paint(lambda d: d.point((x % N, y % N), fill=255), c, h, glow=glow)
+    if name == 'circuit_turf':
+        scatter(26, lambda x, y: dot(x, y, 'c8a850'))
+        scatter(5, lambda x, y: t.paint(lambda d: d.line([(x, y), (x + 4, y)], fill=255), '1f6a48', 0.6))
+        scatter(4, lambda x, y: dot(x, y, 'ff60c0', glow=True))
+    elif name == 'nightmare_soil':
+        for c, cap in ((3, '7a3aa8'), (3, '3a78a8')):
+            scatter(c, lambda x, y: (t.paint(lambda d: d.ellipse([x, y, x + 3, y + 2], fill=255), cap, 1.3), dot(x + 1, y, 'e8c8ff', 1.4, True)))
+        scatter(30, lambda x, y: dot(x, y, '140c20', -0.6))
+    elif name == 'gym_turf':
+        scatter(40, lambda x, y: dot(x, y, 'd8d8e0', 0.3))
+        scatter(5, lambda x, y: t.paint(lambda d: d.arc([x, y, x + 6, y + 6], 20, 200, fill=255), '6a6c78', 0.5))
+    else:
+        scatter(34, lambda x, y: (dot(x, y, '2f7a30', 1.0), dot(x, y + 1, '7ee06a', 0.6)))
+        scatter(4, lambda x, y: [dot(x + dx, y + dy, 'ffffff', 1.2) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))] + [dot(x, y, 'ffd84a', 1.3)])
+    return t
+
+
 def textures():
     """name -> image; turfs add _side and _bottom."""
     T = {}
@@ -284,6 +304,8 @@ def textures():
             'gym_turf': (gym_top(), '46342a', '6a5244'), 'confetti_turf': (confetti_top(), '5a3a2a', '7a5a40'),
             'decay_grass': (decay_top(), '3a2e22', '544432')}
     for name, (top, under, light) in tops.items():
+        if name != 'decay_grass':
+            enrich(top, name)
         T[name] = top.image()
         T[name + '_side'] = side(top, under, light)
         base = Tex(under, 24)

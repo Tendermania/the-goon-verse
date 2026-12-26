@@ -88,7 +88,15 @@
   [],
   [
    "nicoverse:weights",
-   "nicoverse:protein_tub"
+   "nicoverse:protein_tub",
+   "nicoverse:punch_bag",
+   "nicoverse:treadmill",
+   "nicoverse:trophy_stand",
+   "nicoverse:water_cooler",
+   "nicoverse:mini_ring",
+   "nicoverse:mirror_wall",
+   "nicoverse:ki_crater",
+   "nicoverse:dumbbell_row"
   ],
   []
  ]

@@ -14,7 +14,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 /** One server-to-client packet drives every screen effect. */
 public final class Net {
-    public enum Fx { SPLAT_BURGER, SPLAT_PIE, JUMPSCARE, SHAKE, DREAM_FADE }
+    public enum Fx { SPLAT_BURGER, SPLAT_PIE, JUMPSCARE, SHAKE, DREAM_FADE, IMPACT }
 
     public record FxMsg(Fx fx, int ticks) {
         void encode(FriendlyByteBuf buf) {
@@ -87,6 +87,13 @@ public final class Net {
 
     public static void fx(ServerPlayer player, Fx fx, int ticks) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new FxMsg(fx, ticks));
+    }
+
+    /** A screen effect for everyone near something big. */
+    public static void fxNear(Entity source, double radius, Fx fx, int ticks) {
+        for (var p : source.level().players()) {
+            if (p instanceof ServerPlayer sp && sp.distanceTo(source) < radius) fx(sp, fx, ticks);
+        }
     }
 
     /** Shake the camera of everyone near an impact. */

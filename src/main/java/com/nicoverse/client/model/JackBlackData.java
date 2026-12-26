@@ -19,305 +19,349 @@ public final class JackBlackData {
         PartDefinition p1 = root.addOrReplaceChild("body", CubeListBuilder.create()
                 .texOffs(33, 0).addBox(-6.3F, -14.0F, -2.9F, 12.6F, 6.0F, 5.8F)
                 .texOffs(84, 29).addBox(-5.0F, -8.1F, -2.6F, 10.0F, 3.6F, 5.2F)
-                .texOffs(68, 50).addBox(-4.2F, -4.7F, -2.3F, 8.4F, 3.2F, 4.6F)
-                .texOffs(0, 153).addBox(-2.8F, -14.1F, -3.2F, 5.6F, 2.5F, 0.5F)
-                .texOffs(14, 153).addBox(-1.9F, -11.7F, -3.2F, 3.8F, 2.3F, 0.5F)
-                .texOffs(24, 153).addBox(-1.0F, -9.5F, -3.2F, 2.0F, 2.1F, 0.5F)
-                .texOffs(0, 69).addBox(-2.6F, -14.9F, -2.6F, 5.2F, 1.5F, 5.2F)
+                .texOffs(24, 60).addBox(-4.2F, -4.7F, -2.3F, 8.4F, 3.2F, 4.6F)
+                .texOffs(66, 141).addBox(-2.8F, -14.1F, -3.2F, 5.6F, 2.5F, 0.5F)
+                .texOffs(80, 141).addBox(-1.9F, -11.7F, -3.2F, 3.8F, 2.3F, 0.5F)
+                .texOffs(90, 141).addBox(-1.0F, -9.5F, -3.2F, 2.0F, 2.1F, 0.5F)
+                .texOffs(24, 79).addBox(-2.6F, -14.9F, -2.6F, 5.2F, 1.5F, 5.2F)
                 .texOffs(0, 40).addBox(-4.9F, -3.4F, -3.0F, 9.8F, 3.0F, 6.0F)
-                .texOffs(107, 169).addBox(-1.35F, -7.5F, -3.45F, 0.9F, 1.5F, 0.4F)
-                .texOffs(111, 169).addBox(-1.9F, -8.8F, -3.45F, 0.9F, 1.5F, 0.4F)
-                .texOffs(115, 169).addBox(-2.45F, -10.1F, -3.45F, 0.9F, 1.5F, 0.4F)
-                .texOffs(119, 169).addBox(-3F, -11.4F, -3.45F, 0.9F, 1.5F, 0.4F)
-                .texOffs(123, 169).addBox(-3.55F, -12.7F, -3.45F, 0.9F, 1.5F, 0.4F)
-                .texOffs(0, 173).addBox(-4.1F, -14.0F, -3.45F, 0.9F, 1.5F, 0.4F)
-                .texOffs(4, 173).addBox(0.45F, -7.5F, -3.45F, 0.9F, 1.5F, 0.4F)
-                .texOffs(8, 173).addBox(1F, -8.8F, -3.45F, 0.9F, 1.5F, 0.4F)
-                .texOffs(12, 173).addBox(1.55F, -10.1F, -3.45F, 0.9F, 1.5F, 0.4F)
-                .texOffs(16, 173).addBox(2.1F, -11.4F, -3.45F, 0.9F, 1.5F, 0.4F)
-                .texOffs(20, 173).addBox(2.65F, -12.7F, -3.45F, 0.9F, 1.5F, 0.4F)
-                .texOffs(24, 173).addBox(3.2F, -14.0F, -3.45F, 0.9F, 1.5F, 0.4F)
-                .texOffs(100, 69).addBox(1.0F, -0.6F, -3.3F, 1.8F, 5.2F, 0.5F)
-                .texOffs(60, 91).addBox(2.9F, -0.6F, -3.2F, 1.6F, 3.8F, 0.5F)
-                .texOffs(106, 69).addBox(-5.3F, -0.6F, -3.1F, 4.6F, 4.4F, 0.7F)
-                .texOffs(0, 77).addBox(0.7F, -0.6F, -3.1F, 4.6F, 4.4F, 0.7F)
-                .texOffs(12, 77).addBox(-5.3F, -0.6F, 2.4F, 10.6F, 4.4F, 0.7F)
+                .texOffs(46, 79).addBox(-5.0F, -2.2F, -3.1F, 10.0F, 0.6F, 6.2F)
+                .texOffs(41, 130).addBox(0.9F, -2.8F, -3.9F, 2.6F, 2.6F, 1.0F)
+                .texOffs(80, 79).addBox(-6.4F, -14.1F, -3.0F, 2.6F, 0.9F, 6.0F)
+                .texOffs(99, 79).addBox(3.8F, -14.1F, -3.0F, 2.6F, 0.9F, 6.0F)
+                .texOffs(69, 150).addBox(-1.35F, -7.5F, -3.45F, 0.9F, 1.5F, 0.4F)
+                .texOffs(73, 150).addBox(-1.9F, -8.8F, -3.45F, 0.9F, 1.5F, 0.4F)
+                .texOffs(77, 150).addBox(-2.45F, -10.1F, -3.45F, 0.9F, 1.5F, 0.4F)
+                .texOffs(81, 150).addBox(-3F, -11.4F, -3.45F, 0.9F, 1.5F, 0.4F)
+                .texOffs(85, 150).addBox(-3.55F, -12.7F, -3.45F, 0.9F, 1.5F, 0.4F)
+                .texOffs(89, 150).addBox(-4.1F, -14.0F, -3.45F, 0.9F, 1.5F, 0.4F)
+                .texOffs(93, 150).addBox(0.45F, -7.5F, -3.45F, 0.9F, 1.5F, 0.4F)
+                .texOffs(97, 150).addBox(1F, -8.8F, -3.45F, 0.9F, 1.5F, 0.4F)
+                .texOffs(101, 150).addBox(1.55F, -10.1F, -3.45F, 0.9F, 1.5F, 0.4F)
+                .texOffs(105, 150).addBox(2.1F, -11.4F, -3.45F, 0.9F, 1.5F, 0.4F)
+                .texOffs(109, 150).addBox(2.65F, -12.7F, -3.45F, 0.9F, 1.5F, 0.4F)
+                .texOffs(113, 150).addBox(3.2F, -14.0F, -3.45F, 0.9F, 1.5F, 0.4F)
+                .texOffs(40, 96).addBox(1.0F, -0.6F, -3.3F, 1.8F, 5.2F, 0.5F)
+                .texOffs(100, 111).addBox(2.9F, -0.6F, -3.2F, 1.6F, 3.8F, 0.5F)
+                .texOffs(46, 96).addBox(-5.3F, -0.6F, -3.1F, 4.6F, 4.4F, 0.7F)
+                .texOffs(58, 96).addBox(0.7F, -0.6F, -3.1F, 4.6F, 4.4F, 0.7F)
+                .texOffs(70, 96).addBox(-5.3F, -0.6F, 2.4F, 10.6F, 4.4F, 0.7F)
                 .texOffs(33, 40).addBox(-5.5F, -0.6F, -2.6F, 0.7F, 3.8F, 5.2F)
                 .texOffs(46, 40).addBox(4.8F, -0.6F, -2.6F, 0.7F, 3.8F, 5.2F), PartPose.offset(0.0F, -10.0F, 0.0F));
         PartDefinition p2 = p1.addOrReplaceChild("head", CubeListBuilder.create()
                 .texOffs(0, 0).addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F), PartPose.offset(0.0F, -14.0F, 0.0F));
         PartDefinition p3 = p2.addOrReplaceChild("hair", CubeListBuilder.create()
-                .texOffs(0, 17).addBox(-4.3F, -8.6F, -4.3F, 8.6F, 1.8F, 8.6F)
-                .texOffs(22, 69).addBox(-4.3F, -7.0F, 2.6F, 8.6F, 5.0F, 1.9F)
-                .texOffs(66, 91).addBox(-4.38F, -9.275F, -4.58F, 2.76F, 1.275F, 2.76F)
-                .texOffs(12, 122).addBox(-4.4032F, -10.1375F, -4.5222F, 2.6121F, 1.275F, 2.6121F)
-                .texOffs(24, 122).addBox(-4.4728F, -11.0F, -4.4437F, 2.3958F, 1.275F, 2.3958F)
-                .texOffs(35, 122).addBox(-4.5766F, -11.8625F, -4.3557F, 2.1431F, 1.275F, 2.1431F)
-                .texOffs(45, 122).addBox(-4.7092F, -12.725F, -4.2612F, 1.8633F, 1.275F, 1.8633F)
-                .texOffs(30, 153).addBox(-4.8674F, -13.5875F, -4.1618F, 1.5615F, 1.275F, 1.5615F)
-                .texOffs(38, 153).addBox(-5.0489F, -14.45F, -4.0585F, 1.2409F, 1.275F, 1.2409F)
-                .texOffs(44, 153).addBox(-5.2519F, -15.3125F, -3.9519F, 0.9039F, 1.275F, 0.9039F)
-                .texOffs(79, 91).addBox(-1.495F, -9.7F, -4.895F, 2.99F, 1.7F, 2.99F)
-                .texOffs(92, 91).addBox(-1.4513F, -10.85F, -4.823F, 2.8298F, 1.7F, 2.8298F)
-                .texOffs(105, 91).addBox(-1.4008F, -12.0F, -4.7206F, 2.5955F, 1.7F, 2.5955F)
-                .texOffs(117, 91).addBox(-1.3502F, -13.15F, -4.6029F, 2.3217F, 1.7F, 2.3217F)
-                .texOffs(54, 122).addBox(-1.3008F, -14.3F, -4.4741F, 2.0185F, 1.7F, 2.0185F)
-                .texOffs(64, 122).addBox(-1.2533F, -15.45F, -4.3364F, 1.6916F, 1.7F, 1.6916F)
-                .texOffs(72, 122).addBox(-1.2078F, -16.6F, -4.1912F, 1.3443F, 1.7F, 1.3443F)
-                .texOffs(49, 153).addBox(-1.1646F, -17.75F, -4.0396F, 0.9792F, 1.7F, 0.9792F)
-                .texOffs(0, 98).addBox(1.62F, -9.36F, -4.38F, 2.76F, 1.36F, 2.76F)
-                .texOffs(79, 122).addBox(1.7749F, -10.28F, -4.306F, 2.6121F, 1.36F, 2.6121F)
-                .texOffs(91, 122).addBox(2.0312F, -11.2F, -4.1979F, 2.3958F, 1.36F, 2.3958F)
-                .texOffs(102, 122).addBox(2.3493F, -12.12F, -4.0715F, 2.1431F, 1.36F, 2.1431F)
-                .texOffs(112, 122).addBox(2.7163F, -13.04F, -3.9316F, 1.8633F, 1.36F, 1.8633F)
-                .texOffs(54, 153).addBox(3.1248F, -13.96F, -3.7807F, 1.5615F, 1.36F, 1.5615F)
-                .texOffs(62, 153).addBox(3.5699F, -14.88F, -3.6205F, 1.2409F, 1.36F, 1.2409F)
-                .texOffs(68, 153).addBox(4.0481F, -15.8F, -3.4519F, 0.9039F, 1.36F, 0.9039F)
-                .texOffs(13, 98).addBox(-5.18F, -9.36F, -1.78F, 2.76F, 1.36F, 2.76F)
-                .texOffs(0, 128).addBox(-5.2518F, -10.28F, -1.6817F, 2.6121F, 1.36F, 2.6121F)
-                .texOffs(12, 128).addBox(-5.4103F, -11.2F, -1.5292F, 2.3958F, 1.36F, 2.3958F)
-                .texOffs(23, 128).addBox(-5.6291F, -12.12F, -1.3453F, 2.1431F, 1.36F, 2.1431F)
-                .texOffs(33, 128).addBox(-5.8979F, -13.04F, -1.1373F, 1.8633F, 1.36F, 1.8633F)
-                .texOffs(73, 153).addBox(-6.2107F, -13.96F, -0.9091F, 1.5615F, 1.36F, 1.5615F)
-                .texOffs(81, 153).addBox(-6.5631F, -14.88F, -0.6634F, 1.2409F, 1.36F, 1.2409F)
-                .texOffs(87, 153).addBox(-6.9519F, -15.8F, -0.4019F, 0.9039F, 1.36F, 0.9039F)
-                .texOffs(36, 77).addBox(-3.01F, -10.04F, -2.01F, 3.22F, 2.04F, 3.22F)
-                .texOffs(50, 77).addBox(-2.9885F, -11.42F, -1.8913F, 3.0474F, 2.04F, 3.0474F)
-                .texOffs(26, 98).addBox(-2.9808F, -12.8F, -1.7059F, 2.7951F, 2.04F, 2.7951F)
-                .texOffs(39, 98).addBox(-2.9868F, -14.18F, -1.4818F, 2.5002F, 2.04F, 2.5002F)
-                .texOffs(51, 98).addBox(-3.0053F, -15.56F, -1.2277F, 2.1738F, 2.04F, 2.1738F)
-                .texOffs(42, 128).addBox(-3.0353F, -16.94F, -0.9487F, 1.8217F, 2.04F, 1.8217F)
-                .texOffs(51, 128).addBox(-3.0761F, -18.32F, -0.6477F, 1.4477F, 2.04F, 1.4477F)
-                .texOffs(58, 128).addBox(-3.1273F, -19.7F, -0.3273F, 1.0545F, 2.04F, 1.0545F)
-                .texOffs(64, 77).addBox(0.09F, -9.87F, -1.81F, 3.22F, 1.87F, 3.22F)
-                .texOffs(61, 98).addBox(0.237F, -11.135F, -1.6832F, 3.0474F, 1.87F, 3.0474F)
-                .texOffs(75, 98).addBox(0.4743F, -12.4F, -1.483F, 2.7951F, 1.87F, 2.7951F)
-                .texOffs(88, 98).addBox(0.7655F, -13.665F, -1.2397F, 2.5002F, 1.87F, 2.5002F)
-                .texOffs(100, 98).addBox(1.099F, -14.93F, -0.9629F, 2.1738F, 1.87F, 2.1738F)
-                .texOffs(64, 128).addBox(1.4683F, -16.195F, -0.6581F, 1.8217F, 1.87F, 1.8217F)
-                .texOffs(73, 128).addBox(1.8689F, -17.46F, -0.3287F, 1.4477F, 1.87F, 1.4477F)
-                .texOffs(92, 153).addBox(2.2977F, -18.725F, 0.0227F, 1.0545F, 1.87F, 1.0545F)
-                .texOffs(80, 128).addBox(2.635F, -9.19F, -0.865F, 2.53F, 1.19F, 2.53F)
-                .texOffs(92, 128).addBox(2.8486F, -9.995F, -0.7729F, 2.3944F, 1.19F, 2.3944F)
-                .texOffs(103, 128).addBox(3.2143F, -10.8F, -0.6294F, 2.1962F, 1.19F, 2.1962F)
-                .texOffs(113, 128).addBox(3.6753F, -11.605F, -0.456F, 1.9645F, 1.19F, 1.9645F)
-                .texOffs(98, 153).addBox(4.2123F, -12.41F, -0.2596F, 1.708F, 1.19F, 1.708F)
-                .texOffs(106, 153).addBox(4.8143F, -13.215F, -0.044F, 1.4314F, 1.19F, 1.4314F)
-                .texOffs(113, 153).addBox(5.4739F, -14.02F, 0.1883F, 1.1375F, 1.19F, 1.1375F)
-                .texOffs(119, 153).addBox(6.1857F, -14.825F, 0.4357F, 0.8285F, 1.19F, 0.8285F)
-                .texOffs(110, 98).addBox(-4.095F, -9.36F, 1.105F, 2.99F, 1.36F, 2.99F)
-                .texOffs(0, 104).addBox(-4.1202F, -10.28F, 1.2985F, 2.8298F, 1.36F, 2.8298F)
-                .texOffs(0, 133).addBox(-4.1955F, -11.2F, 1.623F, 2.5955F, 1.36F, 2.5955F)
-                .texOffs(12, 133).addBox(-4.3079F, -12.12F, 2.0284F, 2.3217F, 1.36F, 2.3217F)
-                .texOffs(23, 133).addBox(-4.4516F, -13.04F, 2.4978F, 2.0185F, 1.36F, 2.0185F)
-                .texOffs(33, 133).addBox(-4.623F, -13.96F, 3.0219F, 1.6916F, 1.36F, 1.6916F)
-                .texOffs(0, 157).addBox(-4.8196F, -14.88F, 3.5943F, 1.3443F, 1.36F, 1.3443F)
-                .texOffs(7, 157).addBox(-5.0396F, -15.8F, 4.2104F, 0.9792F, 1.36F, 0.9792F)
-                .texOffs(13, 104).addBox(-1.31F, -9.615F, 1.19F, 3.22F, 1.615F, 3.22F)
-                .texOffs(27, 104).addBox(-1.2156F, -10.7075F, 1.4221F, 3.0474F, 1.615F, 3.0474F)
-                .texOffs(41, 104).addBox(-1.0747F, -11.8F, 1.8148F, 2.7951F, 1.615F, 2.7951F)
-                .texOffs(54, 104).addBox(-0.908F, -12.8925F, 2.3074F, 2.5002F, 1.615F, 2.5002F)
-                .texOffs(41, 133).addBox(-0.7221F, -13.985F, 2.8794F, 2.1738F, 1.615F, 2.1738F)
-                .texOffs(51, 133).addBox(-0.5203F, -15.0775F, 3.5191F, 1.8217F, 1.615F, 1.8217F)
-                .texOffs(60, 133).addBox(-0.3048F, -16.17F, 4.2187F, 1.4477F, 1.615F, 1.4477F)
-                .texOffs(12, 157).addBox(-0.0773F, -17.2625F, 4.9727F, 1.0545F, 1.615F, 1.0545F)
-                .texOffs(67, 133).addBox(1.52F, -9.19F, 1.22F, 2.76F, 1.19F, 2.76F)
-                .texOffs(80, 133).addBox(1.6992F, -9.995F, 1.4073F, 2.6121F, 1.19F, 2.6121F)
-                .texOffs(92, 133).addBox(1.9999F, -10.8F, 1.7228F, 2.3958F, 1.19F, 2.3958F)
-                .texOffs(103, 133).addBox(2.3756F, -11.605F, 2.1177F, 2.1431F, 1.19F, 2.1431F)
-                .texOffs(113, 133).addBox(2.8107F, -12.41F, 2.5755F, 1.8633F, 1.19F, 1.8633F)
-                .texOffs(18, 157).addBox(3.2964F, -13.215F, 3.087F, 1.5615F, 1.19F, 1.5615F)
-                .texOffs(26, 157).addBox(3.827F, -14.02F, 3.646F, 1.2409F, 1.19F, 1.2409F)
-                .texOffs(32, 157).addBox(4.3981F, -14.825F, 4.2481F, 0.9039F, 1.19F, 0.9039F)
-                .texOffs(0, 138).addBox(-5.45F, -5.182F, -0.95F, 2.3F, 0.782F, 2.3F)
-                .texOffs(37, 157).addBox(-5.4856F, -5.711F, -0.8641F, 2.1767F, 0.782F, 2.1767F)
-                .texOffs(47, 157).addBox(-5.5732F, -6.24F, -0.7295F, 1.9965F, 0.782F, 1.9965F)
-                .texOffs(56, 157).addBox(-5.698F, -6.769F, -0.5667F, 1.7859F, 0.782F, 1.7859F)
-                .texOffs(65, 157).addBox(-5.8539F, -7.298F, -0.382F, 1.5527F, 0.782F, 1.5527F)
-                .texOffs(73, 157).addBox(-6.0372F, -7.827F, -0.179F, 1.3012F, 0.782F, 1.3012F)
-                .texOffs(28, 173).addBox(-6.2455F, -8.356F, 0.04F, 1.0341F, 0.782F, 1.0341F)
-                .texOffs(34, 173).addBox(-6.4766F, -8.885F, 0.2734F, 0.7532F, 0.782F, 0.7532F)
-                .texOffs(80, 157).addBox(-4.15F, -3.28F, 2.65F, 2.3F, 0.68F, 2.3F)
-                .texOffs(91, 157).addBox(-4.1451F, -3.74F, 2.8007F, 2.1767F, 0.68F, 2.1767F)
-                .texOffs(101, 157).addBox(-4.1586F, -4.2F, 3.0537F, 1.9965F, 0.68F, 1.9965F)
-                .texOffs(110, 157).addBox(-4.1875F, -4.66F, 3.37F, 1.7859F, 0.68F, 1.7859F)
-                .texOffs(119, 157).addBox(-4.2299F, -5.12F, 3.7364F, 1.5527F, 0.68F, 1.5527F)
-                .texOffs(39, 173).addBox(-4.2845F, -5.58F, 4.1455F, 1.3012F, 0.68F, 1.3012F)
-                .texOffs(46, 173).addBox(-4.3503F, -6.04F, 4.5923F, 1.0341F, 0.68F, 1.0341F)
-                .texOffs(52, 173).addBox(-4.4266F, -6.5F, 5.0734F, 0.7532F, 0.68F, 0.7532F)
-                .texOffs(11, 138).addBox(3.15F, -5.182F, -0.95F, 2.3F, 0.782F, 2.3F)
-                .texOffs(0, 161).addBox(3.3088F, -5.711F, -0.8641F, 2.1767F, 0.782F, 2.1767F)
-                .texOffs(10, 161).addBox(3.5766F, -6.24F, -0.7295F, 1.9965F, 0.782F, 1.9965F)
-                .texOffs(19, 161).addBox(3.9121F, -6.769F, -0.5667F, 1.7859F, 0.782F, 1.7859F)
-                .texOffs(28, 161).addBox(4.3012F, -7.298F, -0.382F, 1.5527F, 0.782F, 1.5527F)
-                .texOffs(36, 161).addBox(4.736F, -7.827F, -0.179F, 1.3012F, 0.782F, 1.3012F)
-                .texOffs(57, 173).addBox(5.2114F, -8.356F, 0.04F, 1.0341F, 0.782F, 1.0341F)
-                .texOffs(63, 173).addBox(5.7234F, -8.885F, 0.2734F, 0.7532F, 0.782F, 0.7532F)
-                .texOffs(43, 161).addBox(1.85F, -3.28F, 2.65F, 2.3F, 0.68F, 2.3F)
-                .texOffs(54, 161).addBox(1.9683F, -3.74F, 2.8007F, 2.1767F, 0.68F, 2.1767F)
-                .texOffs(64, 161).addBox(2.1621F, -4.2F, 3.0537F, 1.9965F, 0.68F, 1.9965F)
-                .texOffs(73, 161).addBox(2.4017F, -4.66F, 3.37F, 1.7859F, 0.68F, 1.7859F)
-                .texOffs(82, 161).addBox(2.6772F, -5.12F, 3.7364F, 1.5527F, 0.68F, 1.5527F)
-                .texOffs(68, 173).addBox(2.9832F, -5.58F, 4.1455F, 1.3012F, 0.68F, 1.3012F)
-                .texOffs(75, 173).addBox(3.3162F, -6.04F, 4.5923F, 1.0341F, 0.68F, 1.0341F)
-                .texOffs(81, 173).addBox(3.6734F, -6.5F, 5.0734F, 0.7532F, 0.68F, 0.7532F)
-                .texOffs(90, 161).addBox(-3.8F, -8.2F, -4.8F, 2.6F, 2.0F, 1.0F)
-                .texOffs(99, 161).addBox(-3.9F, -6.4F, -4.9F, 1.2F, 1.6F, 0.8F)
-                .texOffs(104, 161).addBox(0.4F, -8.2F, -4.8F, 2.8F, 1.8F, 1.0F)
-                .texOffs(113, 161).addBox(2.8F, -6.6F, -4.9F, 1.1F, 1.6F, 0.8F), PartPose.offset(0.0F, 0.0F, 0.0F));
-        PartDefinition p4 = p2.addOrReplaceChild("godhair", CubeListBuilder.create()
-                .texOffs(36, 17).addBox(-4.3F, -8.6F, -4.3F, 8.6F, 1.8F, 8.6F)
-                .texOffs(44, 69).addBox(-4.3F, -7.0F, 2.6F, 8.6F, 5.0F, 1.9F)
-                .texOffs(66, 104).addBox(-4.38F, -9.5938F, -4.58F, 2.76F, 1.5938F, 2.76F)
-                .texOffs(79, 104).addBox(-4.4275F, -10.6719F, -4.5263F, 2.6121F, 1.5938F, 2.6121F)
-                .texOffs(22, 138).addBox(-4.5415F, -11.75F, -4.4552F, 2.3958F, 1.5938F, 2.3958F)
-                .texOffs(33, 138).addBox(-4.7028F, -12.8281F, -4.3767F, 2.1431F, 1.5938F, 2.1431F)
-                .texOffs(43, 138).addBox(-4.9035F, -13.9062F, -4.2936F, 1.8633F, 1.5938F, 1.8633F)
-                .texOffs(52, 138).addBox(-5.139F, -14.9844F, -4.2071F, 1.5615F, 1.5938F, 1.5615F)
-                .texOffs(118, 161).addBox(-5.406F, -16.0625F, -4.118F, 1.2409F, 1.5938F, 1.2409F)
-                .texOffs(0, 165).addBox(-5.7019F, -17.1406F, -4.0269F, 0.9039F, 1.5938F, 0.9039F)
-                .texOffs(78, 77).addBox(-1.495F, -10.125F, -4.895F, 2.99F, 2.125F, 2.99F)
-                .texOffs(91, 104).addBox(-1.4604F, -11.5625F, -4.825F, 2.8298F, 2.125F, 2.8298F)
-                .texOffs(104, 104).addBox(-1.4266F, -13.0F, -4.7264F, 2.5955F, 2.125F, 2.5955F)
-                .texOffs(116, 104).addBox(-1.3976F, -14.4375F, -4.6134F, 2.3217F, 2.125F, 2.3217F)
-                .texOffs(0, 110).addBox(-1.3737F, -15.875F, -4.4903F, 2.0185F, 2.125F, 2.0185F)
-                .texOffs(60, 138).addBox(-1.3552F, -17.3125F, -4.359F, 1.6916F, 2.125F, 1.6916F)
-                .texOffs(68, 138).addBox(-1.3417F, -18.75F, -4.221F, 1.3443F, 2.125F, 1.3443F)
-                .texOffs(75, 138).addBox(-1.3333F, -20.1875F, -4.0771F, 0.9792F, 2.125F, 0.9792F)
-                .texOffs(10, 110).addBox(1.62F, -9.7F, -4.38F, 2.76F, 1.7F, 2.76F)
-                .texOffs(23, 110).addBox(1.7952F, -10.85F, -4.306F, 2.6121F, 1.7F, 2.6121F)
-                .texOffs(35, 110).addBox(2.0884F, -12.0F, -4.1979F, 2.3958F, 1.7F, 2.3958F)
-                .texOffs(80, 138).addBox(2.4545F, -13.15F, -4.0715F, 2.1431F, 1.7F, 2.1431F)
-                .texOffs(90, 138).addBox(2.8783F, -14.3F, -3.9316F, 1.8633F, 1.7F, 1.8633F)
-                .texOffs(99, 138).addBox(3.3512F, -15.45F, -3.7807F, 1.5615F, 1.7F, 1.5615F)
-                .texOffs(5, 165).addBox(3.8675F, -16.6F, -3.6205F, 1.2409F, 1.7F, 1.2409F)
-                .texOffs(11, 165).addBox(4.4231F, -17.75F, -3.4519F, 0.9039F, 1.7F, 0.9039F)
-                .texOffs(46, 110).addBox(-5.18F, -9.7F, -1.78F, 2.76F, 1.7F, 2.76F)
-                .texOffs(59, 110).addBox(-5.2883F, -10.85F, -1.6757F, 2.6121F, 1.7F, 2.6121F)
-                .texOffs(71, 110).addBox(-5.5133F, -12.0F, -1.512F, 2.3958F, 1.7F, 2.3958F)
-                .texOffs(107, 138).addBox(-5.8184F, -13.15F, -1.3137F, 2.1431F, 1.7F, 2.1431F)
-                .texOffs(117, 138).addBox(-6.1895F, -14.3F, -1.0887F, 1.8633F, 1.7F, 1.8633F)
-                .texOffs(0, 143).addBox(-6.6182F, -15.45F, -0.8412F, 1.5615F, 1.7F, 1.5615F)
-                .texOffs(16, 165).addBox(-7.0987F, -16.6F, -0.5741F, 1.2409F, 1.7F, 1.2409F)
-                .texOffs(22, 165).addBox(-7.6269F, -17.75F, -0.2894F, 0.9039F, 1.7F, 0.9039F)
-                .texOffs(91, 77).addBox(-3.01F, -10.55F, -2.01F, 3.22F, 2.55F, 3.22F)
-                .texOffs(105, 77).addBox(-3.0047F, -12.275F, -1.8832F, 3.0474F, 2.55F, 3.0474F)
-                .texOffs(0, 84).addBox(-3.0266F, -14.0F, -1.683F, 2.7951F, 2.55F, 2.7951F)
-                .texOffs(13, 84).addBox(-3.071F, -15.725F, -1.4397F, 2.5002F, 2.55F, 2.5002F)
-                .texOffs(82, 110).addBox(-3.1348F, -17.45F, -1.1629F, 2.1738F, 2.55F, 2.1738F)
-                .texOffs(92, 110).addBox(-3.2164F, -19.175F, -0.8581F, 1.8217F, 2.55F, 1.8217F)
-                .texOffs(8, 143).addBox(-3.3142F, -20.9F, -0.5287F, 1.4477F, 2.55F, 1.4477F)
-                .texOffs(15, 143).addBox(-3.4273F, -22.625F, -0.1773F, 1.0545F, 2.55F, 1.0545F)
-                .texOffs(25, 84).addBox(0.09F, -10.3375F, -1.81F, 3.22F, 2.3375F, 3.22F)
-                .texOffs(39, 84).addBox(0.2522F, -11.9187F, -1.6731F, 3.0474F, 2.3375F, 3.0474F)
-                .texOffs(53, 84).addBox(0.5172F, -13.5F, -1.4544F, 2.7951F, 2.3375F, 2.7951F)
-                .texOffs(101, 110).addBox(0.8444F, -15.0812F, -1.1871F, 2.5002F, 2.3375F, 2.5002F)
-                .texOffs(113, 110).addBox(1.2205F, -16.6625F, -0.8819F, 2.1738F, 2.3375F, 2.1738F)
-                .texOffs(0, 116).addBox(1.6381F, -18.2437F, -0.5449F, 1.8217F, 2.3375F, 1.8217F)
-                .texOffs(21, 143).addBox(2.0921F, -19.825F, -0.1799F, 1.4477F, 2.3375F, 1.4477F)
-                .texOffs(28, 143).addBox(2.579F, -21.4062F, 0.2102F, 1.0545F, 2.3375F, 1.0545F)
-                .texOffs(9, 116).addBox(2.635F, -9.4875F, -0.865F, 2.53F, 1.4875F, 2.53F)
-                .texOffs(34, 143).addBox(2.885F, -10.4937F, -0.7668F, 2.3944F, 1.4875F, 2.3944F)
-                .texOffs(45, 143).addBox(3.3174F, -11.5F, -0.6122F, 2.1962F, 1.4875F, 2.1962F)
-                .texOffs(55, 143).addBox(3.8647F, -12.5062F, -0.4244F, 1.9645F, 1.4875F, 1.9645F)
-                .texOffs(64, 143).addBox(4.5039F, -13.5125F, -0.211F, 1.708F, 1.4875F, 1.708F)
-                .texOffs(27, 165).addBox(5.2217F, -14.5187F, 0.0239F, 1.4314F, 1.4875F, 1.4314F)
-                .texOffs(34, 165).addBox(6.0095F, -15.525F, 0.2776F, 1.1375F, 1.4875F, 1.1375F)
-                .texOffs(40, 165).addBox(6.8607F, -16.5312F, 0.5482F, 0.8285F, 1.4875F, 0.8285F)
-                .texOffs(21, 116).addBox(-4.095F, -9.7F, 1.105F, 2.99F, 1.7F, 2.99F)
-                .texOffs(34, 116).addBox(-4.1465F, -10.85F, 1.3269F, 2.8298F, 1.7F, 2.8298F)
-                .texOffs(47, 116).addBox(-4.27F, -12.0F, 1.7032F, 2.5955F, 1.7F, 2.5955F)
-                .texOffs(59, 116).addBox(-4.4447F, -13.15F, 2.1757F, 2.3217F, 1.7F, 2.3217F)
-                .texOffs(72, 143).addBox(-4.6622F, -14.3F, 2.7246F, 2.0185F, 1.7F, 2.0185F)
-                .texOffs(82, 143).addBox(-4.9173F, -15.45F, 3.3389F, 1.6916F, 1.7F, 1.6916F)
-                .texOffs(90, 143).addBox(-5.2065F, -16.6F, 4.0109F, 1.3443F, 1.7F, 1.3443F)
-                .texOffs(45, 165).addBox(-5.5271F, -17.75F, 4.7354F, 0.9792F, 1.7F, 0.9792F)
-                .texOffs(66, 84).addBox(-1.31F, -10.0187F, 1.19F, 3.22F, 2.0188F, 3.22F)
-                .texOffs(80, 84).addBox(-1.2136F, -11.3844F, 1.4585F, 3.0474F, 2.0188F, 3.0474F)
-                .texOffs(70, 116).addBox(-1.0689F, -12.75F, 1.9179F, 2.7951F, 2.0188F, 2.7951F)
-                .texOffs(83, 116).addBox(-0.8975F, -14.1156F, 2.4968F, 2.5002F, 2.0188F, 2.5002F)
-                .texOffs(95, 116).addBox(-0.7059F, -15.4812F, 3.171F, 2.1738F, 2.0188F, 2.1738F)
-                .texOffs(97, 143).addBox(-0.4977F, -16.8469F, 3.9266F, 1.8217F, 2.0188F, 1.8217F)
-                .texOffs(106, 143).addBox(-0.2751F, -18.2125F, 4.7544F, 1.4477F, 2.0188F, 1.4477F)
-                .texOffs(113, 143).addBox(-0.0398F, -19.5781F, 5.6477F, 1.0545F, 2.0188F, 1.0545F)
-                .texOffs(105, 116).addBox(1.52F, -9.4875F, 1.22F, 2.76F, 1.4875F, 2.76F)
-                .texOffs(0, 122).addBox(1.7256F, -10.4937F, 1.4357F, 2.6121F, 1.4875F, 2.6121F)
-                .texOffs(0, 148).addBox(2.0743F, -11.5F, 1.803F, 2.3958F, 1.4875F, 2.3958F)
-                .texOffs(11, 148).addBox(2.5123F, -12.5062F, 2.265F, 2.1431F, 1.4875F, 2.1431F)
-                .texOffs(21, 148).addBox(3.0213F, -13.5125F, 2.8023F, 1.8633F, 1.4875F, 1.8633F)
-                .texOffs(30, 148).addBox(3.5907F, -14.5187F, 3.4039F, 1.5615F, 1.4875F, 1.5615F)
-                .texOffs(50, 165).addBox(4.2138F, -15.525F, 4.0626F, 1.2409F, 1.4875F, 1.2409F)
-                .texOffs(56, 165).addBox(4.8856F, -16.5312F, 4.7731F, 0.9039F, 1.4875F, 0.9039F)
-                .texOffs(38, 148).addBox(-5.45F, -5.3775F, -0.95F, 2.3F, 0.9775F, 2.3F)
-                .texOffs(49, 148).addBox(-5.4856F, -6.0387F, -0.8641F, 2.1767F, 0.9775F, 2.1767F)
-                .texOffs(61, 165).addBox(-5.5732F, -6.7F, -0.7295F, 1.9965F, 0.9775F, 1.9965F)
-                .texOffs(70, 165).addBox(-5.698F, -7.3612F, -0.5667F, 1.7859F, 0.9775F, 1.7859F)
-                .texOffs(79, 165).addBox(-5.8539F, -8.0225F, -0.382F, 1.5527F, 0.9775F, 1.5527F)
-                .texOffs(87, 165).addBox(-6.0372F, -8.6837F, -0.179F, 1.3012F, 0.9775F, 1.3012F)
-                .texOffs(94, 165).addBox(-6.2455F, -9.345F, 0.04F, 1.0341F, 0.9775F, 1.0341F)
-                .texOffs(86, 173).addBox(-6.4766F, -10.0063F, 0.2734F, 0.7532F, 0.9775F, 0.7532F)
-                .texOffs(59, 148).addBox(-4.15F, -3.45F, 2.65F, 2.3F, 0.85F, 2.3F)
-                .texOffs(70, 148).addBox(-4.1451F, -4.025F, 2.8007F, 2.1767F, 0.85F, 2.1767F)
-                .texOffs(100, 165).addBox(-4.1586F, -4.6F, 3.0537F, 1.9965F, 0.85F, 1.9965F)
-                .texOffs(109, 165).addBox(-4.1875F, -5.175F, 3.37F, 1.7859F, 0.85F, 1.7859F)
-                .texOffs(118, 165).addBox(-4.2299F, -5.75F, 3.7364F, 1.5527F, 0.85F, 1.5527F)
-                .texOffs(0, 169).addBox(-4.2845F, -6.325F, 4.1455F, 1.3012F, 0.85F, 1.3012F)
-                .texOffs(91, 173).addBox(-4.3503F, -6.9F, 4.5923F, 1.0341F, 0.85F, 1.0341F)
-                .texOffs(97, 173).addBox(-4.4266F, -7.475F, 5.0734F, 0.7532F, 0.85F, 0.7532F)
-                .texOffs(80, 148).addBox(3.15F, -5.3775F, -0.95F, 2.3F, 0.9775F, 2.3F)
-                .texOffs(91, 148).addBox(3.3088F, -6.0387F, -0.8641F, 2.1767F, 0.9775F, 2.1767F)
-                .texOffs(7, 169).addBox(3.5766F, -6.7F, -0.7295F, 1.9965F, 0.9775F, 1.9965F)
-                .texOffs(16, 169).addBox(3.9121F, -7.3612F, -0.5667F, 1.7859F, 0.9775F, 1.7859F)
-                .texOffs(25, 169).addBox(4.3012F, -8.0225F, -0.382F, 1.5527F, 0.9775F, 1.5527F)
-                .texOffs(33, 169).addBox(4.736F, -8.6837F, -0.179F, 1.3012F, 0.9775F, 1.3012F)
-                .texOffs(40, 169).addBox(5.2114F, -9.345F, 0.04F, 1.0341F, 0.9775F, 1.0341F)
-                .texOffs(102, 173).addBox(5.7234F, -10.0063F, 0.2734F, 0.7532F, 0.9775F, 0.7532F)
-                .texOffs(101, 148).addBox(1.85F, -3.45F, 2.65F, 2.3F, 0.85F, 2.3F)
-                .texOffs(112, 148).addBox(1.9683F, -4.025F, 2.8007F, 2.1767F, 0.85F, 2.1767F)
-                .texOffs(46, 169).addBox(2.1621F, -4.6F, 3.0537F, 1.9965F, 0.85F, 1.9965F)
-                .texOffs(55, 169).addBox(2.4017F, -5.175F, 3.37F, 1.7859F, 0.85F, 1.7859F)
-                .texOffs(64, 169).addBox(2.6772F, -5.75F, 3.7364F, 1.5527F, 0.85F, 1.5527F)
-                .texOffs(72, 169).addBox(2.9832F, -6.325F, 4.1455F, 1.3012F, 0.85F, 1.3012F)
-                .texOffs(107, 173).addBox(3.3162F, -6.9F, 4.5923F, 1.0341F, 0.85F, 1.0341F)
-                .texOffs(113, 173).addBox(3.6734F, -7.475F, 5.0734F, 0.7532F, 0.85F, 0.7532F)
-                .texOffs(79, 169).addBox(-3.8F, -8.2F, -4.8F, 2.6F, 2.0F, 1.0F)
-                .texOffs(88, 169).addBox(-3.9F, -6.4F, -4.9F, 1.2F, 1.6F, 0.8F)
-                .texOffs(93, 169).addBox(0.4F, -8.2F, -4.8F, 2.8F, 1.8F, 1.0F)
-                .texOffs(102, 169).addBox(2.8F, -6.6F, -4.9F, 1.1F, 1.6F, 0.8F), PartPose.offset(0.0F, 0.0F, 0.0F));
-        PartDefinition p5 = p1.addOrReplaceChild("right_arm", CubeListBuilder.create()
+                .texOffs(0, 17).addBox(-4.4F, -9.1F, -4.3F, 8.8F, 1.9F, 8.7F)
+                .texOffs(51, 60).addBox(-4.4F, -7.4F, 2.8F, 8.8F, 5.4F, 1.8F)
+                .texOffs(59, 40).addBox(-4.6F, -7.6F, -1.4F, 1.0F, 3.2F, 5.0F)
+                .texOffs(72, 40).addBox(3.6F, -7.6F, -1.4F, 1.0F, 3.2F, 5.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+        PartDefinition p4 = p3.addOrReplaceChild("lk0_0", CubeListBuilder.create()
+                .texOffs(106, 111).addBox(-1.8F, -1.3641F, -1.512F, 3.6F, 1.6641F, 3.024F), PartPose.offsetAndRotation(-0.8F, -8.0F, -0.6F, 0.0507F, 0.0F, -0.3631F));
+        PartDefinition p5 = p4.addOrReplaceChild("lk0_1", CubeListBuilder.create()
+                .texOffs(50, 130).addBox(-0.612F, -0.881F, -0.9979F, 2.376F, 1.181F, 1.9958F), PartPose.offsetAndRotation(0.0F, -1.3641F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p6 = p5.addOrReplaceChild("lk0_2", CubeListBuilder.create()
+                .texOffs(117, 150).addBox(0.468F, -0.6536F, -0.5141F, 1.224F, 0.9536F, 1.0282F), PartPose.offsetAndRotation(0.0F, -0.881F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p7 = p3.addOrReplaceChild("lk1_0", CubeListBuilder.create()
+                .texOffs(0, 118).addBox(-1.7F, -1.0518F, -1.428F, 3.4F, 1.3518F, 2.856F), PartPose.offsetAndRotation(1.2F, -8.0F, 0.0F, -0.0658F, 0.0F, 0.4791F));
+        PartDefinition p8 = p7.addOrReplaceChild("lk1_1", CubeListBuilder.create()
+                .texOffs(96, 141).addBox(-1.666F, -0.6793F, -0.9425F, 2.244F, 0.9793F, 1.885F), PartPose.offsetAndRotation(0.0F, -1.0518F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p9 = p8.addOrReplaceChild("lk1_2", CubeListBuilder.create()
+                .texOffs(0, 154).addBox(-1.598F, -0.504F, -0.4855F, 1.156F, 0.804F, 0.971F), PartPose.offsetAndRotation(0.0F, -0.6793F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p10 = p3.addOrReplaceChild("lk2_0", CubeListBuilder.create()
+                .texOffs(14, 118).addBox(-1.5F, -2.1406F, -1.26F, 3.0F, 2.4406F, 2.52F), PartPose.offsetAndRotation(-2.6F, -7.8F, -1.0F, 0.0646F, 0.0F, -1.3282F));
+        PartDefinition p11 = p10.addOrReplaceChild("lk2_1", CubeListBuilder.create()
+                .texOffs(60, 130).addBox(-0.51F, -1.3825F, -0.8316F, 1.98F, 1.6825F, 1.6632F), PartPose.offsetAndRotation(0.0F, -2.1406F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p12 = p11.addOrReplaceChild("lk2_2", CubeListBuilder.create()
+                .texOffs(106, 141).addBox(0.39F, -1.0257F, -0.4284F, 1.02F, 1.3257F, 0.8568F), PartPose.offsetAndRotation(0.0F, -1.3825F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p13 = p3.addOrReplaceChild("lk3_0", CubeListBuilder.create()
+                .texOffs(27, 118).addBox(-1.5F, -1.3905F, -1.26F, 3.0F, 1.6905F, 2.52F), PartPose.offsetAndRotation(2.6F, -7.8F, -0.8F, 0.0497F, 0.0F, 1.4748F));
+        PartDefinition p14 = p13.addOrReplaceChild("lk3_1", CubeListBuilder.create()
+                .texOffs(111, 141).addBox(-1.47F, -0.898F, -0.8316F, 1.98F, 1.198F, 1.6632F), PartPose.offsetAndRotation(0.0F, -1.3905F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p15 = p14.addOrReplaceChild("lk3_2", CubeListBuilder.create()
+                .texOffs(6, 154).addBox(-1.41F, -0.6663F, -0.4284F, 1.02F, 0.9663F, 0.8568F), PartPose.offsetAndRotation(0.0F, -0.898F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p16 = p3.addOrReplaceChild("lk4_0", CubeListBuilder.create()
+                .texOffs(94, 96).addBox(-1.4F, -2.6429F, -1.176F, 2.8F, 2.9429F, 2.352F), PartPose.offsetAndRotation(-3.4F, -7.0F, -1.6F, 0.0262F, 0.0F, -1.6789F));
+        PartDefinition p17 = p16.addOrReplaceChild("lk4_1", CubeListBuilder.create()
+                .texOffs(69, 130).addBox(-0.476F, -1.7069F, -0.7762F, 1.848F, 2.0069F, 1.5523F), PartPose.offsetAndRotation(0.0F, -2.6429F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p18 = p17.addOrReplaceChild("lk4_2", CubeListBuilder.create()
+                .texOffs(120, 141).addBox(0.364F, -1.2664F, -0.3998F, 0.952F, 1.5664F, 0.7997F), PartPose.offsetAndRotation(0.0F, -1.7069F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p19 = p3.addOrReplaceChild("lk5_0", CubeListBuilder.create()
+                .texOffs(106, 96).addBox(-1.4F, -2.7206F, -1.176F, 2.8F, 3.0206F, 2.352F), PartPose.offsetAndRotation(3.4F, -7.0F, -1.6F, 0.0254F, 0.0F, 1.704F));
+        PartDefinition p20 = p19.addOrReplaceChild("lk5_1", CubeListBuilder.create()
+                .texOffs(77, 130).addBox(-1.372F, -1.7571F, -0.7762F, 1.848F, 2.0571F, 1.5523F), PartPose.offsetAndRotation(0.0F, -2.7206F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p21 = p20.addOrReplaceChild("lk5_2", CubeListBuilder.create()
+                .texOffs(0, 146).addBox(-1.316F, -1.3036F, -0.3998F, 0.952F, 1.6036F, 0.7997F), PartPose.offsetAndRotation(0.0F, -1.7571F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p22 = p3.addOrReplaceChild("lk6_0", CubeListBuilder.create()
+                .texOffs(85, 130).addBox(-1.15F, -1.7667F, -0.966F, 2.3F, 2.0667F, 1.932F), PartPose.offsetAndRotation(-3.6F, -5.2F, -1.2F, -0.0391F, 0.0F, -1.7768F));
+        PartDefinition p23 = p22.addOrReplaceChild("lk6_1", CubeListBuilder.create()
+                .texOffs(5, 146).addBox(-0.391F, -1.141F, -0.6376F, 1.518F, 1.441F, 1.2751F), PartPose.offsetAndRotation(0.0F, -1.7667F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p24 = p23.addOrReplaceChild("lk6_2", CubeListBuilder.create()
+                .texOffs(11, 154).addBox(0.299F, -0.8465F, -0.3284F, 0.782F, 1.1465F, 0.6569F), PartPose.offsetAndRotation(0.0F, -1.141F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p25 = p3.addOrReplaceChild("lk7_0", CubeListBuilder.create()
+                .texOffs(40, 118).addBox(-1.15F, -2.1658F, -0.966F, 2.3F, 2.4658F, 1.932F), PartPose.offsetAndRotation(3.6F, -5.4F, -1.2F, -0.0319F, 0.0F, 1.958F));
+        PartDefinition p26 = p25.addOrReplaceChild("lk7_1", CubeListBuilder.create()
+                .texOffs(12, 146).addBox(-1.127F, -1.3988F, -0.6376F, 1.518F, 1.6988F, 1.2751F), PartPose.offsetAndRotation(0.0F, -2.1658F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p27 = p26.addOrReplaceChild("lk7_2", CubeListBuilder.create()
+                .texOffs(15, 154).addBox(-1.081F, -1.0378F, -0.3284F, 0.782F, 1.3378F, 0.6569F), PartPose.offsetAndRotation(0.0F, -1.3988F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p28 = p3.addOrReplaceChild("lk8_0", CubeListBuilder.create()
+                .texOffs(95, 130).addBox(-1.0F, -1.3712F, -0.84F, 2.0F, 1.6712F, 1.68F), PartPose.offsetAndRotation(-3.8F, -4.0F, 0.6F, -0.0504F, 0.0F, -2.1101F));
+        PartDefinition p29 = p28.addOrReplaceChild("lk8_1", CubeListBuilder.create()
+                .texOffs(19, 146).addBox(-0.34F, -0.8856F, -0.5544F, 1.32F, 1.1856F, 1.1088F), PartPose.offsetAndRotation(0.0F, -1.3712F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p30 = p29.addOrReplaceChild("lk8_2", CubeListBuilder.create()
+                .texOffs(19, 154).addBox(0.26F, -0.657F, -0.2856F, 0.68F, 0.957F, 0.5712F), PartPose.offsetAndRotation(0.0F, -0.8856F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p31 = p3.addOrReplaceChild("lk9_0", CubeListBuilder.create()
+                .texOffs(104, 130).addBox(-1.0F, -1.7058F, -0.84F, 2.0F, 2.0058F, 1.68F), PartPose.offsetAndRotation(3.8F, -3.8F, 0.6F, -0.0405F, 0.0F, 2.1225F));
+        PartDefinition p32 = p31.addOrReplaceChild("lk9_1", CubeListBuilder.create()
+                .texOffs(25, 146).addBox(-0.98F, -1.1017F, -0.5544F, 1.32F, 1.4017F, 1.1088F), PartPose.offsetAndRotation(0.0F, -1.7058F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p33 = p32.addOrReplaceChild("lk9_2", CubeListBuilder.create()
+                .texOffs(23, 154).addBox(-0.94F, -0.8174F, -0.2856F, 0.68F, 1.1174F, 0.5712F), PartPose.offsetAndRotation(0.0F, -1.1017F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p34 = p3.addOrReplaceChild("lk10_0", CubeListBuilder.create()
+                .texOffs(50, 118).addBox(-1.5F, -1.6821F, -1.26F, 3.0F, 1.9821F, 2.52F), PartPose.offsetAndRotation(-1.8F, -8.0F, 2.0F, -0.7734F, 0.0F, -1.165F));
+        PartDefinition p35 = p34.addOrReplaceChild("lk10_1", CubeListBuilder.create()
+                .texOffs(113, 130).addBox(-0.51F, -1.0864F, -0.8316F, 1.98F, 1.3864F, 1.6632F), PartPose.offsetAndRotation(0.0F, -1.6821F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p36 = p35.addOrReplaceChild("lk10_2", CubeListBuilder.create()
+                .texOffs(27, 154).addBox(0.39F, -0.806F, -0.4284F, 1.02F, 1.106F, 0.8568F), PartPose.offsetAndRotation(0.0F, -1.0864F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p37 = p3.addOrReplaceChild("lk11_0", CubeListBuilder.create()
+                .texOffs(63, 118).addBox(-1.5F, -1.6457F, -1.26F, 3.0F, 1.9457F, 2.52F), PartPose.offsetAndRotation(1.8F, -8.0F, 2.0F, -0.7369F, 0.0F, 1.3024F));
+        PartDefinition p38 = p37.addOrReplaceChild("lk11_1", CubeListBuilder.create()
+                .texOffs(0, 136).addBox(-1.47F, -1.0628F, -0.8316F, 1.98F, 1.3628F, 1.6632F), PartPose.offsetAndRotation(0.0F, -1.6457F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p39 = p38.addOrReplaceChild("lk11_2", CubeListBuilder.create()
+                .texOffs(32, 154).addBox(-1.41F, -0.7885F, -0.4284F, 1.02F, 1.0885F, 0.8568F), PartPose.offsetAndRotation(0.0F, -1.0628F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p40 = p3.addOrReplaceChild("lk12_0", CubeListBuilder.create()
+                .texOffs(0, 104).addBox(-1.7F, -1.97F, -1.428F, 3.4F, 2.27F, 2.856F), PartPose.offsetAndRotation(0.0F, -7.6F, 2.8F, -1.383F, 0.0F, 0.1891F));
+        PartDefinition p41 = p40.addOrReplaceChild("lk12_1", CubeListBuilder.create()
+                .texOffs(9, 136).addBox(-1.666F, -1.2723F, -0.9425F, 2.244F, 1.5723F, 1.885F), PartPose.offsetAndRotation(0.0F, -1.97F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p42 = p41.addOrReplaceChild("lk12_2", CubeListBuilder.create()
+                .texOffs(31, 146).addBox(-1.598F, -0.9439F, -0.4855F, 1.156F, 1.2439F, 0.971F), PartPose.offsetAndRotation(0.0F, -1.2723F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p43 = p3.addOrReplaceChild("lk13_0", CubeListBuilder.create()
+                .texOffs(76, 118).addBox(-1.4F, -1.9923F, -1.176F, 2.8F, 2.2923F, 2.352F), PartPose.offsetAndRotation(-3.0F, -5.8F, 3.0F, -0.6308F, 0.0F, -1.725F));
+        PartDefinition p44 = p43.addOrReplaceChild("lk13_1", CubeListBuilder.create()
+                .texOffs(19, 136).addBox(-0.476F, -1.2867F, -0.7762F, 1.848F, 1.5867F, 1.5523F), PartPose.offsetAndRotation(0.0F, -1.9923F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p45 = p44.addOrReplaceChild("lk13_2", CubeListBuilder.create()
+                .texOffs(37, 146).addBox(0.364F, -0.9546F, -0.3998F, 0.952F, 1.2546F, 0.7997F), PartPose.offsetAndRotation(0.0F, -1.2867F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p46 = p3.addOrReplaceChild("lk14_0", CubeListBuilder.create()
+                .texOffs(88, 118).addBox(-1.4F, -1.9575F, -1.176F, 2.8F, 2.2575F, 2.352F), PartPose.offsetAndRotation(3.0F, -5.8F, 3.0F, -0.6004F, 0.0F, 1.7483F));
+        PartDefinition p47 = p46.addOrReplaceChild("lk14_1", CubeListBuilder.create()
+                .texOffs(27, 136).addBox(-1.372F, -1.2642F, -0.7762F, 1.848F, 1.5642F, 1.5523F), PartPose.offsetAndRotation(0.0F, -1.9575F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p48 = p47.addOrReplaceChild("lk14_2", CubeListBuilder.create()
+                .texOffs(42, 146).addBox(-1.316F, -0.938F, -0.3998F, 0.952F, 1.238F, 0.7997F), PartPose.offsetAndRotation(0.0F, -1.2642F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p49 = p3.addOrReplaceChild("lk15_0", CubeListBuilder.create()
+                .texOffs(14, 104).addBox(-1.6F, -2.0123F, -1.344F, 3.2F, 2.3123F, 2.688F), PartPose.offsetAndRotation(0.0F, -5.0F, 3.4F, -1.2933F, 0.0F, 3.1416F));
+        PartDefinition p50 = p49.addOrReplaceChild("lk15_1", CubeListBuilder.create()
+                .texOffs(35, 136).addBox(-1.568F, -1.2996F, -0.887F, 2.112F, 1.5996F, 1.7741F), PartPose.offsetAndRotation(0.0F, -2.0123F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p51 = p50.addOrReplaceChild("lk15_2", CubeListBuilder.create()
+                .texOffs(47, 146).addBox(-1.504F, -0.9642F, -0.457F, 1.088F, 1.2642F, 0.9139F), PartPose.offsetAndRotation(0.0F, -1.2996F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p52 = p3.addOrReplaceChild("lk16_0", CubeListBuilder.create()
+                .texOffs(100, 118).addBox(-1.3F, -1.6334F, -1.092F, 2.6F, 1.9334F, 2.184F), PartPose.offsetAndRotation(-2.2F, -3.2F, 3.4F, -0.6877F, 0.0F, -2.4951F));
+        PartDefinition p53 = p52.addOrReplaceChild("lk16_1", CubeListBuilder.create()
+                .texOffs(53, 146).addBox(-0.442F, -1.0549F, -0.7207F, 1.716F, 1.3549F, 1.4414F), PartPose.offsetAndRotation(0.0F, -1.6334F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p54 = p53.addOrReplaceChild("lk16_2", CubeListBuilder.create()
+                .texOffs(37, 154).addBox(0.338F, -0.7827F, -0.3713F, 0.884F, 1.0827F, 0.7426F), PartPose.offsetAndRotation(0.0F, -1.0549F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p55 = p3.addOrReplaceChild("lk17_0", CubeListBuilder.create()
+                .texOffs(111, 118).addBox(-1.3F, -1.6334F, -1.092F, 2.6F, 1.9334F, 2.184F), PartPose.offsetAndRotation(2.2F, -3.2F, 3.4F, -0.6877F, 0.0F, 2.4951F));
+        PartDefinition p56 = p55.addOrReplaceChild("lk17_1", CubeListBuilder.create()
+                .texOffs(61, 146).addBox(-1.274F, -1.0549F, -0.7207F, 1.716F, 1.3549F, 1.4414F), PartPose.offsetAndRotation(0.0F, -1.6334F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p57 = p56.addOrReplaceChild("lk17_2", CubeListBuilder.create()
+                .texOffs(42, 154).addBox(-1.222F, -0.7827F, -0.3713F, 0.884F, 1.0827F, 0.7426F), PartPose.offsetAndRotation(0.0F, -1.0549F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p58 = p3.addOrReplaceChild("lk18_0", CubeListBuilder.create()
+                .texOffs(0, 124).addBox(-0.95F, -2.1093F, -0.798F, 1.9F, 2.4093F, 1.596F), PartPose.offsetAndRotation(-1.9F, -8.7F, -4.0F, 0.253F, 0.0F, -2.6254F));
+        PartDefinition p59 = p58.addOrReplaceChild("lk18_1", CubeListBuilder.create()
+                .texOffs(69, 146).addBox(-0.323F, -1.3622F, -0.5267F, 1.254F, 1.6622F, 1.0534F), PartPose.offsetAndRotation(0.0F, -2.1093F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p60 = p59.addOrReplaceChild("lk18_2", CubeListBuilder.create()
+                .texOffs(47, 154).addBox(0.247F, -1.0107F, -0.2713F, 0.646F, 1.3107F, 0.5426F), PartPose.offsetAndRotation(0.0F, -1.3622F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p61 = p3.addOrReplaceChild("lk19_0", CubeListBuilder.create()
+                .texOffs(8, 124).addBox(-1.1F, -2.6665F, -0.924F, 2.2F, 2.9665F, 1.848F), PartPose.offsetAndRotation(0.5F, -9.0F, -3.9F, 0.2734F, 0.0F, -2.7784F));
+        PartDefinition p62 = p61.addOrReplaceChild("lk19_1", CubeListBuilder.create()
+                .texOffs(44, 136).addBox(-0.374F, -1.7221F, -0.6098F, 1.452F, 2.0221F, 1.2197F), PartPose.offsetAndRotation(0.0F, -2.6665F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p63 = p62.addOrReplaceChild("lk19_2", CubeListBuilder.create()
+                .texOffs(75, 146).addBox(0.286F, -1.2777F, -0.3142F, 0.748F, 1.5777F, 0.6283F), PartPose.offsetAndRotation(0.0F, -1.7221F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p64 = p3.addOrReplaceChild("lk20_0", CubeListBuilder.create()
+                .texOffs(18, 124).addBox(-1.05F, -2.399F, -0.882F, 2.1F, 2.699F, 1.764F), PartPose.offsetAndRotation(2.3F, -8.9F, -4.0F, 0.2631F, 0.0F, -3.0378F));
+        PartDefinition p65 = p64.addOrReplaceChild("lk20_1", CubeListBuilder.create()
+                .texOffs(51, 136).addBox(-0.357F, -1.5494F, -0.5821F, 1.386F, 1.8494F, 1.1642F), PartPose.offsetAndRotation(0.0F, -2.399F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p66 = p65.addOrReplaceChild("lk20_2", CubeListBuilder.create()
+                .texOffs(79, 146).addBox(0.273F, -1.1495F, -0.2999F, 0.714F, 1.4495F, 0.5998F), PartPose.offsetAndRotation(0.0F, -1.5494F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p67 = p3.addOrReplaceChild("lk21_0", CubeListBuilder.create()
+                .texOffs(58, 136).addBox(-0.85F, -1.8528F, -0.714F, 1.7F, 2.1528F, 1.428F), PartPose.offsetAndRotation(3.4F, -8.0F, -3.7F, 0.3161F, 0.0F, 2.8371F));
+        PartDefinition p68 = p67.addOrReplaceChild("lk21_1", CubeListBuilder.create()
+                .texOffs(83, 146).addBox(-0.833F, -1.1966F, -0.4712F, 1.122F, 1.4966F, 0.9425F), PartPose.offsetAndRotation(0.0F, -1.8528F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p69 = p68.addOrReplaceChild("lk21_2", CubeListBuilder.create()
+                .texOffs(51, 154).addBox(-0.799F, -0.8878F, -0.2428F, 0.578F, 1.1878F, 0.4855F), PartPose.offsetAndRotation(0.0F, -1.1966F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p70 = p2.addOrReplaceChild("godhair", CubeListBuilder.create()
+                .texOffs(36, 17).addBox(-4.4F, -9.1F, -4.3F, 8.8F, 1.9F, 8.7F)
+                .texOffs(74, 60).addBox(-4.4F, -7.4F, 2.8F, 8.8F, 5.4F, 1.8F)
+                .texOffs(85, 40).addBox(-4.6F, -7.6F, -1.4F, 1.0F, 3.2F, 5.0F)
+                .texOffs(98, 40).addBox(3.6F, -7.6F, -1.4F, 1.0F, 3.2F, 5.0F), PartPose.offset(0.0F, 0.0F, 0.0F));
+        PartDefinition p71 = p70.addOrReplaceChild("gd0_0", CubeListBuilder.create()
+                .texOffs(111, 40).addBox(-1.944F, -4.989F, -1.633F, 3.888F, 5.289F, 3.2659F), PartPose.offsetAndRotation(-0.8F, -8.0F, -0.6F, 0.0185F, 0.0F, -0.1301F));
+        PartDefinition p72 = p71.addOrReplaceChild("gd0_1", CubeListBuilder.create()
+                .texOffs(27, 104).addBox(-0.661F, -3.222F, -1.0778F, 2.5661F, 3.522F, 2.1555F), PartPose.offsetAndRotation(0.0F, -4.989F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p73 = p72.addOrReplaceChild("gd0_2", CubeListBuilder.create()
+                .texOffs(66, 136).addBox(0.5054F, -2.3905F, -0.5552F, 1.3219F, 2.6905F, 1.1104F), PartPose.offsetAndRotation(0.0F, -3.222F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p74 = p70.addOrReplaceChild("gd1_0", CubeListBuilder.create()
+                .texOffs(97, 60).addBox(-1.836F, -4.0316F, -1.5422F, 3.672F, 4.3316F, 3.0845F), PartPose.offsetAndRotation(1.2F, -8.0F, 0.0F, -0.0229F, 0.0F, 0.1613F));
+        PartDefinition p75 = p74.addOrReplaceChild("gd1_1", CubeListBuilder.create()
+                .texOffs(27, 124).addBox(-1.7993F, -2.6038F, -1.0179F, 2.4235F, 2.9038F, 2.0358F), PartPose.offsetAndRotation(0.0F, -4.0316F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p76 = p75.addOrReplaceChild("gd1_2", CubeListBuilder.create()
+                .texOffs(72, 136).addBox(-1.7258F, -1.9318F, -0.5244F, 1.2485F, 2.2318F, 1.0487F), PartPose.offsetAndRotation(0.0F, -2.6038F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p77 = p70.addOrReplaceChild("gd2_0", CubeListBuilder.create()
+                .texOffs(0, 88).addBox(-1.62F, -3.9426F, -1.3608F, 3.24F, 4.2426F, 2.7216F), PartPose.offsetAndRotation(-2.6F, -7.8F, -1.0F, 0.0469F, 0.0F, -0.7815F));
+        PartDefinition p78 = p77.addOrReplaceChild("gd2_1", CubeListBuilder.create()
+                .texOffs(37, 124).addBox(-0.5508F, -2.5463F, -0.8981F, 2.1384F, 2.8463F, 1.7963F), PartPose.offsetAndRotation(0.0F, -3.9426F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p79 = p78.addOrReplaceChild("gd2_2", CubeListBuilder.create()
+                .texOffs(78, 136).addBox(0.4212F, -1.8892F, -0.4627F, 1.1016F, 2.1892F, 0.9253F), PartPose.offsetAndRotation(0.0F, -2.5463F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p80 = p70.addOrReplaceChild("gd3_0", CubeListBuilder.create()
+                .texOffs(38, 104).addBox(-1.62F, -2.5275F, -1.3608F, 3.24F, 2.8275F, 2.7216F), PartPose.offsetAndRotation(2.6F, -7.8F, -0.8F, 0.0366F, 0.0F, 0.8215F));
+        PartDefinition p81 = p80.addOrReplaceChild("gd3_1", CubeListBuilder.create()
+                .texOffs(84, 136).addBox(-1.5876F, -1.6323F, -0.8981F, 2.1384F, 1.9323F, 1.7963F), PartPose.offsetAndRotation(0.0F, -2.5275F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p82 = p81.addOrReplaceChild("gd3_2", CubeListBuilder.create()
+                .texOffs(89, 146).addBox(-1.5228F, -1.2111F, -0.4627F, 1.1016F, 1.5111F, 0.9253F), PartPose.offsetAndRotation(0.0F, -1.6323F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p83 = p70.addOrReplaceChild("gd4_0", CubeListBuilder.create()
+                .texOffs(13, 88).addBox(-1.512F, -3.5558F, -1.2701F, 3.024F, 3.8558F, 2.5402F), PartPose.offsetAndRotation(-3.4F, -7.0F, -1.6F, 0.026F, 0.0F, -1.419F));
+        PartDefinition p84 = p83.addOrReplaceChild("gd4_1", CubeListBuilder.create()
+                .texOffs(46, 124).addBox(-0.5141F, -2.2965F, -0.8383F, 1.9958F, 2.5965F, 1.6765F), PartPose.offsetAndRotation(0.0F, -3.5558F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p85 = p84.addOrReplaceChild("gd4_2", CubeListBuilder.create()
+                .texOffs(95, 146).addBox(0.3931F, -1.7038F, -0.4318F, 1.0282F, 2.0038F, 0.8637F), PartPose.offsetAndRotation(0.0F, -2.2965F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p86 = p70.addOrReplaceChild("gd5_0", CubeListBuilder.create()
+                .texOffs(26, 88).addBox(-1.512F, -3.6218F, -1.2701F, 3.024F, 3.9218F, 2.5402F), PartPose.offsetAndRotation(3.4F, -7.0F, -1.6F, 0.0255F, 0.0F, 1.4816F));
+        PartDefinition p87 = p86.addOrReplaceChild("gd5_1", CubeListBuilder.create()
+                .texOffs(55, 124).addBox(-1.4818F, -2.3391F, -0.8383F, 1.9958F, 2.6391F, 1.6765F), PartPose.offsetAndRotation(0.0F, -3.6218F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p88 = p87.addOrReplaceChild("gd5_2", CubeListBuilder.create()
+                .texOffs(100, 146).addBox(-1.4213F, -1.7354F, -0.4318F, 1.0282F, 2.0354F, 0.8637F), PartPose.offsetAndRotation(0.0F, -2.3391F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p89 = p70.addOrReplaceChild("gd6_0", CubeListBuilder.create()
+                .texOffs(64, 124).addBox(-1.242F, -2.3359F, -1.0433F, 2.484F, 2.6359F, 2.0866F), PartPose.offsetAndRotation(-3.6F, -5.2F, -1.2F, -0.0396F, 0.0F, -1.4322F));
+        PartDefinition p90 = p89.addOrReplaceChild("gd6_1", CubeListBuilder.create()
+                .texOffs(93, 136).addBox(-0.4223F, -1.5086F, -0.6886F, 1.6394F, 1.8086F, 1.3771F), PartPose.offsetAndRotation(0.0F, -2.3359F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p91 = p90.addOrReplaceChild("gd6_2", CubeListBuilder.create()
+                .texOffs(105, 146).addBox(0.3229F, -1.1193F, -0.3547F, 0.8446F, 1.4193F, 0.7094F), PartPose.offsetAndRotation(0.0F, -1.5086F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p92 = p70.addOrReplaceChild("gd7_0", CubeListBuilder.create()
+                .texOffs(51, 104).addBox(-1.242F, -2.8523F, -1.0433F, 2.484F, 3.1523F, 2.0866F), PartPose.offsetAndRotation(3.6F, -5.4F, -1.2F, -0.0324F, 0.0F, 1.9171F));
+        PartDefinition p93 = p92.addOrReplaceChild("gd7_1", CubeListBuilder.create()
+                .texOffs(101, 136).addBox(-1.2172F, -1.8421F, -0.6886F, 1.6394F, 2.1421F, 1.3771F), PartPose.offsetAndRotation(0.0F, -2.8523F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p94 = p93.addOrReplaceChild("gd7_2", CubeListBuilder.create()
+                .texOffs(110, 146).addBox(-1.1675F, -1.3667F, -0.3547F, 0.8446F, 1.6667F, 0.7094F), PartPose.offsetAndRotation(0.0F, -1.8421F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p95 = p70.addOrReplaceChild("gd8_0", CubeListBuilder.create()
+                .texOffs(109, 136).addBox(-1.08F, -1.7017F, -0.9072F, 2.16F, 2.0017F, 1.8144F), PartPose.offsetAndRotation(-3.8F, -4.0F, 0.6F, -0.0544F, 0.0F, -1.9602F));
+        PartDefinition p96 = p95.addOrReplaceChild("gd8_1", CubeListBuilder.create()
+                .texOffs(115, 146).addBox(-0.3672F, -1.099F, -0.5988F, 1.4256F, 1.399F, 1.1975F), PartPose.offsetAndRotation(0.0F, -1.7017F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p97 = p96.addOrReplaceChild("gd8_2", CubeListBuilder.create()
+                .texOffs(55, 154).addBox(0.2808F, -0.8154F, -0.3084F, 0.7344F, 1.1154F, 0.6169F), PartPose.offsetAndRotation(0.0F, -1.099F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p98 = p70.addOrReplaceChild("gd9_0", CubeListBuilder.create()
+                .texOffs(75, 124).addBox(-1.08F, -2.2755F, -0.9072F, 2.16F, 2.5755F, 1.8144F), PartPose.offsetAndRotation(3.8F, -3.8F, 0.6F, -0.0406F, 0.0F, 2.1179F));
+        PartDefinition p99 = p98.addOrReplaceChild("gd9_1", CubeListBuilder.create()
+                .texOffs(0, 150).addBox(-1.0584F, -1.4696F, -0.5988F, 1.4256F, 1.7696F, 1.1975F), PartPose.offsetAndRotation(0.0F, -2.2755F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p100 = p99.addOrReplaceChild("gd9_2", CubeListBuilder.create()
+                .texOffs(7, 150).addBox(-1.0152F, -1.0904F, -0.3084F, 0.7344F, 1.3904F, 0.6169F), PartPose.offsetAndRotation(0.0F, -1.4696F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p101 = p70.addOrReplaceChild("gd10_0", CubeListBuilder.create()
+                .texOffs(39, 88).addBox(-1.62F, -3.4475F, -1.3608F, 3.24F, 3.7475F, 2.7216F), PartPose.offsetAndRotation(-1.8F, -8.0F, 2.0F, -0.4735F, 0.0F, -0.5032F));
+        PartDefinition p102 = p101.addOrReplaceChild("gd10_1", CubeListBuilder.create()
+                .texOffs(84, 124).addBox(-0.5508F, -2.2265F, -0.8981F, 2.1384F, 2.5265F, 1.7963F), PartPose.offsetAndRotation(0.0F, -3.4475F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p103 = p102.addOrReplaceChild("gd10_2", CubeListBuilder.create()
+                .texOffs(11, 150).addBox(0.4212F, -1.6519F, -0.4627F, 1.1016F, 1.9519F, 0.9253F), PartPose.offsetAndRotation(0.0F, -2.2265F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p104 = p70.addOrReplaceChild("gd11_0", CubeListBuilder.create()
+                .texOffs(52, 88).addBox(-1.62F, -3.1238F, -1.3608F, 3.24F, 3.4238F, 2.7216F), PartPose.offsetAndRotation(1.8F, -8.0F, 2.0F, -0.4934F, 0.0F, 0.6082F));
+        PartDefinition p105 = p104.addOrReplaceChild("gd11_1", CubeListBuilder.create()
+                .texOffs(93, 124).addBox(-1.5876F, -2.0174F, -0.8981F, 2.1384F, 2.3174F, 1.7963F), PartPose.offsetAndRotation(0.0F, -3.1238F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p106 = p105.addOrReplaceChild("gd11_2", CubeListBuilder.create()
+                .texOffs(17, 150).addBox(-1.5228F, -1.4968F, -0.4627F, 1.1016F, 1.7968F, 0.9253F), PartPose.offsetAndRotation(0.0F, -2.0174F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p107 = p70.addOrReplaceChild("gd12_0", CubeListBuilder.create()
+                .texOffs(65, 88).addBox(-1.836F, -3.5082F, -1.5422F, 3.672F, 3.8082F, 3.0845F), PartPose.offsetAndRotation(0.0F, -7.6F, 2.8F, -0.8301F, 0.0F, 0.0391F));
+        PartDefinition p108 = p107.addOrReplaceChild("gd12_1", CubeListBuilder.create()
+                .texOffs(102, 124).addBox(-1.7993F, -2.2657F, -1.0179F, 2.4235F, 2.5657F, 2.0358F), PartPose.offsetAndRotation(0.0F, -3.5082F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p109 = p108.addOrReplaceChild("gd12_2", CubeListBuilder.create()
+                .texOffs(118, 136).addBox(-1.7258F, -1.681F, -0.5244F, 1.2485F, 1.981F, 1.0487F), PartPose.offsetAndRotation(0.0F, -2.2657F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p110 = p70.addOrReplaceChild("gd13_0", CubeListBuilder.create()
+                .texOffs(62, 104).addBox(-1.512F, -2.7222F, -1.2701F, 3.024F, 3.0222F, 2.5402F), PartPose.offsetAndRotation(-3.0F, -5.8F, 3.0F, -0.6156F, 0.0F, -1.2763F));
+        PartDefinition p111 = p110.addOrReplaceChild("gd13_1", CubeListBuilder.create()
+                .texOffs(0, 141).addBox(-0.5141F, -1.7581F, -0.8383F, 1.9958F, 2.0581F, 1.6765F), PartPose.offsetAndRotation(0.0F, -2.7222F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p112 = p111.addOrReplaceChild("gd13_2", CubeListBuilder.create()
+                .texOffs(23, 150).addBox(0.3931F, -1.3044F, -0.4318F, 1.0282F, 1.6044F, 0.8637F), PartPose.offsetAndRotation(0.0F, -1.7581F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p113 = p70.addOrReplaceChild("gd14_0", CubeListBuilder.create()
+                .texOffs(75, 104).addBox(-1.512F, -2.6459F, -1.2701F, 3.024F, 2.9459F, 2.5402F), PartPose.offsetAndRotation(3.0F, -5.8F, 3.0F, -0.5934F, 0.0F, 1.3232F));
+        PartDefinition p114 = p113.addOrReplaceChild("gd14_1", CubeListBuilder.create()
+                .texOffs(9, 141).addBox(-1.4818F, -1.7088F, -0.8383F, 1.9958F, 2.0088F, 1.6765F), PartPose.offsetAndRotation(0.0F, -2.6459F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p115 = p114.addOrReplaceChild("gd14_2", CubeListBuilder.create()
+                .texOffs(28, 150).addBox(-1.4213F, -1.2678F, -0.4318F, 1.0282F, 1.5678F, 0.8637F), PartPose.offsetAndRotation(0.0F, -1.7088F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p116 = p70.addOrReplaceChild("gd15_0", CubeListBuilder.create()
+                .texOffs(88, 104).addBox(-1.728F, -2.598F, -1.4515F, 3.456F, 2.898F, 2.903F), PartPose.offsetAndRotation(0.0F, -5.0F, 3.4F, -1.4879F, 0.0F, 3.1416F));
+        PartDefinition p117 = p116.addOrReplaceChild("gd15_1", CubeListBuilder.create()
+                .texOffs(18, 141).addBox(-1.6934F, -1.6779F, -0.958F, 2.281F, 1.9779F, 1.916F), PartPose.offsetAndRotation(0.0F, -2.598F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p118 = p117.addOrReplaceChild("gd15_2", CubeListBuilder.create()
+                .texOffs(33, 150).addBox(-1.6243F, -1.2449F, -0.4935F, 1.175F, 1.5449F, 0.987F), PartPose.offsetAndRotation(0.0F, -1.6779F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p119 = p70.addOrReplaceChild("gd16_0", CubeListBuilder.create()
+                .texOffs(112, 124).addBox(-1.404F, -2.2857F, -1.1794F, 2.808F, 2.5857F, 2.3587F), PartPose.offsetAndRotation(-2.2F, -3.2F, 3.4F, -0.6521F, 0.0F, -2.5474F));
+        PartDefinition p120 = p119.addOrReplaceChild("gd16_1", CubeListBuilder.create()
+                .texOffs(28, 141).addBox(-0.4774F, -1.4762F, -0.7784F, 1.8533F, 1.7762F, 1.5568F), PartPose.offsetAndRotation(0.0F, -2.2857F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p121 = p120.addOrReplaceChild("gd16_2", CubeListBuilder.create()
+                .texOffs(39, 150).addBox(0.365F, -1.0952F, -0.401F, 0.9547F, 1.3952F, 0.802F), PartPose.offsetAndRotation(0.0F, -1.4762F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p122 = p70.addOrReplaceChild("gd17_0", CubeListBuilder.create()
+                .texOffs(0, 130).addBox(-1.404F, -2.2857F, -1.1794F, 2.808F, 2.5857F, 2.3587F), PartPose.offsetAndRotation(2.2F, -3.2F, 3.4F, -0.6521F, 0.0F, 2.5474F));
+        PartDefinition p123 = p122.addOrReplaceChild("gd17_1", CubeListBuilder.create()
+                .texOffs(36, 141).addBox(-1.3759F, -1.4762F, -0.7784F, 1.8533F, 1.7762F, 1.5568F), PartPose.offsetAndRotation(0.0F, -2.2857F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p124 = p123.addOrReplaceChild("gd17_2", CubeListBuilder.create()
+                .texOffs(44, 150).addBox(-1.3198F, -1.0952F, -0.401F, 0.9547F, 1.3952F, 0.802F), PartPose.offsetAndRotation(0.0F, -1.4762F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p125 = p70.addOrReplaceChild("gd18_0", CubeListBuilder.create()
+                .texOffs(12, 130).addBox(-1.026F, -2.1093F, -0.8618F, 2.052F, 2.4093F, 1.7237F), PartPose.offsetAndRotation(-1.9F, -8.7F, -4.0F, 0.253F, 0.0F, -2.6254F));
+        PartDefinition p126 = p125.addOrReplaceChild("gd18_1", CubeListBuilder.create()
+                .texOffs(49, 150).addBox(-0.3488F, -1.3622F, -0.5688F, 1.3543F, 1.6622F, 1.1376F), PartPose.offsetAndRotation(0.0F, -2.1093F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p127 = p126.addOrReplaceChild("gd18_2", CubeListBuilder.create()
+                .texOffs(59, 154).addBox(0.2668F, -1.0107F, -0.293F, 0.6977F, 1.3107F, 0.5861F), PartPose.offsetAndRotation(0.0F, -1.3622F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p128 = p70.addOrReplaceChild("gd19_0", CubeListBuilder.create()
+                .texOffs(21, 130).addBox(-1.188F, -2.6665F, -0.9979F, 2.376F, 2.9665F, 1.9958F), PartPose.offsetAndRotation(0.5F, -9.0F, -3.9F, 0.2734F, 0.0F, -2.7784F));
+        PartDefinition p129 = p128.addOrReplaceChild("gd19_1", CubeListBuilder.create()
+                .texOffs(44, 141).addBox(-0.4039F, -1.7221F, -0.6586F, 1.5682F, 2.0221F, 1.3173F), PartPose.offsetAndRotation(0.0F, -2.6665F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p130 = p129.addOrReplaceChild("gd19_2", CubeListBuilder.create()
+                .texOffs(55, 150).addBox(0.3089F, -1.2777F, -0.3393F, 0.8078F, 1.5777F, 0.6786F), PartPose.offsetAndRotation(0.0F, -1.7221F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p131 = p70.addOrReplaceChild("gd20_0", CubeListBuilder.create()
+                .texOffs(31, 130).addBox(-1.134F, -2.399F, -0.9526F, 2.268F, 2.699F, 1.9051F), PartPose.offsetAndRotation(2.3F, -8.9F, -4.0F, 0.2631F, 0.0F, -3.0378F));
+        PartDefinition p132 = p131.addOrReplaceChild("gd20_1", CubeListBuilder.create()
+                .texOffs(51, 141).addBox(-0.3856F, -1.5494F, -0.6287F, 1.4969F, 1.8494F, 1.2574F), PartPose.offsetAndRotation(0.0F, -2.399F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p133 = p132.addOrReplaceChild("gd20_2", CubeListBuilder.create()
+                .texOffs(59, 150).addBox(0.2948F, -1.1495F, -0.3239F, 0.7711F, 1.4495F, 0.6477F), PartPose.offsetAndRotation(0.0F, -1.5494F, 0.0F, 0.0F, 0.0F, 0.1222F));
+        PartDefinition p134 = p70.addOrReplaceChild("gd21_0", CubeListBuilder.create()
+                .texOffs(58, 141).addBox(-0.918F, -1.8528F, -0.7711F, 1.836F, 2.1528F, 1.5422F), PartPose.offsetAndRotation(3.4F, -8.0F, -3.7F, 0.3161F, 0.0F, 2.8371F));
+        PartDefinition p135 = p134.addOrReplaceChild("gd21_1", CubeListBuilder.create()
+                .texOffs(63, 150).addBox(-0.8996F, -1.1966F, -0.5089F, 1.2118F, 1.4966F, 1.0179F), PartPose.offsetAndRotation(0.0F, -1.8528F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p136 = p135.addOrReplaceChild("gd21_2", CubeListBuilder.create()
+                .texOffs(63, 154).addBox(-0.8629F, -0.8878F, -0.2622F, 0.6242F, 1.1878F, 0.5244F), PartPose.offsetAndRotation(0.0F, -1.1966F, 0.0F, 0.0F, 0.0F, -0.1222F));
+        PartDefinition p137 = p1.addOrReplaceChild("right_arm", CubeListBuilder.create()
                 .texOffs(72, 17).addBox(-4.1F, -2.6F, -2.9F, 5.4F, 4.6F, 5.8F, new CubeDeformation(0.1F))
                 .texOffs(0, 29).addBox(-4.1F, 1.4F, -2.6F, 4.8F, 4.0F, 5.2F, new CubeDeformation(0.15F))
-                .texOffs(94, 84).addBox(-3.7F, 5.0F, -2.1F, 4.0F, 1.6F, 4.2F)
-                .texOffs(59, 40).addBox(-4.3F, -3.0F, -3.1F, 5.0F, 2.4F, 6.2F), PartPose.offset(-7.5F, -12.0F, 0.0F));
-        PartDefinition p6 = p5.addOrReplaceChild("right_forearm", CubeListBuilder.create()
-                .texOffs(83, 40).addBox(-2.3F, 0.5F, -2.3F, 4.6F, 4.2F, 4.6F)
-                .texOffs(95, 50).addBox(-2.2F, 4.1F, -2.2F, 4.4F, 2.8F, 4.4F)
-                .texOffs(66, 69).addBox(-2.0F, 6.7F, -2.0F, 4.0F, 2.6F, 4.0F), PartPose.offset(-1.7F, 5.5F, 0.0F));
-        PartDefinition p7 = p1.addOrReplaceChild("left_arm", CubeListBuilder.create()
+                .texOffs(102, 104).addBox(-3.7F, 5.0F, -2.1F, 4.0F, 1.6F, 4.2F)
+                .texOffs(0, 50).addBox(-4.3F, -3.0F, -3.1F, 5.0F, 2.4F, 6.2F), PartPose.offset(-7.5F, -12.0F, 0.0F));
+        PartDefinition p138 = p137.addOrReplaceChild("right_forearm", CubeListBuilder.create()
+                .texOffs(24, 50).addBox(-2.3F, 0.5F, -2.3F, 4.6F, 4.2F, 4.6F)
+                .texOffs(0, 70).addBox(-2.2F, 4.1F, -2.2F, 4.4F, 2.8F, 4.4F)
+                .texOffs(80, 88).addBox(-2.0F, 6.7F, -2.0F, 4.0F, 2.6F, 4.0F)
+                .texOffs(0, 111).addBox(-2.3F, 6.0F, -2.3F, 4.6F, 1.1F, 4.6F)
+                .texOffs(97, 88).addBox(-2.5F, -4.4F, -2.9F, 5.0F, 0.7F, 5.8F), PartPose.offset(-1.7F, 5.5F, 0.0F));
+        PartDefinition p139 = p1.addOrReplaceChild("left_arm", CubeListBuilder.create()
                 .texOffs(96, 17).addBox(-1.3F, -2.6F, -2.9F, 5.4F, 4.6F, 5.8F, new CubeDeformation(0.1F))
                 .texOffs(21, 29).addBox(-0.7F, 1.4F, -2.6F, 4.8F, 4.0F, 5.2F, new CubeDeformation(0.15F))
-                .texOffs(0, 91).addBox(-0.3F, 5.0F, -2.1F, 4.0F, 1.6F, 4.2F)
-                .texOffs(103, 40).addBox(-1.5F, -3.0F, -3.1F, 5.0F, 2.4F, 6.2F), PartPose.offset(7.5F, -12.0F, 0.0F));
-        PartDefinition p8 = p7.addOrReplaceChild("left_forearm", CubeListBuilder.create()
-                .texOffs(0, 50).addBox(-2.3F, 0.5F, -2.3F, 4.6F, 4.2F, 4.6F)
-                .texOffs(0, 60).addBox(-2.2F, 4.1F, -2.2F, 4.4F, 2.8F, 4.4F)
-                .texOffs(83, 69).addBox(-2F, 6.7F, -2.0F, 4.0F, 2.6F, 4.0F), PartPose.offset(1.7F, 5.5F, 0.0F));
-        PartDefinition p9 = root.addOrReplaceChild("right_leg", CubeListBuilder.create()
+                .texOffs(20, 111).addBox(-0.3F, 5.0F, -2.1F, 4.0F, 1.6F, 4.2F)
+                .texOffs(44, 50).addBox(-1.5F, -3.0F, -3.1F, 5.0F, 2.4F, 6.2F), PartPose.offset(7.5F, -12.0F, 0.0F));
+        PartDefinition p140 = p139.addOrReplaceChild("left_forearm", CubeListBuilder.create()
+                .texOffs(68, 50).addBox(-2.3F, 0.5F, -2.3F, 4.6F, 4.2F, 4.6F)
+                .texOffs(19, 70).addBox(-2.2F, 4.1F, -2.2F, 4.4F, 2.8F, 4.4F)
+                .texOffs(0, 96).addBox(-2F, 6.7F, -2.0F, 4.0F, 2.6F, 4.0F)
+                .texOffs(38, 111).addBox(-2.3F, 6.0F, -2.3F, 4.6F, 1.1F, 4.6F)
+                .texOffs(17, 96).addBox(-2.5F, -4.4F, -2.9F, 5.0F, 0.7F, 5.8F), PartPose.offset(1.7F, 5.5F, 0.0F));
+        PartDefinition p141 = root.addOrReplaceChild("right_leg", CubeListBuilder.create()
                 .texOffs(71, 0).addBox(-2.9F, -0.6F, -2.8F, 5.4F, 5.8F, 5.6F), PartPose.offset(-2.6F, -10.0F, 0.0F));
-        PartDefinition p10 = p9.addOrReplaceChild("right_shin", CubeListBuilder.create()
-                .texOffs(19, 60).addBox(-3F, -1.2F, -2.9F, 5.6F, 1.6F, 5.8F)
+        PartDefinition p142 = p141.addOrReplaceChild("right_shin", CubeListBuilder.create()
+                .texOffs(38, 70).addBox(-3F, -1.2F, -2.9F, 5.6F, 1.6F, 5.8F)
                 .texOffs(42, 29).addBox(-2.6F, 0.2F, -2.4F, 4.8F, 4.4F, 4.8F)
-                .texOffs(18, 91).addBox(-2.7F, 0.1F, -2.5F, 5.0F, 0.6F, 5.0F)
-                .texOffs(20, 50).addBox(-2.6F, 3.0F, -3.8F, 4.8F, 2.0F, 6.4F)
-                .texOffs(43, 60).addBox(-2.6F, 4.5F, -3.9F, 4.8F, 0.5F, 6.6F), PartPose.offset(0.0F, 5.0F, 0.0F));
-        PartDefinition p11 = root.addOrReplaceChild("left_leg", CubeListBuilder.create()
+                .texOffs(58, 111).addBox(-2.7F, 0.1F, -2.5F, 5.0F, 0.6F, 5.0F)
+                .texOffs(88, 50).addBox(-2.6F, 3.0F, -3.8F, 4.8F, 2.0F, 6.4F)
+                .texOffs(62, 70).addBox(-2.6F, 4.5F, -3.9F, 4.8F, 0.5F, 6.6F), PartPose.offset(0.0F, 5.0F, 0.0F));
+        PartDefinition p143 = root.addOrReplaceChild("left_leg", CubeListBuilder.create()
                 .texOffs(94, 0).addBox(-2.5F, -0.6F, -2.8F, 5.4F, 5.8F, 5.6F), PartPose.offset(2.6F, -10.0F, 0.0F));
-        PartDefinition p12 = p11.addOrReplaceChild("left_shin", CubeListBuilder.create()
-                .texOffs(67, 60).addBox(-2.6F, -1.2F, -2.9F, 5.6F, 1.6F, 5.8F)
+        PartDefinition p144 = p143.addOrReplaceChild("left_shin", CubeListBuilder.create()
+                .texOffs(86, 70).addBox(-2.6F, -1.2F, -2.9F, 5.6F, 1.6F, 5.8F)
                 .texOffs(63, 29).addBox(-2.2F, 0.2F, -2.4F, 4.8F, 4.4F, 4.8F)
-                .texOffs(39, 91).addBox(-2.3F, 0.1F, -2.5F, 5.0F, 0.6F, 5.0F)
-                .texOffs(44, 50).addBox(-2.2F, 3.0F, -3.8F, 4.8F, 2.0F, 6.4F)
-                .texOffs(91, 60).addBox(-2.2F, 4.5F, -3.9F, 4.8F, 0.5F, 6.6F), PartPose.offset(0.0F, 5.0F, 0.0F));
+                .texOffs(79, 111).addBox(-2.3F, 0.1F, -2.5F, 5.0F, 0.6F, 5.0F)
+                .texOffs(0, 60).addBox(-2.2F, 3.0F, -3.8F, 4.8F, 2.0F, 6.4F)
+                .texOffs(0, 79).addBox(-2.2F, 4.5F, -3.9F, 4.8F, 0.5F, 6.6F), PartPose.offset(0.0F, 5.0F, 0.0F));
         return LayerDefinition.create(mesh, 128, 256);
     }
 
@@ -432,33 +476,64 @@ public final class JackBlackData {
     }
 
     private static AnimationDefinition anim_powerup() {
-        return AnimationDefinition.Builder.withLength(2.4F)
+        return AnimationDefinition.Builder.withLength(1.8F)
             .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                new Keyframe(0.0F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.3F, KeyframeAnimations.degreeVec(18.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.4F, KeyframeAnimations.degreeVec(14.0F, -1.0F, -1.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.degreeVec(13.0F, 1.22F, 1.22F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.degreeVec(12.0F, -1.44F, -1.44F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(11.0F, 1.66F, 1.66F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.degreeVec(10.0F, -1.88F, -1.88F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.9F, KeyframeAnimations.degreeVec(9.0F, 2.1F, 2.1F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.0F, KeyframeAnimations.degreeVec(8.0F, -2.32F, -2.32F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.1F, KeyframeAnimations.degreeVec(7.0F, 2.54F, 2.54F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.2F, KeyframeAnimations.degreeVec(6.0F, -2.76F, -2.76F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.3F, KeyframeAnimations.degreeVec(5.0F, 2.98F, 2.98F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.4F, KeyframeAnimations.degreeVec(4.0F, -3.2F, -3.2F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.5F, KeyframeAnimations.degreeVec(3.0F, 3.42F, 3.42F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.65F, KeyframeAnimations.degreeVec(-22.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.9F, KeyframeAnimations.degreeVec(-22.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.4F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.12F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.25F, KeyframeAnimations.degreeVec(20.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.3F, KeyframeAnimations.degreeVec(20.0F, -0.8F, -0.8F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.35F, KeyframeAnimations.degreeVec(19.4F, 1.1F, 1.1F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.4F, KeyframeAnimations.degreeVec(18.8F, -1.4F, -1.4F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.45F, KeyframeAnimations.degreeVec(18.2F, 1.7F, 1.7F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.degreeVec(17.6F, -2.0F, -2.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.55F, KeyframeAnimations.degreeVec(17.0F, 2.3F, 2.3F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.degreeVec(16.4F, -2.6F, -2.6F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.65F, KeyframeAnimations.degreeVec(15.8F, 2.9F, 2.9F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(15.2F, -3.2F, -3.2F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.75F, KeyframeAnimations.degreeVec(14.6F, 3.5F, 3.5F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.degreeVec(14.0F, -3.8F, -3.8F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.85F, KeyframeAnimations.degreeVec(13.4F, 4.1F, 4.1F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.92F, KeyframeAnimations.degreeVec(30.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.02F, KeyframeAnimations.degreeVec(-24.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.18F, KeyframeAnimations.degreeVec(-24.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.45F, KeyframeAnimations.degreeVec(-24.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.8F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.3F, KeyframeAnimations.posVec(0.0F, -2.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.4F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.9F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.0F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.1F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.2F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.3F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.4F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.5F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.65F, KeyframeAnimations.posVec(0.0F, 4.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.9F, KeyframeAnimations.posVec(0.0F, 4.6F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.4F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.12F, KeyframeAnimations.posVec(0.0F, 2.5F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.25F, KeyframeAnimations.posVec(0.0F, -3.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.3F, KeyframeAnimations.posVec(0.0F, -3.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.35F, KeyframeAnimations.posVec(0.0F, -3.08F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.4F, KeyframeAnimations.posVec(0.0F, -3.16F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.45F, KeyframeAnimations.posVec(0.0F, -3.24F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.posVec(0.0F, -3.32F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.55F, KeyframeAnimations.posVec(0.0F, -3.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.posVec(0.0F, -3.48F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.65F, KeyframeAnimations.posVec(0.0F, -3.56F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.posVec(0.0F, -3.64F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.75F, KeyframeAnimations.posVec(0.0F, -3.72F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.posVec(0.0F, -3.8F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.85F, KeyframeAnimations.posVec(0.0F, -3.88F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.92F, KeyframeAnimations.posVec(0.0F, -4.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.02F, KeyframeAnimations.posVec(0.0F, 4.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.18F, KeyframeAnimations.posVec(0.0F, 5.4F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.45F, KeyframeAnimations.posVec(0.0F, 5.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.8F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                new Keyframe(0.0F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.3F, KeyframeAnimations.degreeVec(20.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.4F, KeyframeAnimations.degreeVec(16.0F, 1.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.degreeVec(12.0F, -1.22F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.degreeVec(8.0F, 1.44F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(4.0F, -1.66F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.degreeVec(0.0F, 1.88F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.9F, KeyframeAnimations.degreeVec(-4.0F, -2.1F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.0F, KeyframeAnimations.degreeVec(-8.0F, 2.32F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.1F, KeyframeAnimations.degreeVec(-12.0F, -2.54F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.2F, KeyframeAnimations.degreeVec(-16.0F, 2.76F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.3F, KeyframeAnimations.degreeVec(-20.0F, -2.98F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.4F, KeyframeAnimations.degreeVec(-24.0F, 3.2F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.5F, KeyframeAnimations.degreeVec(-28.0F, -3.42F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.65F, KeyframeAnimations.degreeVec(-36.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.9F, KeyframeAnimations.degreeVec(-36.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.4F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.12F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.25F, KeyframeAnimations.degreeVec(22.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.3F, KeyframeAnimations.degreeVec(22.0F, 0.8F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.35F, KeyframeAnimations.degreeVec(20.0F, -1.1F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.4F, KeyframeAnimations.degreeVec(18.0F, 1.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.45F, KeyframeAnimations.degreeVec(16.0F, -1.7F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.degreeVec(14.0F, 2.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.55F, KeyframeAnimations.degreeVec(12.0F, -2.3F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.degreeVec(10.0F, 2.6F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.65F, KeyframeAnimations.degreeVec(8.0F, -2.9F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(6.0F, 3.2F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.75F, KeyframeAnimations.degreeVec(4.0F, -3.5F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.degreeVec(2.0F, 3.8F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.85F, KeyframeAnimations.degreeVec(0.0F, -4.1F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.92F, KeyframeAnimations.degreeVec(28.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.02F, KeyframeAnimations.degreeVec(-38.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.18F, KeyframeAnimations.degreeVec(-38.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.45F, KeyframeAnimations.degreeVec(-38.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.8F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                new Keyframe(0.0F, KeyframeAnimations.degreeVec(6.0F, 0.0F, -14.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.3F, KeyframeAnimations.degreeVec(-10.0F, 0.0F, -34.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.4F, KeyframeAnimations.degreeVec(-12.0F, 0.0F, -36.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.degreeVec(-11.0F, 0.0F, -38.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.degreeVec(-10.0F, 0.0F, -40.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(-9.0F, 0.0F, -42.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, -44.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.9F, KeyframeAnimations.degreeVec(-7.0F, 0.0F, -46.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.0F, KeyframeAnimations.degreeVec(-6.0F, 0.0F, -48.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.1F, KeyframeAnimations.degreeVec(-5.0F, 0.0F, -50.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.2F, KeyframeAnimations.degreeVec(-4.0F, 0.0F, -52.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.3F, KeyframeAnimations.degreeVec(-3.0F, 0.0F, -54.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.4F, KeyframeAnimations.degreeVec(-2.0F, 0.0F, -56.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.5F, KeyframeAnimations.degreeVec(-1.0F, 0.0F, -58.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.65F, KeyframeAnimations.degreeVec(14.0F, 0.0F, -62.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.9F, KeyframeAnimations.degreeVec(14.0F, 0.0F, -62.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.4F, KeyframeAnimations.degreeVec(6.0F, 0.0F, -14.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(6.0F, 0.0F, -14.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.12F, KeyframeAnimations.degreeVec(20.0F, 0.0F, -30.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.25F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, -30.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.3F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, -30.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.35F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, -31.5F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.4F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, -33.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.45F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, -34.5F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, -36.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.55F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, -37.5F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, -39.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.65F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, -40.5F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, -42.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.75F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, -43.5F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, -45.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.85F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, -46.5F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.92F, KeyframeAnimations.degreeVec(-20.0F, 0.0F, -18.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.02F, KeyframeAnimations.degreeVec(22.0F, 0.0F, -66.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.18F, KeyframeAnimations.degreeVec(22.0F, 0.0F, -66.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.45F, KeyframeAnimations.degreeVec(22.0F, 0.0F, -66.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.8F, KeyframeAnimations.degreeVec(6.0F, 0.0F, -14.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("left_forearm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-34.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.3F, KeyframeAnimations.degreeVec(-92.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.4F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.9F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.0F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.1F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.2F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.3F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.4F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.5F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.65F, KeyframeAnimations.degreeVec(-40.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.9F, KeyframeAnimations.degreeVec(-40.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.4F, KeyframeAnimations.degreeVec(-34.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-34.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.12F, KeyframeAnimations.degreeVec(-34.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.25F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.3F, KeyframeAnimations.degreeVec(-98.0F, 0.8F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.35F, KeyframeAnimations.degreeVec(-98.0F, -1.1F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.4F, KeyframeAnimations.degreeVec(-98.0F, 1.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.45F, KeyframeAnimations.degreeVec(-98.0F, -1.7F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.degreeVec(-98.0F, 2.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.55F, KeyframeAnimations.degreeVec(-98.0F, -2.3F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.degreeVec(-98.0F, 2.6F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.65F, KeyframeAnimations.degreeVec(-98.0F, -2.9F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(-98.0F, 3.2F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.75F, KeyframeAnimations.degreeVec(-98.0F, -3.5F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.degreeVec(-98.0F, 3.8F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.85F, KeyframeAnimations.degreeVec(-98.0F, -4.1F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.92F, KeyframeAnimations.degreeVec(-105.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.02F, KeyframeAnimations.degreeVec(-34.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.18F, KeyframeAnimations.degreeVec(-34.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.45F, KeyframeAnimations.degreeVec(-34.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.8F, KeyframeAnimations.degreeVec(-34.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("left_leg", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                new Keyframe(0.0F, KeyframeAnimations.degreeVec(6.0F, 0.0F, -3.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.3F, KeyframeAnimations.degreeVec(-24.0F, 0.0F, -18.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.4F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.9F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.0F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.1F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.2F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.3F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.4F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.5F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.65F, KeyframeAnimations.degreeVec(-6.0F, 0.0F, -16.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.9F, KeyframeAnimations.degreeVec(-6.0F, 0.0F, -16.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.4F, KeyframeAnimations.degreeVec(6.0F, 0.0F, -3.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(6.0F, 0.0F, -3.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.12F, KeyframeAnimations.degreeVec(6.0F, 0.0F, -3.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.25F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.3F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.35F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.4F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.45F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.55F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.65F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.75F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.85F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.92F, KeyframeAnimations.degreeVec(-34.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.02F, KeyframeAnimations.degreeVec(8.0F, 0.0F, -17.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.18F, KeyframeAnimations.degreeVec(8.0F, 0.0F, -17.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.45F, KeyframeAnimations.degreeVec(8.0F, 0.0F, -17.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.8F, KeyframeAnimations.degreeVec(6.0F, 0.0F, -3.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("left_leg", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.3F, KeyframeAnimations.posVec(0.0F, -2.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.4F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.9F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.0F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.1F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.2F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.3F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.4F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.5F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.65F, KeyframeAnimations.posVec(0.0F, 4.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.9F, KeyframeAnimations.posVec(0.0F, 4.6F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.4F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.12F, KeyframeAnimations.posVec(0.0F, 2.5F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.25F, KeyframeAnimations.posVec(0.0F, -3.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.3F, KeyframeAnimations.posVec(0.0F, -3.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.35F, KeyframeAnimations.posVec(0.0F, -3.08F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.4F, KeyframeAnimations.posVec(0.0F, -3.16F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.45F, KeyframeAnimations.posVec(0.0F, -3.24F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.posVec(0.0F, -3.32F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.55F, KeyframeAnimations.posVec(0.0F, -3.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.posVec(0.0F, -3.48F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.65F, KeyframeAnimations.posVec(0.0F, -3.56F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.posVec(0.0F, -3.64F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.75F, KeyframeAnimations.posVec(0.0F, -3.72F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.posVec(0.0F, -3.8F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.85F, KeyframeAnimations.posVec(0.0F, -3.88F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.92F, KeyframeAnimations.posVec(0.0F, -4.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.02F, KeyframeAnimations.posVec(0.0F, 4.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.18F, KeyframeAnimations.posVec(0.0F, 5.4F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.45F, KeyframeAnimations.posVec(0.0F, 5.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.8F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("left_shin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                new Keyframe(0.0F, KeyframeAnimations.degreeVec(12.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.3F, KeyframeAnimations.degreeVec(46.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.4F, KeyframeAnimations.degreeVec(50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.degreeVec(50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.degreeVec(50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.degreeVec(50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.9F, KeyframeAnimations.degreeVec(50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.0F, KeyframeAnimations.degreeVec(50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.1F, KeyframeAnimations.degreeVec(50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.2F, KeyframeAnimations.degreeVec(50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.3F, KeyframeAnimations.degreeVec(50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.4F, KeyframeAnimations.degreeVec(50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.5F, KeyframeAnimations.degreeVec(50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.65F, KeyframeAnimations.degreeVec(10.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.9F, KeyframeAnimations.degreeVec(10.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.4F, KeyframeAnimations.degreeVec(12.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(12.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.12F, KeyframeAnimations.degreeVec(12.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.25F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.3F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.35F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.4F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.45F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.55F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.65F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.75F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.85F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.92F, KeyframeAnimations.degreeVec(66.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.02F, KeyframeAnimations.degreeVec(8.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.18F, KeyframeAnimations.degreeVec(8.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.45F, KeyframeAnimations.degreeVec(8.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.8F, KeyframeAnimations.degreeVec(12.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                new Keyframe(0.0F, KeyframeAnimations.degreeVec(6.0F, 0.0F, 14.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.3F, KeyframeAnimations.degreeVec(-10.0F, 0.0F, 34.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.4F, KeyframeAnimations.degreeVec(-12.0F, 0.0F, 36.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.degreeVec(-11.0F, 0.0F, 38.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.degreeVec(-10.0F, 0.0F, 40.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(-9.0F, 0.0F, 42.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, 44.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.9F, KeyframeAnimations.degreeVec(-7.0F, 0.0F, 46.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.0F, KeyframeAnimations.degreeVec(-6.0F, 0.0F, 48.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.1F, KeyframeAnimations.degreeVec(-5.0F, 0.0F, 50.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.2F, KeyframeAnimations.degreeVec(-4.0F, 0.0F, 52.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.3F, KeyframeAnimations.degreeVec(-3.0F, 0.0F, 54.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.4F, KeyframeAnimations.degreeVec(-2.0F, 0.0F, 56.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.5F, KeyframeAnimations.degreeVec(-1.0F, 0.0F, 58.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.65F, KeyframeAnimations.degreeVec(14.0F, 0.0F, 62.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.9F, KeyframeAnimations.degreeVec(14.0F, 0.0F, 62.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.4F, KeyframeAnimations.degreeVec(6.0F, 0.0F, 14.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(6.0F, 0.0F, 14.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.12F, KeyframeAnimations.degreeVec(20.0F, 0.0F, 30.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.25F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, 30.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.3F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, 30.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.35F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, 31.5F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.4F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, 33.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.45F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, 34.5F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, 36.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.55F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, 37.5F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, 39.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.65F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, 40.5F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, 42.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.75F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, 43.5F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, 45.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.85F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, 46.5F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.92F, KeyframeAnimations.degreeVec(-20.0F, 0.0F, 18.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.02F, KeyframeAnimations.degreeVec(22.0F, 0.0F, 66.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.18F, KeyframeAnimations.degreeVec(22.0F, 0.0F, 66.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.45F, KeyframeAnimations.degreeVec(22.0F, 0.0F, 66.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.8F, KeyframeAnimations.degreeVec(6.0F, 0.0F, 14.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("right_forearm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-34.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.3F, KeyframeAnimations.degreeVec(-92.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.4F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.9F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.0F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.1F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.2F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.3F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.4F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.5F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.65F, KeyframeAnimations.degreeVec(-40.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.9F, KeyframeAnimations.degreeVec(-40.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.4F, KeyframeAnimations.degreeVec(-34.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-34.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.12F, KeyframeAnimations.degreeVec(-34.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.25F, KeyframeAnimations.degreeVec(-96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.3F, KeyframeAnimations.degreeVec(-98.0F, -0.8F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.35F, KeyframeAnimations.degreeVec(-98.0F, 1.1F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.4F, KeyframeAnimations.degreeVec(-98.0F, -1.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.45F, KeyframeAnimations.degreeVec(-98.0F, 1.7F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.degreeVec(-98.0F, -2.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.55F, KeyframeAnimations.degreeVec(-98.0F, 2.3F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.degreeVec(-98.0F, -2.6F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.65F, KeyframeAnimations.degreeVec(-98.0F, 2.9F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(-98.0F, -3.2F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.75F, KeyframeAnimations.degreeVec(-98.0F, 3.5F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.degreeVec(-98.0F, -3.8F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.85F, KeyframeAnimations.degreeVec(-98.0F, 4.1F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.92F, KeyframeAnimations.degreeVec(-105.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.02F, KeyframeAnimations.degreeVec(-34.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.18F, KeyframeAnimations.degreeVec(-34.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.45F, KeyframeAnimations.degreeVec(-34.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.8F, KeyframeAnimations.degreeVec(-34.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("right_leg", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-28.0F, 0.0F, 4.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.3F, KeyframeAnimations.degreeVec(-24.0F, 0.0F, 18.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.4F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.9F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.0F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.1F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.2F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.3F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.4F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.5F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.65F, KeyframeAnimations.degreeVec(-6.0F, 0.0F, 16.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.9F, KeyframeAnimations.degreeVec(-6.0F, 0.0F, 16.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.4F, KeyframeAnimations.degreeVec(-28.0F, 0.0F, 4.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-28.0F, 0.0F, 4.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.12F, KeyframeAnimations.degreeVec(-28.0F, 0.0F, 4.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.25F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.3F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.35F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.4F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.45F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.55F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.65F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.75F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.85F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.92F, KeyframeAnimations.degreeVec(-34.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.02F, KeyframeAnimations.degreeVec(-4.0F, 0.0F, 17.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.18F, KeyframeAnimations.degreeVec(-4.0F, 0.0F, 17.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.45F, KeyframeAnimations.degreeVec(-4.0F, 0.0F, 17.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.8F, KeyframeAnimations.degreeVec(-28.0F, 0.0F, 4.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("right_leg", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.3F, KeyframeAnimations.posVec(0.0F, -2.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.4F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.9F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.0F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.1F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.2F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.3F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.4F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.5F, KeyframeAnimations.posVec(0.0F, -2.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.65F, KeyframeAnimations.posVec(0.0F, 4.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.9F, KeyframeAnimations.posVec(0.0F, 4.6F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.4F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.12F, KeyframeAnimations.posVec(0.0F, 2.5F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.25F, KeyframeAnimations.posVec(0.0F, -3.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.3F, KeyframeAnimations.posVec(0.0F, -3.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.35F, KeyframeAnimations.posVec(0.0F, -3.08F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.4F, KeyframeAnimations.posVec(0.0F, -3.16F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.45F, KeyframeAnimations.posVec(0.0F, -3.24F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.posVec(0.0F, -3.32F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.55F, KeyframeAnimations.posVec(0.0F, -3.4F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.posVec(0.0F, -3.48F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.65F, KeyframeAnimations.posVec(0.0F, -3.56F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.posVec(0.0F, -3.64F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.75F, KeyframeAnimations.posVec(0.0F, -3.72F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.posVec(0.0F, -3.8F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.85F, KeyframeAnimations.posVec(0.0F, -3.88F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.92F, KeyframeAnimations.posVec(0.0F, -4.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.02F, KeyframeAnimations.posVec(0.0F, 4.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.18F, KeyframeAnimations.posVec(0.0F, 5.4F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.45F, KeyframeAnimations.posVec(0.0F, 5.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.8F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("right_shin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                new Keyframe(0.0F, KeyframeAnimations.degreeVec(52.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.3F, KeyframeAnimations.degreeVec(46.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.4F, KeyframeAnimations.degreeVec(50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.degreeVec(50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.degreeVec(50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.degreeVec(50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.9F, KeyframeAnimations.degreeVec(50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.0F, KeyframeAnimations.degreeVec(50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.1F, KeyframeAnimations.degreeVec(50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.2F, KeyframeAnimations.degreeVec(50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.3F, KeyframeAnimations.degreeVec(50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.4F, KeyframeAnimations.degreeVec(50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.5F, KeyframeAnimations.degreeVec(50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.65F, KeyframeAnimations.degreeVec(10.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.9F, KeyframeAnimations.degreeVec(10.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.4F, KeyframeAnimations.degreeVec(52.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(52.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.12F, KeyframeAnimations.degreeVec(52.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.25F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.3F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.35F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.4F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.45F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.5F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.55F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.6F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.65F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.75F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.8F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.85F, KeyframeAnimations.degreeVec(58.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.92F, KeyframeAnimations.degreeVec(66.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.02F, KeyframeAnimations.degreeVec(14.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(1.18F, KeyframeAnimations.degreeVec(14.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.45F, KeyframeAnimations.degreeVec(14.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.8F, KeyframeAnimations.degreeVec(52.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .build();
+    }
+
+    private static AnimationDefinition anim_takeoff() {
+        return AnimationDefinition.Builder.withLength(1.0F)
+            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.18F, KeyframeAnimations.degreeVec(14.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.36F, KeyframeAnimations.degreeVec(34.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.45F, KeyframeAnimations.degreeVec(-10.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(-4.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.0F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.POSITION,
+                new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.18F, KeyframeAnimations.posVec(0.0F, -2.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.36F, KeyframeAnimations.posVec(0.0F, -4.5F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.45F, KeyframeAnimations.posVec(0.0F, 4.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.posVec(0.0F, 5.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.0F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.18F, KeyframeAnimations.degreeVec(-8.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.36F, KeyframeAnimations.degreeVec(-26.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.45F, KeyframeAnimations.degreeVec(-24.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(-12.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.0F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(6.0F, 0.0F, -14.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.18F, KeyframeAnimations.degreeVec(18.0F, 0.0F, -20.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.36F, KeyframeAnimations.degreeVec(46.0F, 0.0F, -26.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.45F, KeyframeAnimations.degreeVec(-6.0F, 0.0F, -10.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(2.0F, 0.0F, -26.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.0F, KeyframeAnimations.degreeVec(6.0F, 0.0F, -14.0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("left_forearm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-34.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.18F, KeyframeAnimations.degreeVec(-50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.36F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.45F, KeyframeAnimations.degreeVec(-6.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(-20.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.0F, KeyframeAnimations.degreeVec(-34.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("left_leg", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(6.0F, 0.0F, -3.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.18F, KeyframeAnimations.degreeVec(-34.0F, 0.0F, -6.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.36F, KeyframeAnimations.degreeVec(-52.0F, 0.0F, -8.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.45F, KeyframeAnimations.degreeVec(14.0F, 0.0F, -3.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(18.0F, 0.0F, -3.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.0F, KeyframeAnimations.degreeVec(6.0F, 0.0F, -3.0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("left_leg", new AnimationChannel(AnimationChannel.Targets.POSITION,
+                new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.18F, KeyframeAnimations.posVec(0.0F, -2.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.36F, KeyframeAnimations.posVec(0.0F, -4.5F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.45F, KeyframeAnimations.posVec(0.0F, 4.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.posVec(0.0F, 5.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.0F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("left_shin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(12.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.18F, KeyframeAnimations.degreeVec(62.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.36F, KeyframeAnimations.degreeVec(96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.45F, KeyframeAnimations.degreeVec(8.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(16.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.0F, KeyframeAnimations.degreeVec(12.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(6.0F, 0.0F, 14.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.18F, KeyframeAnimations.degreeVec(18.0F, 0.0F, 20.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.36F, KeyframeAnimations.degreeVec(46.0F, 0.0F, 26.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.45F, KeyframeAnimations.degreeVec(-6.0F, 0.0F, 10.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(2.0F, 0.0F, 26.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.0F, KeyframeAnimations.degreeVec(6.0F, 0.0F, 14.0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("right_forearm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-34.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.18F, KeyframeAnimations.degreeVec(-50.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.36F, KeyframeAnimations.degreeVec(-30.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.45F, KeyframeAnimations.degreeVec(-6.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(-20.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.0F, KeyframeAnimations.degreeVec(-34.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("right_leg", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-28.0F, 0.0F, 4.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.18F, KeyframeAnimations.degreeVec(-34.0F, 0.0F, 6.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.36F, KeyframeAnimations.degreeVec(-52.0F, 0.0F, 8.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.45F, KeyframeAnimations.degreeVec(-62.0F, 0.0F, 3.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(-48.0F, 0.0F, 4.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.0F, KeyframeAnimations.degreeVec(-28.0F, 0.0F, 4.0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("right_leg", new AnimationChannel(AnimationChannel.Targets.POSITION,
+                new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.18F, KeyframeAnimations.posVec(0.0F, -2.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.36F, KeyframeAnimations.posVec(0.0F, -4.5F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.45F, KeyframeAnimations.posVec(0.0F, 4.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.posVec(0.0F, 5.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.0F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("right_shin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(52.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.18F, KeyframeAnimations.degreeVec(62.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.36F, KeyframeAnimations.degreeVec(96.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.45F, KeyframeAnimations.degreeVec(84.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR), new Keyframe(0.7F, KeyframeAnimations.degreeVec(70.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.0F, KeyframeAnimations.degreeVec(52.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .build();
     }
 
@@ -768,5 +843,5 @@ public final class JackBlackData {
             .build();
     }
 
-    public static final Map<String, AnimationDefinition> ANIMATIONS = Map.ofEntries(Map.entry("idle", anim_idle()), Map.entry("summon", anim_summon()), Map.entry("downed", anim_downed()), Map.entry("attack", anim_attack()), Map.entry("powerup", anim_powerup()), Map.entry("beam", anim_beam()), Map.entry("barrage", anim_barrage()), Map.entry("sphere", anim_sphere()), Map.entry("slash", anim_slash()), Map.entry("reap", anim_reap()), Map.entry("spikes", anim_spikes()), Map.entry("stagger", anim_stagger()), Map.entry("intro", anim_intro()), Map.entry("roar", anim_roar()), Map.entry("death", anim_death()));
+    public static final Map<String, AnimationDefinition> ANIMATIONS = Map.ofEntries(Map.entry("idle", anim_idle()), Map.entry("summon", anim_summon()), Map.entry("downed", anim_downed()), Map.entry("attack", anim_attack()), Map.entry("powerup", anim_powerup()), Map.entry("takeoff", anim_takeoff()), Map.entry("beam", anim_beam()), Map.entry("barrage", anim_barrage()), Map.entry("sphere", anim_sphere()), Map.entry("slash", anim_slash()), Map.entry("reap", anim_reap()), Map.entry("spikes", anim_spikes()), Map.entry("stagger", anim_stagger()), Map.entry("intro", anim_intro()), Map.entry("roar", anim_roar()), Map.entry("death", anim_death()));
 }

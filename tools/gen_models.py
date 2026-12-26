@@ -120,7 +120,7 @@ def paint_sheet(mat, side, w, h, S, cube):
         t = src.crop((x0, y0, x1, y1))
         if mat.get('flip'):
             t = t.transpose(Image.FLIP_LEFT_RIGHT)
-        t = np.asarray(t.resize((sw, sh), Image.LANCZOS))
+        t = np.asarray(t.resize((sw, sh), Image.NEAREST if mat.get('nearest') else Image.LANCZOS))
         out = t[np.round(v * (sh - 1)).astype(int)][:, np.round(u * (sw - 1)).astype(int)]
     else:
         t = src.crop((x0, y0, x1, y1))
@@ -139,6 +139,41 @@ def neon_mask(a):
     return (b > 150) & (b - np.minimum(r, g) > 90)
 
 
+def pixels(kind, c, side, w, h, S, rng):
+    """Chunky hand-pixelled cloth or hair: painted at three texels per model unit, then blown up."""
+    k = max(1, S // 3)
+    tw, th = max(1, -(-w // k)), max(1, -(-h // k))
+    a = np.zeros((th, tw), np.float32) + 1.0
+    yy, xx = np.mgrid[0:th, 0:tw]
+    if kind == 'weave':
+        a += np.round(np.sin(xx * 1.15 + np.sin(yy * 0.5) * 1.3) * 1.3) * 0.09      # folds
+        a += (((xx + yy) % 2) * 0.07 - 0.035) + rng.integers(-1, 2, (th, tw)) * 0.035  # weave
+        for _ in range(max(1, tw * th // 40)):                                       # creases
+            x, y, n = rng.integers(0, tw), rng.integers(0, th), rng.integers(2, 5)
+            for i in range(n):
+                if x + i < tw and y + i // 2 < th:
+                    a[y + i // 2, x + i] = 0.72
+                    if y + i // 2 + 1 < th:
+                        a[y + i // 2 + 1, x + i] = 1.22
+        if th > 4 and tw > 3 and side not in ('top', 'bottom'):
+            a[th - 2, 1::2] = 1.24                                                   # stitching
+            a[0] *= 1.22
+            a[-1] *= 0.62
+            a[:, 0] *= 0.78
+            a[:, -1] *= 0.78
+    else:  # streak: strands running the length of a lock
+        a *= np.array([1.0, 1.16, 0.84, 1.0, 1.28])[(np.arange(tw) + rng.integers(0, 5)) % 5][None, :]
+        a += (rng.integers(0, 6, (th, tw)) == 0) * 0.16
+        a *= np.linspace(1.14, 0.86, th)[:, None]
+        if tw > 2:
+            a[:, 0] *= 0.74
+    out = np.zeros((h, w, 4), np.float32)
+    big = np.repeat(np.repeat(a, k, 0), k, 1)[:h, :w]
+    out[..., :3] = c[None, None, :3] * big[..., None]
+    out[..., 3] = 255
+    return out
+
+
 def paint(mat, side, w, h, S, rng, cube=None):
     """Return an RGBA float array for one cube face."""
     kind, cols = mat['kind'], mat['colors']
@@ -146,6 +181,8 @@ def paint(mat, side, w, h, S, rng, cube=None):
     if kind == 'sheet':
         return paint_sheet(mat, side, w, h, S, cube)
     a = arr(w, h, c)
+    if kind in ('weave', 'streak'):
+        return pixels(kind, c, side, w, h, S, rng)
     if kind == 'flat':
         noise(a, rng, 10, max(1, S // 2))
         bevel(a, max(1, S // 6), 1.15, 0.8)
@@ -398,6 +435,9 @@ def java_model(name, parts, anims, tw, th, has_glow):
                         f'{jf(z - pz)}, {jf(w)}, {jf(h)}, {jf(d)}{deform})')
         qx, qy, qz = parent_pivot
         pose = f'PartPose.offset({jf(px - qx)}, {jf(-(py - qy))}, {jf(pz - qz)})'
+        if any(p.rot):
+            turn = ', '.join(jf(round(float(np.radians(a)), 4)) for a in p.rot)
+            pose = f'PartPose.offsetAndRotation({jf(px - qx)}, {jf(-(py - qy))}, {jf(pz - qz)}, {turn})'
         out.append(f'        PartDefinition {var} = {parent_var}.addOrReplaceChild("{p.name}", {builder}, {pose});')
         for ch in p.children:
             emit(ch, var, p.pivot)
@@ -448,6 +488,7 @@ def quads(parts, tw, th, pose):
         px, py, pz = p.pivot
         qx, qy, qz = parent_pivot
         rx, ry, rz, dx, dy, dz = pose.get(p.name, (0, 0, 0, 0, 0, 0))
+        rx, ry, rz = rx + p.rot[0], ry + p.rot[1], rz + p.rot[2]
         local = np.array([px - qx + dx, -(py - qy) - dy, pz - qz + dz], float)  # MC space, y down
         m = parent_m @ rot_matrix(np.radians(rx), np.radians(ry), np.radians(rz))
         t = parent_t + parent_m @ local

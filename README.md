@@ -2,7 +2,7 @@
 
 ## Install
 1. Install Minecraft Forge for 1.20.1 (47.x).
-2. Put `the-goon-verse-1.20.1-1.3.1.jar` in your `mods` folder.
+2. Put `the-goon-verse-1.20.1-1.4.0.jar` in your `mods` folder.
 3. Make a new world (or explore chunks you have never visited) so the biomes can generate.
    Superflat and custom world types are left untouched.
 
@@ -26,17 +26,17 @@ Biome and building changes only appear in chunks that have not been generated ye
 ## Testing commands (cheats / op required)
 | Command | What it does |
 |---|---|
-| `/nico help` | List everything |
-| `/nico tp <landmark>` | Teleport to `reddit_head`, `roach_base`, `clown_mansion`, `hotel`, `colosseum`, `glass_village`, `gym_castle`, `gym_lounge`, `church` |
-| `/nico build <landmark>` | Build a landmark where you stand |
-| `/nico biome <nico\|nico_fun\|murphy\|murphy_grove\|gym>` | Teleport to a biome |
-| `/nico spawn <mob> [count]` | Spawn any of the mod's mobs |
-| `/nico kit <pixel\|tweed\|dreamweave\|titan\|regalia\|relics\|trinkets\|supplies>` | Give gear sets and items |
-| `/nico stalker <peek\|lunge\|jumpscare\|fight\|leave\|reset>` | Test the stalker events |
-| `/nico copy <name> <from> <to>` | Save a region as a build for Geek Squad |
-| `/nico clear` | Remove nearby mod mobs |
+| `/goon help` | List everything |
+| `/goon tp <landmark>` | Teleport to `reddit_head`, `roach_base`, `clown_mansion`, `hotel`, `colosseum`, `glass_village`, `gym_castle`, `gym_lounge`, `church` |
+| `/goon build <landmark>` | Build a landmark where you stand |
+| `/goon biome <nico\|nico_fun\|murphy\|murphy_grove\|gym>` | Teleport to a biome |
+| `/goon spawn <mob> [count]` | Spawn any of the mod's mobs |
+| `/goon kit <pixel\|tweed\|dreamweave\|titan\|regalia\|relics\|trinkets\|supplies>` | Give gear sets and items |
+| `/goon stalker <peek\|lunge\|jumpscare\|fight\|leave\|reset>` | Test the stalker events |
+| `/goon copy <name> <from> <to>` | Save a region as a build for Geek Squad |
+| `/goon clear` | Remove nearby mod mobs |
 
-Try a flat or creative test world first: `/nico build reddit_head` works anywhere.
+Try a flat or creative test world first: `/goon build reddit_head` works anywhere.
 
 ## Project layout
 - `tools/sheets/` - one sprite sheet per mob. `tools/models.py` maps sheet regions onto each model.

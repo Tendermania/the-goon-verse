@@ -170,7 +170,7 @@
  "nicoverse.geek.needs_free": "Blocks needed (free in creative)",
  "nicoverse.geek.left": "%s blocks to go",
  "nicoverse.geek.help": "Right-click him with blocks to stock him. Shift-click +/- for steps of 5.",
- "nicoverse.geek.help_import": "Put structure .nbt files in config/nicoverse/builds, or use /nico copy <name> <from> <to>.",
+ "nicoverse.geek.help_import": "Put structure .nbt files in config/nicoverse/builds, or use /goon copy <name> <from> <to>.",
  "nicoverse.jack.charging": "%s is charging: hit him hard to interrupt!",
  "nicoverse.router.saved": "Warp point saved",
  "nicoverse.router.none": "No warp point in this dimension",

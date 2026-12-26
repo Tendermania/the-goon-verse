@@ -242,7 +242,7 @@ public final class Stalking {
             give(p, new ItemStack(Reg.LUCID_CHARM.get()));
             give(p, new ItemStack(Reg.STALKER_EFFIGY.get()));
             give(p, new ItemStack(Reg.SHADOW_THREAD.get(), 4));
-            give(p, new ItemStack(Reg.DREAM_SHARD.get(), 24));
+            give(p, new ItemStack(Reg.DREAM_SHARD.get(), 12));
             p.displayClientMessage(Component.translatable("nicoverse.stalker.victory"), false);
             wake(p);
         }

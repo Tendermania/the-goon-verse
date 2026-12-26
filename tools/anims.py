@@ -256,19 +256,23 @@ GOD_IDLE = anim(P(0, lift=2.0, head=(4, 0, 0), aura=(0, 0, 0), **hover()),
                 P(2.25, lift=3.0, head=(0, 0, 0), **hover(arms=(4, 0, 18))),
                 P(3.0, lift=2.0, head=(4, 0, 0), **hover()), loop=True)
 
-# fists clenched, knees wide, shaking harder and harder, then the burst
+# brace, fists clenched, a short violent tremble, then everything snaps open
 def _power():
-    poses = [P(0, **hover()), P(0.3, body=(18, 0, 0), head=(20, 0, 0), arms=(-10, 0, 34), fore=(-92, 0, 0),
-                                drop=2, legs=(-24, 0, 18), shins=(46, 0, 0))]
+    brace = dict(body=(20, 0, 0), head=(22, 0, 0), arms=(-8, 0, 30), fore=(-96, 0, 0), drop=3,
+                 legs=(-30, 0, 20), shins=(58, 0, 0))
+    poses = [P(0, **hover()), P(0.12, lift=2.5, **hover(arms=(20, 0, 30))), P(0.25, **brace)]
     for i in range(12):
-        k = 1 + i * 0.22
+        k = 0.8 + i * 0.3
         s = 1 if i % 2 else -1
-        poses.append(P(0.4 + i * 0.1, body=(14 - i, s * k, s * k), head=(16 - 4 * i, -s * k, 0),
-                       arms=(-12 + i, 0, 36 + i * 2), fore=(-96, 0, 0), drop=2.4, legs=(-26, 0, 20),
-                       shins=(50, 0, 0)))
-    burst = dict(body=(-22, 0, 0), head=(-36, 0, 0), arms=(14, 0, 62), fore=(-40, 0, 0), legs=(-6, 0, 16),
-                 shins=(10, 0, 0))
-    poses += [P(1.65, lift=4, **burst), P(1.9, lift=4.6, **burst), P(2.4, **hover())]
+        poses.append(P(0.3 + i * 0.05, body=(20 - i * 0.6, s * k, s * k), head=(22 - i * 2, -s * k, 0),
+                       arms=(-8, 0, 30 + i * 1.5), fore=(-98, s * k, 0), drop=3 + i * 0.08, legs=(-30, 0, 20),
+                       shins=(58, 0, 0)))
+    burst = dict(body=(-24, 0, 0), head=(-38, 0, 0), arms=(22, 0, 66), fore=(-34, 0, 0), rl=(-4, 0, 17),
+                 ll=(8, 0, -17), rs=(14, 0, 0), ls=(8, 0, 0))
+    poses += [P(0.92, drop=4, body=(30, 0, 0), head=(28, 0, 0), arms=(-20, 0, 18), fore=(-105, 0, 0),
+                legs=(-34, 0, 20), shins=(66, 0, 0)),
+              P(1.02, lift=4, **burst), P(1.18, lift=5.4, **burst), P(1.45, lift=5.0, **burst),
+              P(1.8, **hover())]
     return anim(*poses)
 
 
@@ -441,3 +445,16 @@ SOULS = anim(P(0), P(0.6, body=(16, 0, 0), head=(18, 0, 0), arms=(-30, 0, 34), f
              P(4.6, body=(-18, 0, 0), head=(-20, 0, 0), arms=(-196, 0, 16), fore=(-46, 0, 0), lift=4),
              P(5.0, body=(40, 0, 0), head=(-20, 0, 0), arms=(-60, 0, 6), fore=(-4, 0, 0), push=3, **CROUCH),
              P(5.4, body=(32, 0, 0), arms=(-46, 0, 10), push=2, **CROUCH), P(6.0))
+
+
+# the launch: sink, coil, explode upward with one knee leading, then open into the hover
+TAKEOFF = anim(P(0, **hover()),
+               P(0.18, drop=2, body=(14, 0, 0), head=(-8, 0, 0), arms=(18, 0, 20), fore=(-50, 0, 0),
+                 legs=(-34, 0, 6), shins=(62, 0, 0)),
+               P(0.36, drop=4.5, body=(34, 0, 0), head=(-26, 0, 0), arms=(46, 0, 26), fore=(-30, 0, 0),
+                 legs=(-52, 0, 8), shins=(96, 0, 0)),
+               P(0.45, lift=4, body=(-10, 0, 0), head=(-24, 0, 0), arms=(-6, 0, 10), fore=(-6, 0, 0),
+                 rl=(-62, 0, 3), rs=(84, 0, 0), ll=(14, 0, -3), ls=(8, 0, 0)),
+               P(0.7, lift=5, body=(-4, 0, 0), head=(-12, 0, 0), arms=(2, 0, 26), fore=(-20, 0, 0),
+                 rl=(-48, 0, 4), rs=(70, 0, 0), ll=(18, 0, -3), ls=(16, 0, 0)),
+               P(1.0, **hover()))

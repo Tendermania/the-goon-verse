@@ -1,5 +1,6 @@
 package com.nicoverse.client;
 
+import com.mojang.math.Axis;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.nicoverse.client.model.JackBlackData;
@@ -66,34 +67,93 @@ public class JackBlackRenderer extends NicoRenderer<JackBlack> {
         }
     }
 
-    /** The burning aura: two rings of tongues that lick upward and sway, hot pink with pale cores. */
-    private static void flames(VertexConsumer vc, Matrix4f m, float age, double power) {
-        for (int ring = 0; ring < 2; ring++) {
-            int count = ring == 0 ? 14 : 10;
-            for (int i = 0; i < count; i++) {
-                double a = i * Math.PI * 2 / count + ring * 0.3 + age * 0.015;
-                double r = (ring == 0 ? 0.72 : 0.5) * (0.8 + power * 0.25);
-                double height = (ring == 0 ? 1.7 : 2.6) * (0.5 + power * 0.6)
-                        * (0.8 + 0.2 * Math.sin(age * 0.31 + i * 2.7 + ring));
-                Vec3 side = new Vec3(-Math.sin(a), 0, Math.cos(a)).scale(0.2 * (0.6 + power * 0.5));
-                Vec3 last = new Vec3(Math.cos(a) * r, 1.5, Math.sin(a) * r);
-                Vec3 lastSide = side;
-                for (int s = 1; s <= 6; s++) {
-                    double k = s / 6.0;
-                    double sway = Math.sin(age * 0.42 - k * 5 + i * 1.9) * 0.16 * k;
-                    double pull = r * (1 - k * 0.45) + Math.sin(k * Math.PI) * 0.18;
-                    Vec3 next = new Vec3(Math.cos(a) * pull - Math.sin(a) * sway, 1.5 - k * height,
-                            Math.sin(a) * pull + Math.cos(a) * sway);
-                    Vec3 nextSide = side.scale(1 - k);
-                    int alpha = (int) ((ring == 0 ? 75 : 50) * (1 - k * 0.7) * (0.6 + power * 0.4));
-                    Glow.quad(vc, m, last.add(lastSide), next.add(nextSide), next.subtract(nextSide), last.subtract(lastSide),
-                            0xFF2FA8, alpha);
-                    Glow.beam(vc, m, last, next, 0.025 * (1 - k), 0.02 * (1 - k), 0xFFC8EC, alpha + 40);
-                    last = next;
-                    lastSide = nextSide;
+    /** He banks into his flight around the hips. */
+    @Override
+    protected void setupRotations(JackBlack boss, PoseStack pose, float age, float yaw, float partialTick) {
+        super.setupRotations(boss, pose, age, yaw, partialTick);
+        float hips = 0.9F * SCALE;
+        pose.translate(0, hips, 0);
+        pose.mulPose(Axis.XP.rotationDegrees(-boss.lean(partialTick)));
+        pose.mulPose(Axis.ZP.rotationDegrees(-boss.roll(partialTick)));
+        pose.translate(0, -hips, 0);
+    }
+
+    @Override
+    public void render(JackBlack boss, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        super.render(boss, yaw, partialTick, pose, buffers, light);
+        if (boss.deathTime > 0 || boss.isInvisible()) return;
+        aura(boss, boss.tickCount + partialTick, partialTick, pose, buffers.getBuffer(RenderType.lightning()));
+    }
+
+    /**
+     * A pixel-art flame shell: an upright sheet of square texels that always faces the camera, with jagged
+     * teeth crawling up its edges.  It sits just behind him, so it frames him without washing him out.
+     */
+    private void aura(JackBlack boss, float age, float partialTick, PoseStack pose, VertexConsumer vc) {
+        boolean powered = boss.powered();
+        double power = powered ? 1.0 : 0.55;
+        double size = powered ? 1.0 : 0.82;
+        if (boss.actionName().equals("powerup")) { // it gutters small while he braces, then erupts
+            int t = boss.actionTicks();
+            if (t < 20) {
+                size = 0.55 + t * 0.012 + (t % 4 < 2 ? 0.08 : 0);
+                power = 0.4 + t * 0.02;
+            } else {
+                size = 1.0 + Math.max(0, 34 - t) * 0.045;
+                power = 1.25;
+            }
+        }
+        final double cell = 0.13;
+        int rows = (int) (5.4 * size / cell), cols = (int) (1.55 * size / cell) + 3;
+        int frame = (int) (age / 1.6F); // stepped, like sprite frames
+        pose.pushPose();
+        float view = entityRenderDispatcher.camera.getYRot();
+        pose.mulPose(Axis.YP.rotationDegrees(-view));
+        pose.translate(0, -0.15, 0.55); // away from the camera
+        pose.mulPose(Axis.ZP.rotationDegrees(boss.roll(partialTick) * 0.5F));
+        Matrix4f m = pose.last().pose();
+        for (int row = 0; row < rows; row++) {
+            double h = row / (double) rows;
+            double profile = h < 0.28 ? 0.62 + h * 1.36 : Math.pow((1 - h) / 0.72, 0.75);
+            for (int side = -1; side <= 1; side += 2) {
+                double tooth = (h * 8.5 - frame * 0.23 + side * 0.31) % 1.0;
+                if (tooth < 0) tooth += 1;
+                double flicker = ((row * 31 + frame * 17 + side * 7) & 7) / 7.0 * 0.09;
+                double half = 1.45 * size * profile * (0.86 + tooth * 0.3 + flicker);
+                int reach = (int) Math.round(half / cell);
+                for (int col = 0; col < Math.min(reach, cols); col++) {
+                    double d = (col + 0.5) / reach;
+                    int rgb = d > 0.8 ? 0xFF1F9C : d > 0.6 ? 0xFF5CC0 : d > 0.36 ? 0xFF9AD8 : 0xFFE0F4;
+                    int alpha = (int) ((d > 0.8 ? 190 : d > 0.6 ? 105 : d > 0.36 ? 52 : 34) * power * (1 - h * 0.35));
+                    pixel(vc, m, side * col * cell + (side < 0 ? -cell : 0), row * cell, cell, rgb, Math.min(255, alpha));
                 }
             }
         }
+        for (int i = 0; i < (powered ? 26 : 12); i++) { // loose pixels torn off the top
+            double phase = (frame * 0.06 + i * 0.618) % 1.0;
+            double x = Math.sin(i * 12.9) * 1.7 * size * (1 - phase * 0.5);
+            double s = cell * (i % 3 == 0 ? 2 : 1);
+            pixel(vc, m, Math.floor(x / cell) * cell, Math.floor(phase * 5.8 * size / cell) * cell, s,
+                    i % 4 == 0 ? 0xFFFFFF : 0xFF48B0, (int) (220 * (1 - phase) * power));
+        }
+        pose.popPose();
+        // the light it throws on the ground, in square steps
+        Matrix4f floor = pose.last().pose();
+        int radius = (int) (10 * size);
+        for (int x = -radius; x < radius; x++) {
+            for (int z = -radius; z < radius; z++) {
+                double d = Math.sqrt((x + 0.5) * (x + 0.5) + (z + 0.5) * (z + 0.5)) / radius;
+                if (d >= 1 || !boss.onGround()) continue;
+                double s = 0.25;
+                Glow.quad(vc, floor, new Vec3(x * s, 0.02, z * s), new Vec3((x + 1) * s, 0.02, z * s),
+                        new Vec3((x + 1) * s, 0.02, (z + 1) * s), new Vec3(x * s, 0.02, (z + 1) * s), 0xFF38A8,
+                        (int) ((1 - d) * 34 * power));
+            }
+        }
+    }
+
+    private static void pixel(VertexConsumer vc, Matrix4f m, double x, double y, double s, int rgb, int alpha) {
+        Glow.quad(vc, m, new Vec3(x, y, 0), new Vec3(x + s, y, 0), new Vec3(x + s, y + s, 0), new Vec3(x, y + s, 0), rgb, alpha);
     }
 
     /** Model space: the floor is at y = 1.5 and up is -y. */
@@ -101,18 +161,6 @@ public class JackBlackRenderer extends NicoRenderer<JackBlack> {
         Matrix4f m = pose.last().pose();
         int charge = boss.charge();
         boolean powered = boss.powered();
-        flames(vc, m, age, powered ? 1.0 : 0.55);
-        if (powered || charge != 0) {
-            int rgb = powered ? 0xFF48B0 : 0x9048E0;
-            for (int i = 0; i < 16; i++) {
-                double phase = (age * 0.09 + i * 0.37) % 1.0;
-                double a = i * 2.4 + age * 0.04;
-                double r = 0.55 + (i % 3) * 0.12 - phase * 0.2;
-                Vec3 base = new Vec3(Math.cos(a) * r, 1.5 - phase * 1.7, Math.sin(a) * r);
-                Vec3 tip = base.add(0, -0.55 - (i % 4) * 0.15, 0);
-                Glow.beam(vc, m, base, tip, 0.09 * (1 - phase), 0, rgb, (int) (150 * (1 - phase)));
-            }
-        }
         int t = boss.actionTicks();
         double spin = age * 0.4;
         if (charge == 2 && t < 34) {

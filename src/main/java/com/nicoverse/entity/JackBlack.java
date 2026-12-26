@@ -1,5 +1,6 @@
 package com.nicoverse.entity;
 
+import net.minecraft.util.Mth;
 import com.nicoverse.Reg;
 import com.nicoverse.net.Net;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -63,6 +64,28 @@ public class JackBlack extends NicoBoss {
 
     public int charge() {
         return entityData.get(CHARGE);
+    }
+
+    /** Client only: how far the body is banked into its flight, eased so turns roll smoothly. */
+    private float lean, leanO, roll, rollO;
+
+    private void tickLean() {
+        leanO = lean;
+        rollO = roll;
+        double dx = getX() - xo, dz = getZ() - zo;
+        float yaw = yBodyRot * ((float) Math.PI / 180);
+        double forward = -Math.sin(yaw) * dx + Math.cos(yaw) * dz;
+        double right = -Math.cos(yaw) * dx - Math.sin(yaw) * dz;
+        lean += (Mth.clamp((float) forward * 190, -35, 68) - lean) * 0.16F;
+        roll += (Mth.clamp((float) right * 170, -38, 38) - roll) * 0.16F;
+    }
+
+    public float lean(float partialTick) {
+        return Mth.lerp(partialTick, leanO, lean);
+    }
+
+    public float roll(float partialTick) {
+        return Mth.lerp(partialTick, rollO, roll);
     }
 
     private float breakPoint() {
@@ -159,7 +182,8 @@ public class JackBlack extends NicoBoss {
     @Override
     protected void roar() {
         endCharge();
-        perform("powerup", 48, 33, () -> {
+        perform("powerup", 36, 20, () -> {
+            Net.fxNear(this, 32, Net.Fx.IMPACT, 8);
             entityData.set(POWERED, true);
             fury(true);
             sound(SoundEvents.ENDER_DRAGON_GROWL, 3.0F, 1.4F);
@@ -175,6 +199,10 @@ public class JackBlack extends NicoBoss {
     // ------------------------------------------------------------ choosing
     @Override
     protected void think(LivingEntity target, double distance) {
+        if (onGround() && !isFlyingPose() && random.nextFloat() < (powered() ? 0.4F : 0.28F)) {
+            takeOff(powered() ? 180 : 130);
+            return;
+        }
         int pick;
         do {
             float r = random.nextFloat();
@@ -201,17 +229,34 @@ public class JackBlack extends NicoBoss {
         sound(SoundEvents.ENDERMAN_TELEPORT, 1.6F, 1.8F);
     }
 
+    /** He coils, then launches off the floor, cracking it behind him. */
+    private void takeOff(int ticks) {
+        perform("takeoff", 20, 9, () -> {
+            startFlying(ticks);
+            setDeltaMovement(getDeltaMovement().x, 1.0, getDeltaMovement().z);
+            hasImpulse = true;
+            sound(SoundEvents.GENERIC_EXPLODE, 1.6F, 1.5F);
+            sound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 2.5F, 0.6F);
+            Net.shake(this, 20, 8);
+            dust(position(), 3);
+            particles(ParticleTypes.CLOUD, position().add(0, 0.2, 0), 40, 1.4, 0.12);
+            shockwave(5, 0);
+        });
+        sound(SoundEvents.BEACON_POWER_SELECT, 1.5F, 1.6F);
+        cooldown = 24;
+    }
+
     /** Calls up a few walking bombs, then takes to the air while they close in. */
     private void callBombs() {
         if (level().getEntitiesOfClass(FuseFiend.class, getBoundingBox().inflate(24)).size() >= 3) {
-            startFlying(80);
+            takeOff(100);
             cooldown = 20;
             return;
         }
         sound(SoundEvents.EVOKER_PREPARE_SUMMON, 3.0F, 0.6F);
         perform("summon", 30, 18, () -> {
             summon(Reg.FUSE_FIEND.get(), powered() ? 3 : 2, 3);
-            startFlying(90);
+            then(() -> takeOff(110));
         });
         cooldown = recovery(70);
     }
@@ -418,6 +463,7 @@ public class JackBlack extends NicoBoss {
     public void aiStep() {
         super.aiStep();
         if (level().isClientSide) {
+            tickLean();
             if (isAlive() && tickCount % (powered() ? 2 : 6) == 0) {
                 level().addParticle(powered() ? BLAZE : PINK, getRandomX(0.9), getY() + random.nextDouble() * 0.6,
                         getRandomZ(0.9), 0, 0.3, 0);

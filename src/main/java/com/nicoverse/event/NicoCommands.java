@@ -35,13 +35,13 @@ import net.minecraftforge.registries.RegistryObject;
 import java.util.ArrayList;
 import java.util.List;
 
-/** /nico ... : testing tools (needs cheats / operator). */
+/** /goon ... : testing tools (needs cheats / operator). */
 public final class NicoCommands {
     private NicoCommands() {
     }
 
     static void register(CommandDispatcher<CommandSourceStack> d) {
-        LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("nico").requires(s -> s.hasPermission(2));
+        LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("goon").requires(s -> s.hasPermission(2));
         root.executes(c -> help(c.getSource()));
         root.then(Commands.literal("help").executes(c -> help(c.getSource())));
 
@@ -124,14 +124,14 @@ public final class NicoCommands {
 
     private static int help(CommandSourceStack s) {
         for (String line : new String[]{
-                "/nico tp <landmark>    - go to the nearest natural structure (builds one if none is near)",
-                "/nico build <landmark> - build a structure in front of you right now",
-                "/nico biome <name>     - go to the nearest mod biome",
-                "/nico spawn <mob> [n]  - spawn mobs or bosses",
-                "/nico kit <set>        - pixel, tweed, dreamweave, titan, regalia, relics, trinkets, supplies",
-                "/nico stalker <peek|lunge|jumpscare|fight|leave|reset>",
-                "/nico copy <name> <from> <to> - save a build for Geek Squad",
-                "/nico clear            - remove Goon Verse hostiles within 64 blocks"}) {
+                "/goon tp <landmark>    - go to the nearest natural structure (builds one if none is near)",
+                "/goon build <landmark> - build a structure in front of you right now",
+                "/goon biome <name>     - go to the nearest mod biome",
+                "/goon spawn <mob> [n]  - spawn mobs or bosses",
+                "/goon kit <set>        - pixel, tweed, dreamweave, titan, regalia, relics, trinkets, supplies",
+                "/goon stalker <peek|lunge|jumpscare|fight|leave|reset>",
+                "/goon copy <name> <from> <to> - save a build for Geek Squad",
+                "/goon clear            - remove Goon Verse hostiles within 64 blocks"}) {
             say(s, line);
         }
         return 1;

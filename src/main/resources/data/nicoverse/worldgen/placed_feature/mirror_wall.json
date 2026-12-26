@@ -1,0 +1,15 @@
+{
+ "feature": "nicoverse:mirror_wall",
+ "placement": [
+  {
+   "type": "minecraft:rarity_filter",
+   "chance": 15
+  },
+  {
+   "type": "minecraft:in_square"
+  },
+  {
+   "type": "minecraft:biome"
+  }
+ ]
+}

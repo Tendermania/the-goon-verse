@@ -81,9 +81,35 @@ def block_models():
         dump(os.path.join(A, 'models/item', b + '.json'), item)
 
 
+def polish(im):
+    """Depth for flat icons: rim light up and left, shadow down and right, a little grain inside."""
+    src = im.convert('RGBA')
+    out = src.copy()
+    a, b = src.load(), out.load()
+    w, h = src.size
+
+    def solid(x, y):
+        return 0 <= x < w and 0 <= y < h and a[x, y][3] > 40
+
+    for y in range(h):
+        for x in range(w):
+            r, g, bl, al = a[x, y]
+            if al <= 40:
+                continue
+            k = 1.0 + (((x * 7 + y * 13) % 5) - 2) * 0.028
+            if not solid(x - 1, y) or not solid(x, y - 1):
+                k *= 1.28
+            elif not solid(x + 1, y) or not solid(x, y + 1):
+                k *= 0.68
+            elif not solid(x + 2, y + 2):
+                k *= 0.86
+            b[x, y] = (min(255, int(r * k)), min(255, int(g * k)), min(255, int(bl * k)), al)
+    return out
+
+
 def item_textures():
     for k, v in pixelart.icons().items():
-        v.save(path(A, 'textures/item', k + '.png'))
+        polish(v).save(path(A, 'textures/item', k + '.png'))
         dump(os.path.join(A, 'models/item', k + '.json'), {'parent': 'minecraft:item/generated',
                                                           'textures': {'layer0': n('item/' + k)}})
     for name, build_weapon in weapons.WEAPONS.items():
@@ -255,7 +281,7 @@ def lang():
         'nicoverse.geek.needs_free': 'Blocks needed (free in creative)',
         'nicoverse.geek.left': '%s blocks to go',
         'nicoverse.geek.help': 'Right-click him with blocks to stock him. Shift-click +/- for steps of 5.',
-        'nicoverse.geek.help_import': 'Put structure .nbt files in config/nicoverse/builds, or use /nico copy <name> <from> <to>.',
+        'nicoverse.geek.help_import': 'Put structure .nbt files in config/nicoverse/builds, or use /goon copy <name> <from> <to>.',
         'nicoverse.jack.charging': '%s is charging: hit him hard to interrupt!',
         'nicoverse.router.saved': 'Warp point saved', 'nicoverse.router.none': 'No warp point in this dimension',
         'item.nicoverse.energy_scythe.tip': 'Right-click: throw a crescent slash',
@@ -308,23 +334,23 @@ def pool(entries, rolls=1, chance=None):
 def loot():
     ent = {
         'nico_cockroach': [pool([entry(n('antenna_blade'))]), pool([entry(n('roach_chitin'), 16, 28)]),
-                           pool([entry(n('pixel_shard'), 10, 16)]), pool([entry(n('roach_core'), 4, 5)])],
-        'comedy_professor': [pool([entry(n('punchline_staff'))]), pool([entry(n('rgb_dust'), 10, 16)]),
+                           pool([entry(n('pixel_shard'), 6, 9)]), pool([entry(n('roach_core'), 4, 5)])],
+        'comedy_professor': [pool([entry(n('punchline_staff'))]), pool([entry(n('rgb_dust'), 6, 9)]),
                              pool([entry(n('tenure_diploma'), 4, 5)]),
                              pool([entry('minecraft:totem_of_undying')])],
         'murphyquest': [pool([entry(n('murphy_gauntlet'))]), pool([entry(n('geek_beacon'))]),
-                        pool([entry(n('dream_shard'), 8, 14)]), pool([entry(n('quest_core'), 4, 5)]), pool([entry('minecraft:netherite_ingot', 2, 4)])],
+                        pool([entry(n('dream_shard'), 5, 8)]), pool([entry(n('quest_core'), 4, 5)]), pool([entry('minecraft:netherite_ingot', 2, 4)])],
         'jagg': [pool([entry(n('regalia_' + p))]) for p in ('helmet', 'chestplate', 'leggings', 'boots')]
-        + [pool([entry(n('titan_chunk'), 10, 16)]), pool([entry('minecraft:nether_star')])],
+        + [pool([entry(n('titan_chunk'), 6, 9)]), pool([entry('minecraft:nether_star')])],
         'jack_black': [pool([entry(n('energy_scythe'))]), pool([entry('minecraft:nether_star')]),
-                       pool([entry('minecraft:diamond', 6, 10)]), pool([entry(n('dream_shard'), 8, 12)])],
-        'claude_burger': [pool([entry(n('burger_bits'), 1, 3)]), pool([entry(n('pixel_shard'))], chance=0.1)],
-        'joker': [pool([entry(n('pixel_shard'))], chance=0.25), pool([entry(n('joker_dagger'))], chance=0.05),
+                       pool([entry('minecraft:diamond', 6, 10)]), pool([entry(n('dream_shard'), 5, 8)])],
+        'claude_burger': [pool([entry(n('burger_bits'), 1, 3)]), pool([entry(n('pixel_shard'))], chance=0.04)],
+        'joker': [pool([entry(n('pixel_shard'))], chance=0.1), pool([entry(n('joker_dagger'))], chance=0.05),
                   pool([entry(n('glitch_die'))], chance=0.03)],
         'fuse_fiend': [pool([entry('minecraft:gunpowder', 1, 3)])],
-        'crashout': [pool([entry(n('titan_chunk'))], chance=0.15), pool([entry('minecraft:rotten_flesh', 1, 3)]),
+        'crashout': [pool([entry(n('titan_chunk'))], chance=0.06), pool([entry('minecraft:rotten_flesh', 1, 3)]),
                      pool([entry(n('sweatband'))], chance=0.04)],
-        'chill_pup': [pool([entry(n('dream_shard'))], chance=0.2), pool([entry('minecraft:glow_berries', 1, 3)]),
+        'chill_pup': [pool([entry(n('dream_shard'))], chance=0.08), pool([entry('minecraft:glow_berries', 1, 3)]),
                       pool([entry(n('lucky_clover'))], chance=0.08)],
         'bong_walker': [pool([entry(n('chill_tonic'), 1, 2)]), pool([entry('minecraft:glass_bottle', 1, 2)])],
         'roachling': [pool([entry(n('roach_scale'), 1, 3)]), pool([entry(n('roach_chitin'))], chance=0.25)],
@@ -338,19 +364,19 @@ def loot():
     def chestpool(items, lo=3, hi=6):
         return pool([entry(*i) for i in items], rolls={'type': 'minecraft:uniform', 'min': lo, 'max': hi})
 
-    chest('reddit_head', [chestpool([(n('pixel_shard'), 1, 3, 4), (n('rgb_dust'), 1, 3, 3), (n('energy_drink'), 1, 3, 3),
+    chest('reddit_head', [chestpool([(n('pixel_shard'), 1, 2, 2), (n('rgb_dust'), 1, 2, 1), (n('energy_drink'), 1, 3, 3),
                                      ('minecraft:diamond', 1, 2, 1), ('minecraft:golden_apple', 1, 1, 1)])])
-    chest('clown_head', [chestpool([(n('rgb_dust'), 1, 3, 4), (n('pixel_shard'), 1, 3, 3), ('minecraft:cake', 1, 1, 2),
+    chest('clown_head', [chestpool([(n('rgb_dust'), 1, 2, 2), (n('pixel_shard'), 1, 2, 1), ('minecraft:cake', 1, 1, 2),
                                     ('minecraft:firework_rocket', 3, 8, 2), ('minecraft:enchanted_book', 1, 1, 1)])])
     chest('bling_palace', [chestpool([('minecraft:gold_ingot', 3, 10, 6), ('minecraft:emerald', 2, 8, 4),
                                       ('minecraft:diamond', 1, 3, 2), ('minecraft:golden_apple', 1, 2, 2),
-                                      (n('pixel_shard'), 2, 4, 2)], 5, 8)])
-    chest('hotel', [chestpool([(n('dream_shard'), 1, 2, 3), ('minecraft:bread', 1, 4, 4), ('minecraft:lantern', 1, 2, 2),
+                                      (n('pixel_shard'), 1, 2, 1)], 5, 8)])
+    chest('hotel', [chestpool([(n('dream_shard'), 1, 1, 1), ('minecraft:bread', 1, 4, 4), ('minecraft:lantern', 1, 2, 2),
                                ('minecraft:iron_ingot', 2, 6, 3), (n('chill_tonic'), 1, 2, 2), ('minecraft:clock', 1, 1, 1)])])
     chest('colosseum', [pool([entry('minecraft:tnt', 8, 16)]), pool([entry('minecraft:flint_and_steel')]),
-                        chestpool([(n('dream_shard'), 1, 3, 2), ('minecraft:golden_apple', 1, 3, 3),
+                        chestpool([(n('dream_shard'), 1, 2, 1), ('minecraft:golden_apple', 1, 3, 3),
                                    ('minecraft:arrow', 8, 24, 2), ('minecraft:iron_ingot', 4, 10, 3)])])
-    chest('gym_castle', [chestpool([(n('titan_chunk'), 1, 2, 3), (n('protein_shake'), 1, 3, 4), ('minecraft:iron_block', 1, 2, 2),
+    chest('gym_castle', [chestpool([(n('titan_chunk'), 1, 1, 1), (n('protein_shake'), 1, 3, 4), ('minecraft:iron_block', 1, 2, 2),
                                     ('minecraft:diamond', 1, 3, 2), ('minecraft:enchanted_golden_apple', 1, 1, 1)])])
 
     def trinkets(name, items):
@@ -478,7 +504,11 @@ def worldgen():
                         ('egg_clutch', [rarity(11), square]), ('balloons', [rarity(3), square]),
                         ('jack_box', [rarity(10), square]), ('meme_board', [rarity(12), square]),
                         ('candy_tree', [rarity(2), square]), ('gibbet', [rarity(12), square]), ('crypt', [rarity(20), square]),
-                        ('giant_flask', [rarity(7), square]), ('tube_arch', [rarity(9), square]), ('weights', [rarity(4), square])):
+                        ('giant_flask', [rarity(7), square]), ('tube_arch', [rarity(9), square]), ('weights', [rarity(4), square]),
+                        ('punch_bag', [rarity(6), square]), ('treadmill', [rarity(8), square]),
+                        ('trophy_stand', [rarity(14), square]), ('water_cooler', [rarity(10), square]),
+                        ('mini_ring', [rarity(16), square]), ('mirror_wall', [rarity(15), square]),
+                        ('ki_crater', [rarity(11), square]), ('dumbbell_row', [rarity(6), square])):
         configured(kind, n('decor'), {'kind': kind})
         placed(kind, place + [biome_filter])
 
@@ -493,8 +523,8 @@ def worldgen():
                     {'type': 'minecraft:solid', 'offset': [0, -1, 0]}]}}]}})
         placed(name, [rarity(every), square, {'type': 'minecraft:heightmap', 'heightmap': 'WORLD_SURFACE_WG'}, biome_filter])
 
-    for ore_name, size, veins, lo, hi in (('pixel_ore', 4, 5, -32, 56), ('rgb_ore', 3, 4, -48, 40),
-                                          ('dreamstone_ore', 5, 4, -56, 24), ('titan_ore', 4, 2, -60, 8)):
+    for ore_name, size, veins, lo, hi in (('pixel_ore', 4, 3, -32, 56), ('rgb_ore', 4, 2, -48, 40),
+                                          ('dreamstone_ore', 5, 3, -56, 24), ('titan_ore', 5, 1, -56, 16)):
         configured(ore_name, 'minecraft:ore', {'size': size, 'discard_chance_on_air_exposure': 0.3, 'targets': [
             {'target': {'predicate_type': 'minecraft:tag_match', 'tag': 'minecraft:' + t},
              'state': {'Name': n(ore_name)}} for t in ('stone_ore_replaceables', 'deepslate_ore_replaceables')]})
@@ -546,7 +576,8 @@ def worldgen():
                                     'minecraft:patch_grass_plain', n('moonpetal')])
     make('gym', (0xd86050, 0xe8b0a0, 0x3060a0, 0x101830, 0x7a7a60, 0x8a6a50),
          [spawner('crashout', 50, 1, 3), spawner('fuse_fiend', 25, 1, 2), spawner('minecraft:zombie', 15, 1, 2)], [], 'gym',
-         ['titan_ore'], [n('weights'), n('protein_tub')], None, temp=1.2, rain=False)
+         ['titan_ore'], [n('weights'), n('protein_tub'), n('punch_bag'), n('treadmill'), n('trophy_stand'),
+         n('water_cooler'), n('mini_ring'), n('mirror_wall'), n('ki_crater'), n('dumbbell_row')], None, temp=1.2, rain=False)
     make('negative_space', (0, 0, 0, 0, 0, 0), [], [], None, [], [], ('minecraft:white_ash', 0.03), rain=False)
 
     for kind in ('reddit_head', 'roach_base', 'clown_mansion', 'hotel', 'colosseum', 'glass_village', 'gym_castle',
