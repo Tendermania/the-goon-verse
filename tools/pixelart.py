@@ -419,6 +419,14 @@ def chitin():
     return i.dots([(11, 9), (12, 8), (13, 8)], 'ffe0b0')
 
 
+def scale():
+    i = Icon()
+    i.poly([(6, 6), (16, 2), (26, 6), (25, 18), (16, 29), (7, 18)], '7a3c1a')
+    i.line([(16, 4), (16, 26)], 'c07a3a').line([(8, 10), (16, 15), (24, 10)], '3a1808')
+    i.line([(9, 17), (16, 22), (23, 17)], '3a1808')
+    return i.dots([(10, 7), (11, 6), (12, 6)], 'ffe0b0')
+
+
 def burger_bits():
     i = Icon()
     i.poly([(3, 10), (8, 5), (16, 7), (14, 13), (5, 14)], 'd8882c').dots([(7, 8), (10, 8), (12, 10)], 'fff0c0')
@@ -584,7 +592,7 @@ def icons():
         'titan_chunk': shard('55565f', '9a9ca8', 'ff6a40'), 'rgb_dust': rgb_dust(),
         'roach_core': core('8b4a20', '3ae07a', 'roach'), 'tenure_diploma': core('f0e4c0', 'f2b830', 'diploma'),
         'shadow_thread': core('3a2a52', 'ff3040', 'shroud'), 'quest_core': core('8a8a94', '48a0ff', 'core'),
-        'roach_chitin': chitin(), 'burger_bits': burger_bits(),
+        'roach_chitin': chitin(), 'roach_scale': scale(), 'burger_bits': burger_bits(),
         'energy_drink': bottle('58c828', '181820', 'b0ff40', 'can'),
         'protein_shake': bottle('c8905a', 'b02c24', 'b02c24', 'shaker'),
         'chill_tonic': bottle('40b8d0', '8a50e0', 'e0ffff', 'flask'),

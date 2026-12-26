@@ -79,7 +79,28 @@ public abstract class NicoMob extends Monster implements Animated {
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 16.0F));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true) {
+            @Override
+            public boolean canUse() {
+                return huntsOnSight() && super.canUse();
+            }
+        });
+    }
+
+    /** Wild things that only pick fights after dark override this. */
+    protected boolean huntsOnSight() {
+        return true;
+    }
+
+    /** True while the sun is up: the wild minions of the Nico lands leave you be. */
+    protected boolean daytime() {
+        return level().isDay();
+    }
+
+    /** One step of closing in on a target, while not busy. */
+    protected void chase(LivingEntity t) {
+        if (distanceTo(t) <= preferredRange()) getNavigation().stop();
+        else if (tickCount % 5 == 0) getNavigation().moveTo(t, 1.0D);
     }
 
     /** How close the chase goal tries to get. */
@@ -110,11 +131,8 @@ public abstract class NicoMob extends Monster implements Animated {
             LivingEntity t = mob.getTarget();
             if (t == null) return;
             mob.getLookControl().setLookAt(t, 30, 30);
-            if (mob.busy() || mob.distanceTo(t) <= mob.preferredRange()) {
-                mob.getNavigation().stop();
-            } else if (mob.tickCount % 5 == 0) {
-                mob.getNavigation().moveTo(t, 1.0D);
-            }
+            if (mob.busy()) mob.getNavigation().stop();
+            else mob.chase(t);
         }
 
         @Override

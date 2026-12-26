@@ -125,6 +125,9 @@ public final class Reg {
     public static final RegistryObject<Item> DREAM_SHARD = simple("dream_shard");
     public static final RegistryObject<Item> TITAN_CHUNK = simple("titan_chunk");
     public static final RegistryObject<Item> ROACH_CHITIN = simple("roach_chitin");
+    public static final RegistryObject<Item> ROACH_SCALE = simple("roach_scale");
+    public static final RegistryObject<Block> ROACH_SCALE_BLOCK = block("roach_scale_block",
+            () -> new Block(stone(MapColor.COLOR_BROWN, 1.8F).sound(SoundType.NETHERITE_BLOCK)));
     public static final RegistryObject<Item> BURGER_BITS = item("burger_bits", () -> new Item(new Item.Properties()
             .food(new FoodProperties.Builder().nutrition(4).saturationMod(0.5F).build())));
     public static final RegistryObject<Item> ENERGY_DRINK = item("energy_drink", () -> new DrinkItem(new Item.Properties()
@@ -228,10 +231,8 @@ public final class Reg {
             mob("crashout", Crashout::new, MobCategory.MONSTER, 0.9F, 2.2F, 0xc4705a, 0x141216);
     public static final RegistryObject<EntityType<Trader>> HIGH_ROLLER =
             mob("high_roller", Trader::new, MobCategory.MISC, 0.8F, 1.9F, 0x1a1410, 0xdca024);
-    public static final RegistryObject<EntityType<Critter>> ROACHLING =
-            mob("roachling", Critter::new, MobCategory.CREATURE, 0.6F, 0.5F, 0x7a3c1a, 0x2c140a);
-    public static final RegistryObject<EntityType<Critter>> SLIDER =
-            mob("slider", Critter::new, MobCategory.CREATURE, 0.6F, 0.8F, 0xc87828, 0xf2a81d);
+    public static final RegistryObject<EntityType<NicoRoach>> ROACHLING =
+            mob("roachling", NicoRoach::new, MobCategory.MONSTER, 0.9F, 0.7F, 0x7a3c1a, 0xc99060);
 
     public static final RegistryObject<EntityType<JackBlack>> JACK_BLACK =
             mob("jack_black", JackBlack::new, MobCategory.MONSTER, 1.0F, 3.1F, 0x1a141c, 0xff50b0);
@@ -249,6 +250,11 @@ public final class Reg {
 
     public static final RegistryObject<MobEffect> STUNNED = EFFECTS.register("stunned", () -> new StunEffect()
             .addAttributeModifier(Attributes.MOVEMENT_SPEED, "6b1f4a52-3c0e-4b9d-9a53-2f7f0a1d9e41", -1.0,
+                    AttributeModifier.Operation.MULTIPLY_TOTAL));
+
+    /** Held fast by a Claude Burger: rooted, but still able to swing at it. */
+    public static final RegistryObject<MobEffect> GRAPPLED = EFFECTS.register("grappled", () -> new StunEffect()
+            .addAttributeModifier(Attributes.MOVEMENT_SPEED, "0f6c9d2a-7a3e-4a57-8d51-6f0e5b7c2a19", -1.0,
                     AttributeModifier.Operation.MULTIPLY_TOTAL));
 
     private static final class StunEffect extends MobEffect {

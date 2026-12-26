@@ -102,7 +102,7 @@ public final class NicoCommands {
                     Stalking.Data data = Stalking.Data.get(c.getSource().getServer());
                     data.defeated = false;
                     data.setDirty();
-                    return say(c.getSource(), "The Night Stalker is back.");
+                    return say(c.getSource(), "The Murphy Stalker is back.");
                 })));
 
         root.then(Commands.literal("clear").executes(c -> clear(c.getSource())));

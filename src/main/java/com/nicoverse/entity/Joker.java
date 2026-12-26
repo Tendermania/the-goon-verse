@@ -24,6 +24,11 @@ public class Joker extends NicoMob {
     }
 
     @Override
+    protected boolean huntsOnSight() {
+        return !daytime();
+    }
+
+    @Override
     protected void think(LivingEntity target, double distance) {
         if (distance < 2.6) {
             perform("attack", 14, 8, () -> {

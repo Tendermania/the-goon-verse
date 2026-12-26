@@ -30,20 +30,25 @@ public final class ModBusEvents {
         e.put(Reg.JAGG.get(), Jagg.attributes().build());
         e.put(Reg.CRASHOUT.get(), Crashout.attributes().build());
         e.put(Reg.HIGH_ROLLER.get(), Trader.attributes().build());
-        e.put(Reg.ROACHLING.get(), Critter.attributes().build());
-        e.put(Reg.SLIDER.get(), Critter.attributes().build());
+        e.put(Reg.ROACHLING.get(), NicoRoach.attributes().build());
         e.put(Reg.JACK_BLACK.get(), JackBlack.attributes().build());
     }
 
     @SubscribeEvent
     public static void spawnRules(SpawnPlacementRegisterEvent e) {
-        hostile(e, Reg.CLAUDE_BURGER.get());
-        hostile(e, Reg.JOKER.get());
+        wild(e, Reg.CLAUDE_BURGER.get()); // about in daylight too, just peaceful then
+        wild(e, Reg.ROACHLING.get());
+        wild(e, Reg.JOKER.get());
         hostile(e, Reg.CRASHOUT.get());
-        for (EntityType<Critter> t : java.util.List.of(Reg.CHILL_PUP.get(), Reg.BONG_WALKER.get(), Reg.ROACHLING.get(), Reg.SLIDER.get())) {
+        for (EntityType<Critter> t : java.util.List.of(Reg.CHILL_PUP.get(), Reg.BONG_WALKER.get())) {
             e.register(t, SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                     Mob::checkMobSpawnRules, SpawnPlacementRegisterEvent.Operation.REPLACE);
         }
+    }
+
+    private static <T extends Monster> void wild(SpawnPlacementRegisterEvent e, EntityType<T> type) {
+        e.register(type, SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                Mob::checkMobSpawnRules, SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 
     private static <T extends Monster> void hostile(SpawnPlacementRegisterEvent e, EntityType<T> type) {

@@ -6,7 +6,7 @@
    "entries": [
     {
      "type": "minecraft:item",
-     "name": "nicoverse:roach_chitin",
+     "name": "nicoverse:roach_scale",
      "weight": 1,
      "functions": [
       {
@@ -14,10 +14,26 @@
        "count": {
         "type": "minecraft:uniform",
         "min": 1,
-        "max": 2
+        "max": 3
        }
       }
      ]
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "nicoverse:roach_chitin",
+     "weight": 1
+    }
+   ],
+   "conditions": [
+    {
+     "condition": "minecraft:random_chance",
+     "chance": 0.25
     }
    ]
   }

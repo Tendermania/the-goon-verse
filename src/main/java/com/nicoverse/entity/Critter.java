@@ -7,7 +7,7 @@ import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
-/** Harmless wanderers: chill pup, bong walker, roachling, slider. Their loot is in data. */
+/** Harmless wanderers: chill pup, bong walker, roaches live in NicoRoach. Their loot is in data. */
 public class Critter extends Friendly {
     public Critter(EntityType<? extends Critter> type, Level level) {
         super(type, level);

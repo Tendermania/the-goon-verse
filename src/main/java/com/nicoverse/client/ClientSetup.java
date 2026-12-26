@@ -34,7 +34,6 @@ public final class ClientSetup {
         e.registerLayerDefinition(layer("crashout"), CrashoutData::layer);
         e.registerLayerDefinition(layer("high_roller"), HighRollerData::layer);
         e.registerLayerDefinition(layer("roachling"), RoachlingData::layer);
-        e.registerLayerDefinition(layer("slider"), SliderData::layer);
         e.registerLayerDefinition(layer("jack_black"), JackBlackData::layer);
     }
 
@@ -68,8 +67,6 @@ public final class ClientSetup {
                 HighRollerData.ANIMATIONS, HighRollerData.GLOW, 1.0F));
         e.registerEntityRenderer(Reg.ROACHLING.get(), c -> new NicoRenderer<>(c, "roachling", layer("roachling"),
                 RoachlingData.ANIMATIONS, RoachlingData.GLOW, 1.0F));
-        e.registerEntityRenderer(Reg.SLIDER.get(), c -> new NicoRenderer<>(c, "slider", layer("slider"),
-                SliderData.ANIMATIONS, SliderData.GLOW, 1.0F));
     }
 
     @SubscribeEvent

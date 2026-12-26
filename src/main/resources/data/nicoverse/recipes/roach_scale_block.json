@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "SS",
+  "SS"
+ ],
+ "key": {
+  "S": {
+   "item": "nicoverse:roach_scale"
+  }
+ },
+ "result": {
+  "item": "nicoverse:roach_scale_block",
+  "count": 1
+ }
+}

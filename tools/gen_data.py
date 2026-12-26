@@ -58,7 +58,7 @@ PROPS = {'energy_can': (6, 9), 'protein_tub': (10, 12), 'hotel_bed': (16, 9)}
 def block_models():
     names = ['circuit_turf', 'nightmare_soil', 'gym_turf', 'pixel_ore', 'rgb_ore', 'dreamstone_ore', 'titan_ore',
              'neon_block', 'rgb_crystal', 'arcade_cabinet', 'energy_can', 'protein_tub', 'glitch_bloom', 'moonpetal',
-             'void_white', 'void_black', 'hotel_bed']
+             'void_white', 'void_black', 'hotel_bed', 'roach_scale_block']
     for b in names:
         tex = n('block/' + b)
         if b in CROSS:
@@ -161,13 +161,13 @@ def sounds():
 
 
 # ================================================================ language
-NAMES = {'nico_cockroach': 'Nico Cockroach', 'claude_burger': 'Claude Burger', 'comedy_professor': 'Comedy Professor',
+NAMES = {'nico_cockroach': 'Giga Nico Roach', 'claude_burger': 'Claude Burger', 'comedy_professor': 'Comedy Professor',
          'joker': 'Joker', 'golden_king': 'The Golden King', 'geek_squad': 'Geek Squad',
-         'night_stalker': 'The Night Stalker', 'chill_pup': 'Chill Pup', 'bong_walker': 'ChatGPT Bong',
+         'night_stalker': 'The Murphy Stalker', 'chill_pup': 'Chill Pup', 'bong_walker': 'ChatGPT Bong',
          'murphyquest': 'MurphyQuest', 'jagg': 'Jagg', 'crashout': 'Crash Out', 'high_roller': 'The High Roller',
-         'roachling': 'Roachling', 'slider': 'Slider', 'jack_black': 'Jack Black'}
+         'roachling': 'Nico Roach', 'jack_black': 'Jack Black'}
 ITEM_NAMES = {'pixel_shard': 'Pixel Shard', 'rgb_dust': 'RGB Dust', 'dream_shard': 'Dream Shard',
-              'titan_chunk': 'Titan Chunk', 'roach_chitin': 'Roach Chitin', 'burger_bits': 'Burger Bits',
+              'titan_chunk': 'Titan Chunk', 'roach_chitin': 'Roach Chitin', 'roach_scale': 'Roach Scale', 'burger_bits': 'Burger Bits',
               'energy_drink': 'Energy Drink', 'protein_shake': 'Protein Shake', 'chill_tonic': 'Chill Tonic',
               'pixel_sword': 'Pixel Sword', 'pixel_pickaxe': 'Pixel Pickaxe', 'dream_blade': 'Dream Blade',
               'dream_pickaxe': 'Dream Pickaxe', 'titan_hammer': 'Titan Hammer', 'titan_pickaxe': 'Titan Pickaxe',
@@ -194,6 +194,7 @@ TRINKETS = {
 
 def lang():
     L = {'itemGroup.nicoverse': 'The Goon Verse', 'effect.nicoverse.stunned': 'Stunned',
+         'effect.nicoverse.grappled': 'Grappled', 'nicoverse.burger.latched': 'A burger has you! Hit it off before it bites!',
          'subtitles.nicoverse.jumpscare': 'Something screeches'}
     for k, v in NAMES.items():
         L['entity.nicoverse.' + k] = v
@@ -217,7 +218,7 @@ def lang():
         L['item.nicoverse.regalia_' + p] = v
     for b in ('circuit_turf', 'nightmare_soil', 'gym_turf', 'pixel_ore', 'rgb_ore', 'dreamstone_ore', 'titan_ore',
               'neon_block', 'rgb_crystal', 'arcade_cabinet', 'energy_can', 'protein_tub', 'glitch_bloom', 'moonpetal',
-              'void_white', 'void_black', 'hotel_bed'):
+              'void_white', 'void_black', 'hotel_bed', 'roach_scale_block'):
         L['block.nicoverse.' + b] = b.replace('_', ' ').title().replace('Rgb', 'RGB')
     L['block.nicoverse.hotel_bed'] = 'Stained Mattress'
     L.update({
@@ -239,7 +240,7 @@ def lang():
         'nicoverse.stalker.day': 'The mattress is cold. Come back at night.',
         'nicoverse.stalker.peaceful': 'The dream is empty. A Stalker Effigy would call him back.',
         'nicoverse.stalker.resummoned': 'The effigy twitches. He is awake again...',
-        'nicoverse.stalker.victory': 'The Night Stalker is gone. You can sleep now.',
+        'nicoverse.stalker.victory': 'The Murphy Stalker is gone. You can sleep now.',
         'nicoverse.stalker.stashed': 'Your belongings are waiting in a chest beside the bed.',
         'nicoverse.geek.tamed': 'Geek Squad joined you! Right-click: stay/follow. Sneak+click: change build plan. Click with blocks: build.',
         'nicoverse.geek.stay': 'Geek Squad: staying put', 'nicoverse.geek.follow': 'Geek Squad: following',
@@ -292,8 +293,7 @@ def loot():
         'chill_pup': [pool([entry(n('dream_shard'))], chance=0.2), pool([entry('minecraft:glow_berries', 1, 3)]),
                       pool([entry(n('lucky_clover'))], chance=0.08)],
         'bong_walker': [pool([entry(n('chill_tonic'), 1, 2)]), pool([entry('minecraft:glass_bottle', 1, 2)])],
-        'roachling': [pool([entry(n('roach_chitin'), 1, 2)])],
-        'slider': [pool([entry(n('burger_bits'), 1, 2)])],
+        'roachling': [pool([entry(n('roach_scale'), 1, 3)]), pool([entry(n('roach_chitin'))], chance=0.25)],
     }
     for name, pools in ent.items():
         dump(os.path.join(D, 'loot_tables/entities', name + '.json'), {'type': 'minecraft:entity', 'pools': pools})
@@ -345,7 +345,7 @@ def loot():
                     {'function': 'minecraft:apply_bonus', 'enchantment': 'minecraft:fortune', 'formula': 'minecraft:ore_drops'},
                     {'function': 'minecraft:explosion_decay'}]}]}])]})
     self_drop = ['circuit_turf', 'nightmare_soil', 'gym_turf', 'neon_block', 'rgb_crystal', 'arcade_cabinet',
-                 'glitch_bloom', 'moonpetal']
+                 'glitch_bloom', 'moonpetal', 'roach_scale_block']
     for b in self_drop + ['energy_can', 'protein_tub']:
         item = {'energy_can': 'energy_drink', 'protein_tub': 'protein_shake'}.get(b, b)
         dump(os.path.join(D, 'loot_tables/blocks', b + '.json'),
@@ -392,6 +392,7 @@ def recipes():
     shaped('titan_hammer', ['XXX', 'XSX', ' S '], {'X': n('titan_chunk'), 'S': stick})
     shaped('stalker_effigy', [' D ', 'WDW', ' D '], {'D': n('dream_shard'), 'W': 'minecraft:black_wool'})
     shaped('neon_block', ['RR', 'RR'], {'R': n('rgb_dust')})
+    shaped('roach_scale_block', ['SS', 'SS'], {'S': n('roach_scale')})
 
 
 def tags():
@@ -403,7 +404,7 @@ def tags():
     tag(os.path.join(MC, 'tags/blocks/dirt.json'), turf)
     tag(os.path.join(MC, 'tags/blocks/mineable/shovel.json'), turf)
     tag(os.path.join(MC, 'tags/blocks/mineable/pickaxe.json'),
-        ores + [n('neon_block'), n('rgb_crystal'), n('arcade_cabinet')])
+        ores + [n('neon_block'), n('rgb_crystal'), n('arcade_cabinet'), n('roach_scale_block')])
     tag(os.path.join(MC, 'tags/blocks/needs_iron_tool.json'), [n('pixel_ore'), n('rgb_ore')])
     tag(os.path.join(MC, 'tags/blocks/needs_diamond_tool.json'), [n('dreamstone_ore'), n('titan_ore')])
     tag(os.path.join(RES, 'data/forge/tags/blocks/ores.json'), ores)
@@ -491,8 +492,8 @@ def worldgen():
             'features': features})
 
     make('nico', (0x2a1660, 0x8a5ae0, 0x20e0d0, 0x102040, 0x30d080, 0x30d0c0),
-         [spawner('claude_burger', 45, 1, 3), spawner('joker', 35, 1, 2), spawner('minecraft:zombie', 15, 1, 2)],
-         [spawner('roachling', 10, 2, 4), spawner('slider', 10, 2, 4)], 'nico', ['pixel_ore', 'rgb_ore'],
+         [spawner('claude_burger', 45, 1, 3), spawner('joker', 35, 1, 2), spawner('roachling', 35, 2, 4)],
+         [], 'nico', ['pixel_ore', 'rgb_ore'],
          [n('data_tree'), n('rgb_cluster'), n('arcade'), n('glitch_bloom'), n('energy_can')], ('minecraft:end_rod', 0.0006))
     make('murphy', (0x1a1030, 0x241a38, 0x2a2050, 0x0a0618, 0x4a3a62, 0x3a2a52),
          base_monsters + [spawner('minecraft:enderman', 6, 1, 1)], [], 'murphy', ['dreamstone_ore'],
@@ -541,9 +542,9 @@ def advancements():
         dump(os.path.join(D, 'advancements', name + '.json'), obj)
 
     adv('root', n('pixel_shard'), 'The Goon Verse', 'Find your first Pixel Shard')
-    adv('cockroach', n('antenna_blade'), 'Pest Control', 'Defeat Nico Cockroach', 'root', frame='challenge')
+    adv('cockroach', n('antenna_blade'), 'Pest Control', 'Defeat Giga Nico Roach', 'root', frame='challenge')
     adv('professor', n('punchline_staff'), 'Class Dismissed', 'Defeat the Comedy Professor', 'root', frame='challenge')
-    adv('stalker', n('lucid_charm'), 'Sweet Dreams', 'Defeat the Night Stalker', 'root', frame='challenge')
+    adv('stalker', n('lucid_charm'), 'Sweet Dreams', 'Defeat the Murphy Stalker', 'root', frame='challenge')
     adv('murphy', n('murphy_gauntlet'), 'Quest Complete', 'Defeat MurphyQuest', 'stalker', frame='challenge')
     adv('jagg', n('regalia_chestplate'), 'New King', 'Take the clothes of Jagg', 'murphy', frame='challenge')
     adv('god', n('energy_scythe'), 'God Slayer', 'Take the scythe from Jack Black', 'root', frame='challenge')

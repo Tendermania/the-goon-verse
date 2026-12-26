@@ -38,26 +38,13 @@
     "maxCount": 2
    },
    {
-    "type": "minecraft:zombie",
-    "weight": 15,
-    "minCount": 1,
-    "maxCount": 2
+    "type": "nicoverse:roachling",
+    "weight": 35,
+    "minCount": 2,
+    "maxCount": 4
    }
   ],
-  "creature": [
-   {
-    "type": "nicoverse:roachling",
-    "weight": 10,
-    "minCount": 2,
-    "maxCount": 4
-   },
-   {
-    "type": "nicoverse:slider",
-    "weight": 10,
-    "minCount": 2,
-    "maxCount": 4
-   }
-  ]
+  "creature": []
  },
  "spawn_costs": {},
  "carvers": {

@@ -124,9 +124,10 @@ public class SmokeTest {
         }
         helper.runAtTickTime(3001, () -> {
             log("moves seen: " + moves);
-            for (String want : new String[]{"nico_cockroach:summon", "nico_cockroach:slam", "nico_cockroach:laser",
+            for (String want : new String[]{"nico_cockroach:summon", "nico_cockroach:quake", "nico_cockroach:uppercut",
+                    "nico_cockroach:missile", "nico_cockroach:spin", "roachling:attack",
                     "comedy_professor:cast", "comedy_professor:prank", "murphyquest:grab", "jagg:suplex", "jagg:headbutt",
-                    "claude_burger:fuse", "joker:attack", "crashout:attack",
+                    "claude_burger:pounce", "claude_burger:latch", "joker:attack", "crashout:attack",
                     "nico_cockroach:intro", "comedy_professor:intro", "murphyquest:intro", "jagg:intro",
                     "nico_cockroach:roar", "jagg:roar", "jagg:slam", "murphyquest:slam", "jack_black:intro",
                     "jack_black:attack", "jack_black:slash", "jack_black:reap", "jack_black:barrage", "jack_black:beam",

@@ -182,21 +182,17 @@ def roach():
     ant = Tl(s, (1402, 440, 1416, 540), 9)
     skin_m = Tl(s, (282, 90, 370, 130), 14)
 
+    stalk = flat('2a1408')
+
     def antenna(side, sx):
-        pts = [(sx * 2.5, 45, -2), (sx * 8, 53, -2), (sx * 15, 58, -1), (sx * 21, 54, -1), (sx * 23, 44, -1)]
-        widths = [2.2, 1.8, 1.4, 1.0]
-        node = None
-        for i in range(len(pts) - 1, 0, -1):
-            (ax, ay, az), (bx, by, bz) = pts[i - 1], pts[i]
-            n, w = 4, widths[i - 1]
-            cubes = []
-            for q in range(n * 2 + 1):
-                t = q / (n * 2)
-                sz = w + (0.5 if q % 2 == 0 else 0)
-                cubes.append(C(ax + (bx - ax) * t - sz / 2, ay + (by - ay) * t - sz / 2,
-                               az + (bz - az) * t - sz / 2, sz, sz, sz, ant))
-            node = P(f'{side}_antenna{i}', pts[i - 1], cubes, [node] if node else [])
-        return node
+        def run(a, b, w):
+            steps = 14
+            return [C(a[0] + (b[0] - a[0]) * q / steps - w / 2, a[1] + (b[1] - a[1]) * q / steps - w / 2,
+                      a[2] + (b[2] - a[2]) * q / steps - w / 2, w, w, w, stalk) for q in range(steps + 1)]
+
+        root, bend, end = (sx * 2.2, 41.6, -5), (sx * 6, 49, -6), (sx * 12, 51, -8)
+        tip = P(f'{side}_antenna2', bend, run(bend, end, 0.8))
+        return P(f'{side}_antenna1', root, run(root, bend, 1.1), [tip])
 
     face_m = D(s, (238, 80, 416, 276))
     back = D(s, (905, 70, 1118, 268))
@@ -242,6 +238,15 @@ def roach():
                  C(m(15.4, 1.5), 3, -2.5, 1.5, 6, 1.5, black), C(m(10, 1.5), 5, -1, 1.5, 4, 1.5, black)]
         arms.append(P(f'{side}_arm', (sx * 10, 30, -1), upper,
                       [P(f'{side}_forearm', (sx * 13, 19, -1), fore + claws)]))
+    membrane = flat('c8a878')
+    vein = flat('5a3418')
+    for side, sx in (('right', -1), ('left', 1)):
+        mm = (lambda x, w: x) if sx > 0 else (lambda x, w: -x - w)
+        cubes = []
+        for x, y, w, h in ((3, 27, 8, 9), (10, 25, 8, 13), (17, 24, 7, 15), (23, 27, 5, 11)):
+            cubes += [C(mm(x, w), y, 7, w, h, 0.3, membrane), C(mm(x, w), y + h - 1, 6.8, w, 1, 0.7, vein),
+                      C(mm(x + w - 1, 0.6), y + 1, 6.8, 0.6, h - 2, 0.6, vein)]
+        wings.append(P(f'{side}_flap', (sx * 3, 31, 7), cubes))
     body = P('body', (0, 14, 0), chest, [hd] + arms + wings)
     legs = []
     for side, sx in (('right', -1), ('left', 1)):
@@ -714,29 +719,28 @@ def highroller():
 
 # ------------------------------------------------------------------ passive critters
 def roachling():
-    shell, dark = plate('7a3c1a', gloss=True), plate('2c140a')
-    hd = P('head', (0, 4, -4), [C(-2.5, 2.5, -7, 5, 4, 3, dark),
-                                C(-2.2, 4.5, -7.3, 1.2, 1.2, 0.5, flat('f0e0c0')),
-                                C(1, 4.5, -7.3, 1.2, 1.2, 0.5, flat('f0e0c0'))],
-           [P(f'{s}_antenna1', (sx * 1.5, 6, -6), [C(sx * 1.5 - 0.3, 6, -6.3, 0.6, 5, 0.6, dark),
-                                                   C(sx * 2.5 - 0.3, 10, -8, 0.6, 0.6, 2, dark)])
-            for s, sx in (('right', -1), ('left', 1))])
-    body = P('body', (0, 3, 0), [C(-4, 2, -4, 8, 4, 9, shell), C(-3, 6, -3, 6, 1, 8, shell)], [hd])
-    legs = [P(f'{s}_leg{i}', (sx * 3.5, 3, z), [C(sx * 5 - 1.5, 2.2, z - 0.5, 3, 1, 1, dark),
-                                                C(sx * 6.3 - 0.5, 0, z - 0.5, 1, 3, 1, dark)])
-            for s, sx in (('right', -1), ('left', 1)) for i, z in enumerate((-3, 0, 3))]
-    return [body] + legs
-
-
-def slider():
-    bun = M('bun', rgb('b8651f'))
-    body = P('body', (0, 3, 0), [
-        C(-4, 3, -4, 8, 2, 8, cloth('d99a4e')), C(-4.5, 5, -4.5, 9, 2, 9, M('patty', rgb('4a2414'))),
-        C(-4.7, 7, -4.7, 9.4, 0.8, 9.4, flat('f2a81d')), C(-5, 7.8, -5, 10, 1, 10, M('lettuce', rgb('5a9a2a'))),
-        C(-4, 8.8, -4, 8, 3, 8, bun), C(-3, 11.8, -3, 6, 1, 6, bun),
-        C(-2.6, 9, -4.4, 1.4, 1.6, 0.5, flat('1a0c08')), C(1.2, 9, -4.4, 1.4, 1.6, 0.5, flat('1a0c08'))])
-    legs = [P(f'{s}_leg', (x, 3, 0), [C(x - 1, 0, -1, 2, 3, 2, plate('9c3a12'))])
-            for s, x in (('right', -2), ('left', 2))]
+    s = 'nico_cockroach'
+    chitin = Tl(s, (262, 420, 402, 560), 9)
+    dark = Tl(s, (240, 790, 300, 900), 9)
+    hair_m = Tl(s, (1320, 70, 1470, 250), 12)
+    stalk = flat('2a1408')
+    face_m = D(s, (238, 80, 416, 276))
+    feelers = []
+    for side, sx in (('right', -1), ('left', 1)):
+        feelers.append(P(f'{side}_antenna1', (sx * 1.6, 9.6, -6),
+                         [C(sx * (1.4 + q * 0.45) - 0.25, 9.6 + q * 0.6, -6 - q * 0.35, 0.5, 0.7, 0.5, stalk)
+                          for q in range(9)]))
+    hd = P('head', (0, 5, -5), [C(-3, 3, -9, 6, 7, 4, hair_m, front=face_m)], feelers)
+    body = P('body', (0, 4, 0), [C(-4.5, 2.5, -5, 9, 4, 11, chitin), C(-4, 6.5, -4, 8, 1.5, 10, dark),
+                                 C(-0.3, 8, -4, 0.6, 0.4, 10, stalk), C(-3, 3, 6, 6, 3, 2, dark),
+                                 C(-2.6, 3.4, 8, 0.8, 0.8, 3, stalk), C(1.8, 3.4, 8, 0.8, 0.8, 3, stalk)], [hd])
+    legs = []
+    for side, sx in (('right', -1), ('left', 1)):
+        m = (lambda x, w: x) if sx > 0 else (lambda x, w: -x - w)
+        for i, z in enumerate((-3.5, 0.5, 4.5)):
+            legs.append(P(f'{side}_leg{i}', (sx * 4, 3.5, z), [
+                C(m(4, 3.4), 3, z - 0.5, 3.4, 1.1, 1.1, dark), C(m(6.6, 1.1), 0.8, z - 0.5, 1.1, 2.6, 1.1, chitin),
+                C(m(7, 1.6), 0, z - 0.8, 1.6, 0.9, 1.6, stalk)]))
     return [body] + legs
 
 
@@ -761,30 +765,36 @@ def jack_black():
              C(-0.6, 26.2, -4.6, 1.2, 1.6, 0.7, shade_m),
              C(-1.6, 24.8, -4.3, 3.2, 0.7, 0.3, lip), C(0.8, 25.3, -4.3, 1.0, 0.6, 0.3, lip)]
 
-    def spike(out, mat, x, y, z, w, h, lean, sweep, tip=None, **kw):
-        """Three shrinking blocks, each shifted, so a lock bends and ends in a point."""
-        for i, (k, part) in enumerate(((1.0, 0.45), (0.68, 0.33), (0.36, 0.3))):
-            s = w * k
-            out.append(C(x - s / 2 + lean * i * 0.55, y, z - s / 2 + sweep * i * 0.55, s, h * part, s, tip if tip and i == 2 else mat, **kw))
-            y += h * part * 0.8
+    def spike(out, shades, x, y, z, w, h, lean, sweep, **kw):
+        """Five shrinking blocks, each shifted further, so a lock curves out to a sharp point."""
+        root, mid, tip = shades
+        for i in range(8):
+            k = 1.0 - (i / 8.0) ** 1.3 * 0.8
+            sz = w * k * 1.15
+            off = (i / 7.0) ** 1.5
+            out.append(C(x - sz / 2 + lean * off * 0.75, y + i * h * 0.115, z - sz / 2 + sweep * off * 0.75,
+                         sz, h * 0.17, sz, root if i < 3 else mid if i < 6 else tip, **kw))
 
-    def mane(mat, tall, tip, **kw):
-        out = [C(-4.4, 30.6, -4.4, 8.8, 2.4, 8.8, mat, **kw), C(-4.4, 25.5, 2.4, 8.8, 5.6, 2.2, mat, **kw)]
-        for x, z, w, h, lean, sweep in (
-                (-3.4, -2.6, 2.8, 7, -1.0, -0.3), (-0.6, -3.0, 3.0, 9, -0.2, -0.4), (2.4, -2.4, 2.8, 8, 0.9, 0.0),
-                (-2.2, 0.6, 3.4, 10, -0.8, 0.8), (1.6, 0.8, 3.2, 9, 0.7, 1.0), (0.0, 3.0, 3.2, 7, 0.0, 1.6),
-                (-4.0, 1.6, 2.6, 6, -1.6, 0.8), (4.0, 1.4, 2.6, 6, 1.6, 0.8)):
-            spike(out, mat, x, 32.4, z, w, h * tall, lean * tall, sweep * tall, tip, **kw)
+    def mane(shades, tall, **kw):
+        root, mid, tip = shades
+        out = [C(-4.3, 30.8, -4.3, 8.6, 1.8, 8.6, root, **kw), C(-4.3, 26.0, 2.6, 8.6, 5.0, 1.9, root, **kw)]
+        for n, (x, z, w, h, lean, sweep) in enumerate((
+                (-3.0, -3.2, 2.4, 7.5, -2.4, -0.4), (0.0, -3.4, 2.6, 10, -0.9, -0.2), (3.0, -3.0, 2.4, 8, 2.0, 0.0),
+                (-3.8, -0.4, 2.4, 8, -3.6, 0.6), (-1.4, -0.4, 2.8, 12, -1.6, 0.8), (1.7, -0.2, 2.8, 11, 1.5, 1.0),
+                (3.9, 0.4, 2.2, 7, 3.6, 0.6), (-2.6, 2.6, 2.6, 8, -2.6, 2.8), (0.3, 2.8, 2.8, 9.5, 0.2, 3.6),
+                (2.9, 2.6, 2.4, 7, 2.6, 2.8))):
+            shade = (root, mid, tip) if n % 2 else (mid, tip, tip)
+            spike(out, shade, x, 32.0, z, w, h * tall, lean * tall, sweep * tall, **kw)
         for side in (-1, 1):  # side and nape locks kicked outward
-            spike(out, mat, side * 4.4, 28.6, 0.4, 2.4, 5.2 * tall, side * 1.5, 0.4, tip, **kw)
-            spike(out, mat, side * 3.2, 27.0, 3.6, 2.4, 4.6 * tall, side * 1.0, 1.4, tip, **kw)
-        # the forelock hanging over one eye
-        out += [C(-3.6, 30.0, -4.8, 2.4, 2.4, 1, mat, **kw), C(-3.0, 28.9, -4.9, 1.2, 1.4, 0.8, mat, **kw),
-                C(1.6, 30.6, -4.7, 2.2, 1.6, 0.9, mat, **kw)]
+            spike(out, (root, mid, tip), side * 4.3, 28.4, 0.2, 2.0, 4.6 * tall, side * 2.4, 0.6, **kw)
+            spike(out, (root, root, mid), side * 3.0, 26.6, 3.8, 2.0, 4.0 * tall, side * 1.4, 2.2, **kw)
+        # the fringe: two curved locks parting over the brow
+        out += [C(-3.8, 30.2, -4.8, 2.6, 2.0, 1, mid, **kw), C(-3.9, 28.8, -4.9, 1.2, 1.6, 0.8, tip, **kw),
+                C(0.4, 30.4, -4.8, 2.8, 1.8, 1, root, **kw), C(2.8, 29.0, -4.9, 1.1, 1.6, 0.8, mid, **kw)]
         return out
 
-    dark = mane(flat('1a141c'), 1.0, flat('3c3040'))
-    bright = mane(flat('ff70c8'), 1.45, flat('ffe0f4'), glow=rgb('ff60c0'))
+    dark = mane((flat('151018'), flat('2a2030'), flat('51425c')), 1.0)
+    bright = mane((flat('b8306c'), flat('ee5a9c'), flat('ffa8cc')), 1.25)
     head_p = P('head', (0, 24, 0), face, [P('hair', (0, 24, 0), dark), P('godhair', (0, 24, 0), bright)])
 
     vest, dark_under = under, gi
@@ -793,18 +803,13 @@ def jack_black():
              # the V of the wrap vest, showing the turtleneck under it
              C(-2.8, 21.6, -3.2, 5.6, 2.5, 0.5, dark_under), C(-1.9, 19.4, -3.2, 3.8, 2.3, 0.5, dark_under),
              C(-1.0, 17.4, -3.2, 2.0, 2.1, 0.5, dark_under), C(-2.6, 23.4, -2.6, 5.2, 1.5, 5.2, dark_under),
-             C(-4.9, 10.4, -3.0, 9.8, 3.0, 6.0, sash), C(1.0, 5.4, -3.3, 1.8, 5.2, 0.5, sash),
+             C(-4.9, 10.4, -3.0, 9.8, 3.0, 6.0, sash),
+             *[C(side * (0.9 + q * 0.55) - 0.45, 16.0 + q * 1.3, -3.45, 0.9, 1.5, 0.4, flat('96909a'))
+               for side in (-1, 1) for q in range(6)], C(1.0, 5.4, -3.3, 1.8, 5.2, 0.5, sash),
              C(2.9, 6.8, -3.2, 1.6, 3.8, 0.5, sash),
-             C(-5.0, 6.6, -2.9, 4.2, 4.0, 0.6, vest), C(0.8, 6.6, 2.3, 4.2, 4.0, 0.6, vest),
-             C(-5.0, 6.6, 2.3, 4.2, 4.0, 0.6, vest), C(0.8, 7.4, -2.9, 4.2, 3.2, 0.5, vest)]
-
-    halo = []
-    import math
-    for i in range(16):
-        a = i * math.tau / 16
-        s = 1.6 if i % 2 == 0 else 0.9
-        halo.append(C(math.cos(a) * 14 - s / 2, 28 + math.sin(a) * 14 - s / 2, 7, s, s, s,
-                      trim, glow=rgb('ffb0e0') if i % 2 == 0 else ki))
+             C(-5.3, 6.2, -3.1, 4.6, 4.4, 0.7, vest), C(0.7, 6.2, -3.1, 4.6, 4.4, 0.7, vest),
+             C(-5.3, 6.2, 2.4, 10.6, 4.4, 0.7, vest), C(-5.5, 6.8, -2.6, 0.7, 3.8, 5.2, vest),
+             C(4.8, 6.8, -2.6, 0.7, 3.8, 5.2, vest)]
 
     arms = []
     for side, sx in (('right', -1), ('left', 1)):
@@ -816,19 +821,21 @@ def jack_black():
         fore = [C(m(6.9, 4.6), 11.8, -2.3, 4.6, 4.2, 4.6, muscle), C(m(7.0, 4.4), 9.6, -2.2, 4.4, 2.8, 4.4, gi),
                 C(m(7.2, 4.0), 7.2, -2.0, 4.0, 2.6, 4.0, skin_m)]
         arms.append(P(f'{side}_arm', (sx * 7.5, 22, 0), upper, [P(f'{side}_forearm', (sx * 9.2, 16.5, 0), fore)]))
-    body = P('body', (0, 10, 0), torso, [head_p] + arms + [P('halo', (0, 28, 7), halo)])
+    body = P('body', (0, 10, 0), torso, [head_p] + arms)
 
     out = [body]
     for side, sx in (('right', -1), ('left', 1)):
         m = (lambda x, w: x) if sx > 0 else (lambda x, w: -x - w)
         thigh = [C(m(0.1, 5.4), 4.8, -2.8, 5.4, 5.8, 5.6, gi)]
-        shin = [C(m(0.0, 5.6), 4.8, -2.9, 5.6, 1.4, 5.8, gi), C(m(0.6, 4.4), 1.8, -2.2, 4.4, 3.2, 4.4, boot),
-                C(m(0.5, 4.6), 0, -3.8, 4.6, 2.2, 6.2, boot), C(m(0.5, 4.6), 3.2, -2.4, 4.6, 0.5, 4.8, band)]
+        shin = [C(m(0.0, 5.6), 4.6, -2.9, 5.6, 1.6, 5.8, gi), C(m(0.4, 4.8), 0.4, -2.4, 4.8, 4.4, 4.8, boot),
+                C(m(0.3, 5.0), 4.3, -2.5, 5.0, 0.6, 5.0, boot), C(m(0.4, 4.8), 0, -3.8, 4.8, 2.0, 6.4, boot),
+                C(m(0.4, 4.8), 0, -3.9, 4.8, 0.5, 6.6, band)]
         out.append(P(f'{side}_leg', (sx * 2.6, 10, 0), thigh, [P(f'{side}_shin', (sx * 2.6, 5, 0), shin)]))
     return out
 
 
 # ------------------------------------------------------------------ animations
+from anims import EAT, LAND, MISSILE, QUAKE, SPIN, THROW, UPPERCUT  # noqa: E402
 from anims import (BARRAGE, BEAM_CHARGE, GOD_IDLE, POWER, REAP, SLASH, SPHERE, SPIKE, STRIKE)  # noqa: E402
 from anims import (CAST, DEATH, FLY, GRAB, HAMMER, HEADBUTT, IDLE, INTRO, LASER, LEAP, POUND, PRANK, PUNCH,  # noqa: E402
                    ROAR, STAB, STAGGER, SUMMON, SUPLEX, SWIPE)  # choreography lives in anims.py
@@ -873,10 +880,14 @@ STAGED = {'intro': INTRO, 'roar': ROAR, 'death': DEATH}
 
 # id -> (builder, atlas scale, animations)
 MODELS = {
-    'nico_cockroach': (roach, 12, {'idle': IDLE, 'attack': PUNCH, 'slam': LEAP, 'laser': LASER, 'summon': SUMMON, 'fly': FLY, **STAGED}),
-    'claude_burger': (burger, 12, {'idle': (1.2, True, {'bun': T((0, 0, 0, 0), (0.6, 0, 0.8, 0), (1.2, 0, 0, 0))}),
-                                 'fuse': (1.5, False, {'bun': T((0, 0, 0, 0), (0.3, 0, 2, 0), (0.5, 0, 0, 0), (0.8, 0, 3, 0), (1.0, 0, 0, 0), (1.5, 0, 6, 0)),
-                                                       'body': R((0, 0, 0, 0), (0.2, 0, 0, 8), (0.4, 0, 0, -8), (0.6, 0, 0, 10), (0.8, 0, 0, -10), (1.0, 0, 0, 12), (1.2, 0, 0, -12), (1.5, 0, 0, 0))})}),
+    'nico_cockroach': (roach, 12, {'idle': IDLE, 'summon': SUMMON, 'eat': EAT, 'throw': THROW, 'quake': QUAKE, 'uppercut': UPPERCUT,
+                                  'missile': MISSILE, 'land': LAND, 'spin': SPIN, 'stagger': STAGGER, **STAGED}),
+    'claude_burger': (burger, 12, {
+        'idle': (1.6, True, {'head': R((0, 0, 0, 0), (0.4, 3, 6, 0), (0.8, 0, 0, 0), (1.2, 3, -6, 0), (1.6, 0, 0, 0))}),
+        'pounce': (1.1, False, {'body': R((0, 0, 0, 0), (0.25, 14, 0, 0), (0.45, -34, 0, 0), (0.7, -16, 0, 0), (1.1, 0, 0, 0))
+                                + T((0, 0, 0, 0), (0.25, 0, -2.5, 0), (0.45, 0, 2, 0), (0.8, 0, 0, 0))}),
+        'latch': (1.0, False, {'body': R((0, -8, 0, 0), (0.15, 10, 0, 6), (0.3, -10, 0, 0), (0.45, 10, 0, -6),
+                                       (0.6, -10, 0, 0), (0.75, 10, 0, 5), (1.0, -8, 0, 0))})}),
     'comedy_professor': (professor, 12, {'idle': IDLE, 'attack': PUNCH, 'cast': CAST, 'prank': PRANK, 'summon': SUMMON, **STAGED}),
     'joker': (jester, 12, {'idle': IDLE, 'attack': STAB, 'prank': PRANK}),
     'golden_king': (goldking, 12, {'idle': SIT, 'wave': WAVE}),
@@ -895,5 +906,4 @@ MODELS = {
                                     'barrage': BARRAGE, 'sphere': SPHERE, 'slash': SLASH, 'reap': REAP, 'spikes': SPIKE, 'stagger': STAGGER,
                                     **STAGED}),
     'roachling': (roachling, 6, {}),
-    'slider': (slider, 6, {}),
 }

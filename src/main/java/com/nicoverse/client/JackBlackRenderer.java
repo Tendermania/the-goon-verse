@@ -66,11 +66,42 @@ public class JackBlackRenderer extends NicoRenderer<JackBlack> {
         }
     }
 
+    /** The burning aura: two rings of tongues that lick upward and sway, hot pink with pale cores. */
+    private static void flames(VertexConsumer vc, Matrix4f m, float age, double power) {
+        for (int ring = 0; ring < 2; ring++) {
+            int count = ring == 0 ? 14 : 10;
+            for (int i = 0; i < count; i++) {
+                double a = i * Math.PI * 2 / count + ring * 0.3 + age * 0.015;
+                double r = (ring == 0 ? 0.72 : 0.5) * (0.8 + power * 0.25);
+                double height = (ring == 0 ? 1.7 : 2.6) * (0.5 + power * 0.6)
+                        * (0.8 + 0.2 * Math.sin(age * 0.31 + i * 2.7 + ring));
+                Vec3 side = new Vec3(-Math.sin(a), 0, Math.cos(a)).scale(0.2 * (0.6 + power * 0.5));
+                Vec3 last = new Vec3(Math.cos(a) * r, 1.5, Math.sin(a) * r);
+                Vec3 lastSide = side;
+                for (int s = 1; s <= 6; s++) {
+                    double k = s / 6.0;
+                    double sway = Math.sin(age * 0.42 - k * 5 + i * 1.9) * 0.16 * k;
+                    double pull = r * (1 - k * 0.45) + Math.sin(k * Math.PI) * 0.18;
+                    Vec3 next = new Vec3(Math.cos(a) * pull - Math.sin(a) * sway, 1.5 - k * height,
+                            Math.sin(a) * pull + Math.cos(a) * sway);
+                    Vec3 nextSide = side.scale(1 - k);
+                    int alpha = (int) ((ring == 0 ? 75 : 50) * (1 - k * 0.7) * (0.6 + power * 0.4));
+                    Glow.quad(vc, m, last.add(lastSide), next.add(nextSide), next.subtract(nextSide), last.subtract(lastSide),
+                            0xFF2FA8, alpha);
+                    Glow.beam(vc, m, last, next, 0.025 * (1 - k), 0.02 * (1 - k), 0xFFC8EC, alpha + 40);
+                    last = next;
+                    lastSide = nextSide;
+                }
+            }
+        }
+    }
+
     /** Model space: the floor is at y = 1.5 and up is -y. */
     private static void energy(PoseStack pose, VertexConsumer vc, JackBlack boss, float age) {
         Matrix4f m = pose.last().pose();
         int charge = boss.charge();
         boolean powered = boss.powered();
+        flames(vc, m, age, powered ? 1.0 : 0.55);
         if (powered || charge != 0) {
             int rgb = powered ? 0xFF48B0 : 0x9048E0;
             for (int i = 0; i < 16; i++) {

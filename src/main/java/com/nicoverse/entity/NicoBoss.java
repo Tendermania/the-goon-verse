@@ -16,6 +16,9 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -54,6 +57,136 @@ public abstract class NicoBoss extends NicoMob {
     }
 
     private final List<Wave> waves = new ArrayList<>();
+
+    private static final class Quake {
+        final Vec3 from, dir;
+        final int length;
+        final float damage;
+        int step;
+        final List<Integer> hit = new ArrayList<>();
+
+        Quake(Vec3 from, Vec3 dir, int length, float damage) {
+            this.from = from;
+            this.dir = dir;
+            this.length = length;
+            this.damage = damage;
+        }
+    }
+
+    private final List<Quake> quakes = new ArrayList<>();
+    private int stunnedUntil = -1, stunImmuneUntil;
+    private Runnable followUp;
+
+    // ------------------------------------------------------------ stuns
+    public boolean stunned() {
+        return tickCount < stunnedUntil;
+    }
+
+    /** Does this hit break what he is doing? Asked for every hit that lands mid-move. */
+    protected boolean interrupts(DamageSource source, float amount, String anim, int elapsed) {
+        return false;
+    }
+
+    /** Drop whatever an interrupted move was holding. */
+    protected void onInterrupted() {
+    }
+
+    public void stun(int ticks) {
+        cancelMove();
+        followUp = null;
+        onInterrupted();
+        stopBeam();
+        stopFlying();
+        setDeltaMovement(0, -0.2, 0);
+        stunnedUntil = tickCount + ticks;
+        stunImmuneUntil = tickCount + ticks + 100; // never stun-locked
+        cooldown = ticks + 10;
+        perform("stagger", ticks, -1, null);
+        particles(ParticleTypes.CRIT, position().add(0, getBbHeight(), 0), 40, 0.8, 0.3);
+        sound(SoundEvents.ANVIL_LAND, 1.5F, 1.6F);
+    }
+
+    /** Start another move as soon as the current one is over. */
+    protected void then(Runnable next) {
+        followUp = next;
+    }
+
+    /** A line of ground that erupts from him toward a point: blocks leap up one step at a time. */
+    protected void quake(Vec3 toward, int length, float damage) {
+        Vec3 dir = toward.subtract(position()).multiply(1, 0, 1).normalize();
+        quakes.add(new Quake(position(), dir, length, damage));
+        sound(SoundEvents.GENERIC_EXPLODE, 1.5F, 0.7F);
+    }
+
+    private void tickQuakes() {
+        for (Iterator<Quake> it = quakes.iterator(); it.hasNext(); ) {
+            Quake q = it.next();
+            q.step++;
+            Vec3 at = q.from.add(q.dir.scale(q.step * 1.1 + 0.8));
+            Vec3 side = new Vec3(-q.dir.z, 0, q.dir.x);
+            for (int w = -1; w <= 1; w++) {
+                Vec3 c = at.add(side.scale(w));
+                BlockPos top = Terrain.surface(level(), c.x, q.from.y - 1, c.z);
+                if (top != null) Terrain.fling(level(), top, new Vec3(0, w == 0 ? 0.42 : 0.27, 0));
+            }
+            particles(ParticleTypes.CLOUD, at.add(0, 0.3, 0), 8, 0.5, 0.05);
+            if (q.step % 2 == 0) sound(SoundEvents.GRAVEL_BREAK, 2.0F, 0.6F);
+            for (LivingEntity e : victims(q.length * 1.2 + 3)) {
+                if (e.position().subtract(at).horizontalDistance() < 1.7 && Math.abs(e.getY() - q.from.y) < 2.5
+                        && !q.hit.contains(e.getId())) {
+                    q.hit.add(e.getId());
+                    strike(e, q.damage, q.dir.x * 0.3, 0.9, q.dir.z * 0.3);
+                }
+            }
+            if (q.step >= q.length) it.remove();
+        }
+    }
+
+    /**
+     * A laser that does not track you: it starts off to one side and his head drags it across where you stood,
+     * cutting whatever it passes through. Call from duringMove.
+     */
+    protected void sweepStart(LivingEntity target) {
+        Vec3 to = target.position().add(0, target.getBbHeight() * 0.4, 0).subtract(position().add(0, eyeBeamHeight(), 0));
+        float side = random.nextBoolean() ? 1 : -1;
+        sweepFrom = to.yRot(side * 0.95F);
+        sweepTo = to.yRot(-side * 0.55F);
+        entityData.set(AIM, position().add(0, eyeBeamHeight(), 0).add(sweepFrom).toVector3f());
+    }
+
+    private Vec3 sweepFrom = Vec3.ZERO, sweepTo = Vec3.ZERO;
+
+    protected void sweepTick(int elapsed, int from, int to, float damage) {
+        if (elapsed < from) { // the wind-up: head turned away, eyes heating
+            face(position().add(sweepFrom));
+            particles(ParticleTypes.SMALL_FLAME, position().add(0, eyeBeamHeight(), 0)
+                    .add(Vec3.directionFromRotation(0, getYRot()).scale(getBbWidth() * 0.6)), 2, 0.15, 0.01);
+            return;
+        }
+        if (elapsed >= to) {
+            stopBeam();
+            return;
+        }
+        float k = (elapsed - from) / (float) (to - from);
+        k = k * k * (3 - 2 * k);
+        Vec3 eyes = position().add(0, eyeBeamHeight(), 0);
+        Vec3 ray = sweepFrom.lerp(sweepTo, k).normalize();
+        Vec3 end = eyes.add(ray.scale(36));
+        var hit = level().clip(new ClipContext(eyes, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        Vec3 aim = hit.getLocation();
+        entityData.set(AIM, aim.toVector3f());
+        entityData.set(BEAM, true);
+        face(position().add(ray));
+        if (hit.getType() == HitResult.Type.BLOCK && elapsed % 2 == 0 && Terrain.breakable(level(), hit.getBlockPos())) {
+            if (random.nextBoolean()) level().destroyBlock(hit.getBlockPos(), false);
+            else Terrain.fling(level(), hit.getBlockPos(), new Vec3(ray.x * 0.2, 0.45, ray.z * 0.2));
+        }
+        if (elapsed % 4 == 0) sound(SoundEvents.BEACON_AMBIENT, 2.0F, 2.0F);
+        particles(ParticleTypes.FLAME, aim, 5, 0.2, 0.03);
+        for (LivingEntity e : victims(40)) { // anything the beam passes through; armour counts
+            if (e.getBoundingBox().inflate(0.3).clip(eyes, aim).isPresent()) e.hurt(damageSources().mobAttack(this), damage);
+        }
+    }
 
     protected NicoBoss(EntityType<? extends NicoBoss> type, Level level, BossEvent.BossBarColor color) {
         super(type, level);
@@ -165,7 +298,15 @@ public abstract class NicoBoss extends NicoMob {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (staged() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
-        return super.hurt(source, amount);
+        if (stunned()) amount *= 1.5F;
+        String anim = busy() ? actionName() : "";
+        int elapsed = actionTicks();
+        boolean landed = super.hurt(source, amount);
+        if (landed && !level().isClientSide && isAlive() && busy() && tickCount > stunImmuneUntil
+                && source.getEntity() instanceof Player && interrupts(source, amount, anim, elapsed)) {
+            stun(50);
+        }
+        return landed;
     }
 
     @Override
@@ -174,6 +315,9 @@ public abstract class NicoBoss extends NicoMob {
         if (level().isClientSide) return;
         cancelMove();
         waves.clear();
+        quakes.clear();
+        followUp = null;
+        onInterrupted();
         stopFlying();
         entityData.set(BEAM, false);
         bar.setProgress(0);
@@ -271,7 +415,13 @@ public abstract class NicoBoss extends NicoMob {
             if (getHealth() >= getMaxHealth()) enraged = false;
         }
         tickWaves();
+        tickQuakes();
         if (isBeaming() && !busy()) entityData.set(BEAM, false);
+        if (followUp != null && !busy()) {
+            Runnable next = followUp;
+            followUp = null;
+            next.run();
+        }
     }
 
     @Override

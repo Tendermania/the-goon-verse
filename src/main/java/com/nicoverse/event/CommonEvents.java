@@ -189,7 +189,7 @@ public final class CommonEvents {
 
     @SubscribeEvent
     public static void jump(LivingEvent.LivingJumpEvent e) {
-        if (e.getEntity().hasEffect(Reg.STUNNED.get())) {
+        if (e.getEntity().hasEffect(Reg.STUNNED.get()) || e.getEntity().hasEffect(Reg.GRAPPLED.get())) {
             e.getEntity().setDeltaMovement(e.getEntity().getDeltaMovement().multiply(1, 0, 1));
         }
     }

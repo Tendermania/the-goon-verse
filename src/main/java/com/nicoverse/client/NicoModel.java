@@ -88,7 +88,28 @@ public class NicoModel<T extends LivingEntity & Animated> extends HierarchicalMo
             if (!dead && body != null) body.xRot += walk * 0.3F;
             walk = 0;
         }
-        if (walk > 0) {
+        ModelPart flap = find("right_flap");
+        if (flap != null) { // membrane wings, only out while he is airborne
+            boolean air = mob.isFlyingPose() || mob.actionName().equals("missile");
+            ModelPart other = find("left_flap");
+            flap.visible = other.visible = air;
+            float beat = 0.35F + Mth.sin(age * 2.1F) * 0.55F;
+            flap.zRot = beat;
+            other.zRot = -beat;
+        }
+        if (walk > 0 && find("right_leg2") != null) { // many legs: a tripod scuttle, never all off the floor
+            float phase = limbSwing * 1.5F;
+            for (int i = 0; i < 3; i++) {
+                for (int side = -1; side <= 1; side += 2) {
+                    ModelPart p = find((side < 0 ? "right_leg" : "left_leg") + i);
+                    if (p == null) continue;
+                    float t = phase + ((i % 2 == 0) == (side < 0) ? 0 : Mth.PI);
+                    p.yRot = Mth.cos(t) * 0.45F * walk * side;
+                    p.zRot = Math.max(0, Mth.sin(t)) * 0.4F * walk * -side;
+                }
+            }
+            if (body != null) body.zRot += Mth.sin(phase) * walk * 0.04F;
+        } else if (walk > 0) {
             float phase = limbSwing * 0.6662F;
             float swing = Mth.cos(phase) * walk;
             for (ModelPart p : legsA) p.xRot = swing * 1.0F;

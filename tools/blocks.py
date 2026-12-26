@@ -265,6 +265,13 @@ def textures():
     T['rgb_ore'] = ore('e040b0', 'ff9ae0')
     T['dreamstone_ore'] = ore('7a5ae8', 'c8b8ff', '4a4460')
     T['titan_ore'] = ore('e8402c', 'ff9a6a', '3c3c44')
+    # overlapping roach plates, domed, each with a ridge down the middle
+    scales = Tex('3a1c0c', 24)
+    for row in range(5):
+        for col in range(-1, 5):
+            scales.pebble(col * 8 + (row % 2) * 4, row * 7 - 2, 5, 5, '8a4a20', 1.0)
+            scales.pebble(col * 8 + (row % 2) * 4, row * 7 - 3, 1, 3, 'c07a3a', 1.0)
+    T['roach_scale_block'] = scales.image()
     T.update(neon_block=neon(), rgb_crystal=crystal(), arcade_cabinet=arcade(), energy_can=can(), protein_tub=tub(),
              glitch_bloom=flower('28c8e8', 'b8f8ff', 'ff30c0', '2e9a68'),
              moonpetal=flower('a898e8', 'e8e0ff', 'ffe880', '54447a'),
