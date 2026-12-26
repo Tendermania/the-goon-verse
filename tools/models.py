@@ -811,13 +811,8 @@ def jack_black():
     ki, iris = rgb('ff60c0'), flat('ff50b0')
     muscle = M('muscle', rgb('2c1228'))
 
-    face = [C(-4, 24, -4, 8, 8, 8, skin_m, top=hair_m, back=hair_m)]
-    for sx in (-3.0, 1.0):  # burning eyes
-        face += [C(sx, 27.6, -4.3, 2.0, 1.2, 0.3, white), C(sx + 0.5, 27.6, -4.5, 1, 1.1, 0.3, iris, glow=ki)]
-    face += [C(-3.4, 29.6, -4.6, 1.4, 0.7, 0.6, hair_m), C(-2.2, 29.0, -4.6, 1.6, 0.7, 0.6, hair_m),
-             C(2.0, 29.6, -4.6, 1.4, 0.7, 0.6, hair_m), C(0.6, 29.0, -4.6, 1.6, 0.7, 0.6, hair_m),
-             C(-0.6, 26.2, -4.6, 1.2, 1.6, 0.7, shade_m),
-             C(-1.6, 24.8, -4.3, 3.2, 0.7, 0.3, lip), C(0.8, 25.3, -4.3, 1.0, 0.6, 0.3, lip)]
+    portrait = D('jack_black', (0, 0, 208, 212), region=(-4, 4, 24, 32))  # the face from the reference art
+    face = [C(-4, 24, -4, 8, 8, 8, skin_m, top=hair_m, back=hair_m, front=portrait)]
 
     def spike(out, shades, x, y, z, w, h, lean, sweep, **kw):
         """Five shrinking blocks, each shifted further, so a lock curves out to a sharp point."""
