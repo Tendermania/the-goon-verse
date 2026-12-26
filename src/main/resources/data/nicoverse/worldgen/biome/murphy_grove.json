@@ -6,10 +6,10 @@
  "effects": {
   "sky_color": 9091327,
   "fog_color": 14213375,
-  "water_color": 4886752,
-  "water_fog_color": 1059408,
-  "grass_color": 8831578,
-  "foliage_color": 6991946,
+  "water_color": 4251824,
+  "water_fog_color": 1063488,
+  "grass_color": 8046682,
+  "foliage_color": 5945418,
   "mood_sound": {
    "sound": "minecraft:ambient.cave",
    "tick_delay": 6000,
@@ -85,6 +85,8 @@
   [],
   [],
   [
+   "nicoverse:giant_flask",
+   "nicoverse:tube_arch",
    "minecraft:trees_plains",
    "minecraft:flower_plains",
    "minecraft:patch_grass_plain",

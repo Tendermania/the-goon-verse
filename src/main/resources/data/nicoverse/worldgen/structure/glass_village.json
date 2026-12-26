@@ -1,7 +1,7 @@
 {
  "type": "nicoverse:landmark",
- "kind": "clown_head",
- "biomes": "#nicoverse:has_structure/clown_head",
+ "kind": "glass_village",
+ "biomes": "#nicoverse:has_structure/glass_village",
  "step": "surface_structures",
  "spawn_overrides": {},
  "terrain_adaptation": "beard_thin"

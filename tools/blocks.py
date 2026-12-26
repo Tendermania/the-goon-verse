@@ -151,6 +151,33 @@ def side(top, under, underlight):
     return body.image()
 
 
+def confetti_top():
+    t = Tex('5cc850', 22, 0.6)
+    scatter(14, lambda x, y: t.pebble(x, y, rng.integers(2, 5), rng.integers(2, 4), '52b848', 0.7))
+    for colour in ('ff5a8a', 'ffd84a', '4ac8ff', 'c86aff', 'ffffff'):
+        scatter(9, lambda x, y: t.paint(lambda d: d.line([(x, y), (x + 2, y + int(rng.integers(-1, 2)))], fill=255), colour, 1.0))
+    return t
+
+
+def decay_top():
+    t = Tex('6a5c34', 26, 0.7)
+    scatter(12, lambda x, y: t.pebble(x, y, rng.integers(2, 6), rng.integers(2, 4), '574828', 0.8))
+    scatter(40, lambda x, y: t.paint(lambda d: d.line([(x, y), (x + int(rng.integers(-2, 3)), y - 3)], fill=255), '8a8248', 0.8))
+    for x, y in ((4, 9), (19, 22), (24, 6)):
+        t.paint(lambda d: d.line([(x, y), (x + 4, y + 2), (x + 5, y + 6), (x + 9, y + 7)], fill=255), '1c140c', -1.4)
+    return t
+
+
+def fools_gold():
+    t = Tex('d8a018', 26, 0.4)
+    t.paint(lambda d: d.rectangle([0, 0, 31, 31], outline=255, width=3), 'ffe060', 1.2)
+    t.paint(lambda d: d.rectangle([4, 4, 27, 27], outline=255, width=1), '8a5a08', -1.0)
+    t.paint(lambda d: d.polygon([(16, 7), (25, 16), (16, 25), (7, 16)], fill=255), 'f0c030', 1.0)
+    t.paint(lambda d: d.polygon([(16, 11), (21, 16), (16, 21), (11, 16)], fill=255), '7a1028', 1.4, glow=True)
+    scatter(14, lambda x, y: t.paint(lambda d: d.point((x, y), fill=255), 'fff8c0', 0.9, glow=True))
+    return t.image()
+
+
 def neon():
     t = Tex('b030d0', 20, 0.3)
     t.paint(lambda d: d.rectangle([0, 0, 31, 31], outline=255, width=3), '2c0c40', 1.2)
@@ -254,13 +281,15 @@ def textures():
     """name -> image; turfs add _side and _bottom."""
     T = {}
     tops = {'circuit_turf': (circuit_top(), '2a2620', '4a4436'), 'nightmare_soil': (nightmare_top(), '1e1428', '3a2a48'),
-            'gym_turf': (gym_top(), '46342a', '6a5244')}
+            'gym_turf': (gym_top(), '46342a', '6a5244'), 'confetti_turf': (confetti_top(), '5a3a2a', '7a5a40'),
+            'decay_grass': (decay_top(), '3a2e22', '544432')}
     for name, (top, under, light) in tops.items():
         T[name] = top.image()
         T[name + '_side'] = side(top, under, light)
         base = Tex(under, 24)
         scatter(12, lambda x, y: base.pebble(x, y, rng.integers(2, 6), rng.integers(2, 4), light, 0.8))
         T[name + '_bottom'] = base.image()
+    T['fools_gold'] = fools_gold()
     T['pixel_ore'] = ore('2ec46a', 'a8ffc8')
     T['rgb_ore'] = ore('e040b0', 'ff9ae0')
     T['dreamstone_ore'] = ore('7a5ae8', 'c8b8ff', '4a4460')

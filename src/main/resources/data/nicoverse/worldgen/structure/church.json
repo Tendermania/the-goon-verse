@@ -1,7 +1,7 @@
 {
  "type": "nicoverse:landmark",
- "kind": "bling_palace",
- "biomes": "#nicoverse:has_structure/bling_palace",
+ "kind": "church",
+ "biomes": "#nicoverse:has_structure/church",
  "step": "surface_structures",
  "spawn_overrides": {},
  "terrain_adaptation": "beard_thin"

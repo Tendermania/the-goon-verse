@@ -2,13 +2,21 @@
  "structures": [
   {
    "structure": "nicoverse:gym_castle",
-   "weight": 1
+   "weight": 2
+  },
+  {
+   "structure": "nicoverse:church",
+   "weight": 2
+  },
+  {
+   "structure": "nicoverse:gym_lounge",
+   "weight": 2
   }
  ],
  "placement": {
   "type": "minecraft:random_spread",
-  "spacing": 9,
-  "separation": 5,
+  "spacing": 12,
+  "separation": 8,
   "salt": 56473829
  }
 }

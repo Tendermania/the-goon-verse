@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "nicoverse:block/confetti_turf",
+  "side": "nicoverse:block/confetti_turf_side",
+  "bottom": "nicoverse:block/confetti_turf_bottom"
+ }
+}

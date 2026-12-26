@@ -15,11 +15,12 @@ public class BiomePatches {
     /** Patch grid in quart positions (4 blocks each): one candidate per 1024x1024 blocks. */
     private static final int CELL = 256;
 
-    private final Holder<Biome> nico, murphy, grove, gym;
+    private final Holder<Biome> nico, fun, murphy, grove, gym;
     private final long seed;
 
-    public BiomePatches(Holder<Biome> nico, Holder<Biome> murphy, Holder<Biome> grove, Holder<Biome> gym, long seed) {
+    public BiomePatches(Holder<Biome> nico, Holder<Biome> fun, Holder<Biome> murphy, Holder<Biome> grove, Holder<Biome> gym, long seed) {
         this.nico = nico;
+        this.fun = fun;
         this.murphy = murphy;
         this.grove = grove;
         this.gym = gym;
@@ -27,7 +28,7 @@ public class BiomePatches {
     }
 
     public List<Holder<Biome>> biomes() {
-        return List.of(nico, murphy, grove, gym);
+        return List.of(nico, fun, murphy, grove, gym);
     }
 
     private static long mix(long v) {
@@ -62,13 +63,13 @@ public class BiomePatches {
         double radius;
         if (roll < 28) {
             kind = nico;
-            radius = 70;
+            radius = 108;
         } else if (roll < 62) {
             kind = murphy;
-            radius = 86;
+            radius = 112;
         } else if (roll < 80) {
             kind = gym;
-            radius = 46;
+            radius = 80;
         } else {
             return null;
         }
@@ -77,8 +78,11 @@ public class BiomePatches {
         double pz = cz * (double) CELL + margin + Math.floorMod(h >>> 24, (long) (CELL - 2 * margin));
         double dx = wx - px, dz = wz - pz;
         if (dx * dx + dz * dz > radius * radius) return null;
-        // Small sunny clearings inside the Murphy nightmare.
-        if (kind == murphy && Math.sin(wx * 0.11 + (h & 7)) * Math.sin(wz * 0.11 + ((h >>> 3) & 7)) > 0.55) return grove;
-        return kind;
+        // Two halves, facing a random way, with a ragged seam so they blend.
+        double turn = Math.floorMod(h >>> 40, 628L) / 100.0;
+        double across = dx * Math.cos(turn) + dz * Math.sin(turn)
+                + Math.sin(wx * 0.14) * Math.sin(wz * 0.12) * 12 + Math.sin((wx + wz) * 0.31) * 4;
+        if (across <= 0) return kind;
+        return kind == nico ? fun : kind == murphy ? grove : kind;
     }
 }

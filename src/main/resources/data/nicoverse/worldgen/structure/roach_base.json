@@ -1,0 +1,8 @@
+{
+ "type": "nicoverse:landmark",
+ "kind": "roach_base",
+ "biomes": "#nicoverse:has_structure/roach_base",
+ "step": "surface_structures",
+ "spawn_overrides": {},
+ "terrain_adaptation": "beard_thin"
+}

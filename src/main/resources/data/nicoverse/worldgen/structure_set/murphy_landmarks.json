@@ -2,17 +2,21 @@
  "structures": [
   {
    "structure": "nicoverse:hotel",
-   "weight": 1
+   "weight": 3
   },
   {
    "structure": "nicoverse:colosseum",
-   "weight": 1
+   "weight": 2
+  },
+  {
+   "structure": "nicoverse:glass_village",
+   "weight": 3
   }
  ],
  "placement": {
   "type": "minecraft:random_spread",
-  "spacing": 12,
-  "separation": 7,
+  "spacing": 15,
+  "separation": 9,
   "salt": 19283746
  }
 }

@@ -9,6 +9,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -99,6 +100,87 @@ public class DecorFeature extends Feature<DecorFeature.Config> {
                     set(level, p.east(), Reg.PROTEIN_TUB.get().defaultBlockState());
                 }
             }
+            case "server_rack" -> {
+                int h = 3 + r.nextInt(2);
+                for (int y = 0; y < h; y++) {
+                    set(level, p.above(y), Blocks.BLACK_CONCRETE.defaultBlockState());
+                    set(level, p.east().above(y), y % 2 == 0 ? Reg.NEON_BLOCK.get().defaultBlockState() : Blocks.IRON_BLOCK.defaultBlockState());
+                }
+                set(level, p.above(h), Blocks.LIGHTNING_ROD.defaultBlockState());
+            }
+            case "sat_dish" -> {
+                for (int y = 0; y < 3; y++) set(level, p.above(y), Blocks.IRON_BARS.defaultBlockState());
+                for (int x = -2; x <= 2; x++)
+                    for (int z = -2; z <= 2; z++) {
+                        int d = Math.abs(x) + Math.abs(z);
+                        if (d < 4) set(level, p.offset(x, 3 + (d > 1 ? 1 : 0), z), Blocks.SMOOTH_QUARTZ.defaultBlockState());
+                    }
+                set(level, p.above(4), Blocks.END_ROD.defaultBlockState());
+            }
+            case "egg_clutch" -> {
+                for (int i = 0; i < 6; i++) {
+                    BlockPos q = p.offset(r.nextInt(3) - 1, 0, r.nextInt(3) - 1);
+                    set(level, q, Blocks.BROWN_MUSHROOM_BLOCK.defaultBlockState());
+                    if (r.nextBoolean()) set(level, q.above(), Blocks.OCHRE_FROGLIGHT.defaultBlockState());
+                }
+            }
+            case "balloons" -> {
+                Block[] colors = {Blocks.RED_WOOL, Blocks.YELLOW_WOOL, Blocks.LIGHT_BLUE_WOOL, Blocks.LIME_WOOL, Blocks.MAGENTA_WOOL};
+                for (int i = 0; i < 3; i++) {
+                    BlockPos q = p.offset(i * 2 - 2, 0, r.nextInt(3) - 1);
+                    int h = 3 + r.nextInt(3);
+                    for (int y = 0; y < h; y++) set(level, q.above(y), Blocks.CHAIN.defaultBlockState());
+                    BlockState c = colors[r.nextInt(colors.length)].defaultBlockState();
+                    set(level, q.above(h), c);
+                    set(level, q.above(h + 1), c);
+                }
+            }
+            case "jack_box" -> {
+                for (int x = 0; x < 2; x++)
+                    for (int y = 0; y < 2; y++)
+                        for (int z = 0; z < 2; z++) set(level, p.offset(x, y, z), ((x + y + z) % 2 == 0 ? Blocks.RED_CONCRETE : Blocks.YELLOW_CONCRETE).defaultBlockState());
+                for (int y = 2; y < 4; y++) set(level, p.above(y), Blocks.IRON_BARS.defaultBlockState());
+                set(level, p.above(4), Blocks.CARVED_PUMPKIN.defaultBlockState());
+                set(level, p.above(5), Blocks.PURPLE_WOOL.defaultBlockState());
+            }
+            case "meme_board" -> Memes.billboard(level, p, r.nextInt(Memes.ART.length));
+            case "candy_tree" -> {
+                int h = 3 + r.nextInt(3);
+                for (int y = 0; y < h; y++) set(level, p.above(y), (y % 2 == 0 ? Blocks.WHITE_CONCRETE : Blocks.RED_CONCRETE).defaultBlockState());
+                Block top = new Block[]{Blocks.PINK_WOOL, Blocks.LIGHT_BLUE_WOOL, Blocks.YELLOW_WOOL}[r.nextInt(3)];
+                for (int x = -2; x <= 2; x++)
+                    for (int y = -1; y <= 2; y++)
+                        for (int z = -2; z <= 2; z++)
+                            if (x * x + y * y + z * z <= 5) set(level, p.offset(x, h + y, z), top.defaultBlockState());
+            }
+            case "gibbet" -> {
+                for (int y = 0; y < 5; y++) set(level, p.above(y), Blocks.DARK_OAK_FENCE.defaultBlockState());
+                for (int x = 1; x <= 2; x++) set(level, p.above(4).east(x), Blocks.DARK_OAK_PLANKS.defaultBlockState());
+                set(level, p.above(3).east(2), Blocks.CHAIN.defaultBlockState());
+                set(level, p.above(2).east(2), Blocks.SOUL_LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true));
+            }
+            case "crypt" -> {
+                for (int x = -2; x <= 2; x++)
+                    for (int z = -2; z <= 2; z++) {
+                        boolean wall = Math.abs(x) == 2 || Math.abs(z) == 2;
+                        for (int y = 0; y < 3; y++) set(level, p.offset(x, y, z), wall && !(z == -2 && x == 0 && y < 2)
+                                ? (r.nextBoolean() ? Blocks.MOSSY_STONE_BRICKS : Blocks.CRACKED_STONE_BRICKS).defaultBlockState()
+                                : Blocks.AIR.defaultBlockState());
+                        set(level, p.offset(x, 3, z), Blocks.DEEPSLATE_TILE_SLAB.defaultBlockState());
+                    }
+                set(level, p.south(), Blocks.SOUL_LANTERN.defaultBlockState());
+                set(level, p.south().west(), Blocks.COBWEB.defaultBlockState());
+            }
+            case "giant_flask" -> Memes.flask(level, p, r);
+            case "tube_arch" -> {
+                BlockState glass = (r.nextBoolean() ? Blocks.LIGHT_BLUE_STAINED_GLASS : Blocks.LIME_STAINED_GLASS).defaultBlockState();
+                int half = 3 + r.nextInt(3);
+                for (int x = -half; x <= half; x++) {
+                    int y = (int) Math.round(Math.sqrt(Math.max(0, 1 - (x * x) / (double) (half * half))) * half);
+                    int next = (int) Math.round(Math.sqrt(Math.max(0, 1 - Math.pow(Math.min(half, Math.abs(x) + 1) / (double) half, 2))) * half);
+                    for (int i = Math.min(y, next); i <= y; i++) set(level, p.offset(x, i, 0), glass);
+                }
+            }
             default -> {
                 return false;
             }
@@ -114,6 +196,7 @@ public class DecorFeature extends Feature<DecorFeature.Config> {
     private boolean ground(WorldGenLevel level, BlockPos origin, String biome) {
         BlockState top = switch (biome) {
             case "nico" -> Reg.CIRCUIT_TURF.get().defaultBlockState();
+            case "fun" -> Reg.CONFETTI_TURF.get().defaultBlockState();
             case "murphy" -> Reg.NIGHTMARE_SOIL.get().defaultBlockState();
             default -> Reg.GYM_TURF.get().defaultBlockState();
         };
@@ -122,7 +205,7 @@ public class DecorFeature extends Feature<DecorFeature.Config> {
         for (int x = x0; x < x0 + 16; x++) {
             for (int z = z0; z < z0 + 16; z++) {
                 p.set(x, level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1, z);
-                if (!level.getBiome(p).is(Nicoverse.id(biome))) continue;
+                if (!level.getBiome(p).is(Nicoverse.id(biome.equals("fun") ? "nico_fun" : biome))) continue;
                 BlockState s = level.getBlockState(p);
                 if (s.is(BlockTags.DIRT) || s.is(BlockTags.SAND) || s.is(BlockTags.BASE_STONE_OVERWORLD)
                         || s.is(Blocks.GRAVEL) || s.is(Blocks.SNOW_BLOCK)) {

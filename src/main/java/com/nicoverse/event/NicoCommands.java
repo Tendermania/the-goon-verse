@@ -54,7 +54,7 @@ public final class NicoCommands {
         root.then(tp).then(build);
 
         var biome = Commands.literal("biome");
-        for (String name : List.of("nico", "murphy", "murphy_grove", "gym")) {
+        for (String name : List.of("nico", "nico_fun", "murphy", "murphy_grove", "gym")) {
             biome.then(Commands.literal(name).executes(c -> biome(c.getSource(), name)));
         }
         root.then(biome);
@@ -130,6 +130,7 @@ public final class NicoCommands {
                 "/nico spawn <mob> [n]  - spawn mobs or bosses",
                 "/nico kit <set>        - pixel, tweed, dreamweave, titan, regalia, relics, trinkets, supplies",
                 "/nico stalker <peek|lunge|jumpscare|fight|leave|reset>",
+                "/nico copy <name> <from> <to> - save a build for Geek Squad",
                 "/nico clear            - remove Goon Verse hostiles within 64 blocks"}) {
             say(s, line);
         }

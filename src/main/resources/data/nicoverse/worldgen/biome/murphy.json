@@ -101,6 +101,8 @@
   [
    "nicoverse:dead_tree",
    "nicoverse:headstone",
+   "nicoverse:gibbet",
+   "nicoverse:crypt",
    "nicoverse:moonpetal"
   ],
   []

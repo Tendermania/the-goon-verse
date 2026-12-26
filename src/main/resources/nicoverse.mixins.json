@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "com.nicoverse.mixin",
   "compatibilityLevel": "JAVA_17",
-  "mixins": ["BiomeSourceMixin", "MultiNoiseBiomeSourceMixin"],
+  "mixins": ["BiomeSourceMixin", "ChunkGeneratorMixin", "MultiNoiseBiomeSourceMixin"],
   "injectors": {"defaultRequire": 1}
 }

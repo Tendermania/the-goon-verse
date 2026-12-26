@@ -79,10 +79,37 @@ public final class CommonEvents {
         p.addEffect(new MobEffectInstance(effect, 260, level, true, false, true));
     }
 
+    private static final java.util.Map<java.util.UUID, long[]> STANDING = new java.util.HashMap<>();
+
+    /** The dead ring around a quest arena gives way under anyone who stands dead still for 20 seconds. */
+    private static void decay(ServerPlayer p) {
+        net.minecraft.core.BlockPos under = p.blockPosition().below();
+        if (!p.level().getBlockState(under).is(Reg.DECAY_GRASS.get()) || p.isCreative() || p.isSpectator()) {
+            STANDING.remove(p.getUUID());
+            return;
+        }
+        long[] at = STANDING.get(p.getUUID());
+        if (at == null || at[0] != under.asLong()) {
+            STANDING.put(p.getUUID(), new long[]{under.asLong(), 0});
+            return;
+        }
+        int ticks = (int) ++at[1];
+        if (ticks > 200 && ticks % 20 == 0) {
+            p.level().destroyBlockProgress(-p.getId(), under, Math.min(9, (ticks - 200) / 20));
+            p.level().playSound(null, under, net.minecraft.sounds.SoundEvents.GRAVEL_HIT, net.minecraft.sounds.SoundSource.BLOCKS, 1, 0.6F);
+        }
+        if (ticks >= 400) {
+            p.level().destroyBlockProgress(-p.getId(), under, -1);
+            p.level().destroyBlock(under, false);
+            STANDING.remove(p.getUUID());
+        }
+    }
+
     @SubscribeEvent
     public static void playerTick(TickEvent.PlayerTickEvent e) {
         if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p)) return;
         Stalking.tick(p);
+        decay(p);
         if (p.level().dimension() == Stalking.DREAM && p.getY() < 60) p.teleportTo(0.5, 81, -14.5);
         if (p.tickCount % 2 == 0 && carries(p, Trinket.Kind.LOOT_MAGNET) && !p.isShiftKeyDown() && !p.isSpectator()) {
             for (ItemEntity item : p.level().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(7),

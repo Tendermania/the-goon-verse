@@ -56,6 +56,20 @@ public record Canvas(ServerLevelAccessor level, BlockPos anchor, @Nullable Bound
         }
     }
 
+    /** A trader perched on the front edge of a throne seat whose top is {@code top} blocks above the anchor. */
+    public <T extends Mob> void seat(EntityType<T> type, int x, int top, int z) {
+        BlockPos p = anchor.offset(x, top, z);
+        if (!inside(p)) return;
+        T mob = type.create(level.getLevel());
+        if (mob == null) return;
+        mob.moveTo(p.getX() + 0.5, p.getY() - 0.56, p.getZ() + 0.12, 180, 0);
+        mob.yHeadRot = 180;
+        mob.yBodyRot = 180;
+        mob.setNoGravity(true);
+        mob.setPersistenceRequired();
+        level.addFreshEntity(mob);
+    }
+
     public <T extends Mob> void spawn(EntityType<T> type, int x, int y, int z, float yaw) {
         BlockPos p = anchor.offset(x, y, z);
         if (!inside(p)) return;

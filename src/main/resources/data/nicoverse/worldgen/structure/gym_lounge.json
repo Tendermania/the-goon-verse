@@ -1,7 +1,7 @@
 {
  "type": "nicoverse:landmark",
- "kind": "sky_shrine",
- "biomes": "#nicoverse:has_structure/sky_shrine",
+ "kind": "gym_lounge",
+ "biomes": "#nicoverse:has_structure/gym_lounge",
  "step": "surface_structures",
  "spawn_overrides": {},
  "terrain_adaptation": "beard_thin"

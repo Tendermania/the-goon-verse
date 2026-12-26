@@ -77,6 +77,10 @@ public final class Reg {
     public static final RegistryObject<Block> CIRCUIT_TURF = block("circuit_turf", () -> new Block(soil(MapColor.COLOR_GREEN)));
     public static final RegistryObject<Block> NIGHTMARE_SOIL = block("nightmare_soil", () -> new Block(soil(MapColor.COLOR_PURPLE)));
     public static final RegistryObject<Block> GYM_TURF = block("gym_turf", () -> new Block(soil(MapColor.COLOR_GRAY)));
+    public static final RegistryObject<Block> CONFETTI_TURF = block("confetti_turf", () -> new Block(soil(MapColor.COLOR_PINK)));
+    public static final RegistryObject<Block> DECAY_GRASS = block("decay_grass", () -> new Block(soil(MapColor.COLOR_BROWN)));
+    public static final RegistryObject<Block> FOOLS_GOLD = block("fools_gold", () -> new com.nicoverse.world.FoolsGoldBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(3.0F, 6).sound(SoundType.METAL).lightLevel(s -> 4)));
     public static final RegistryObject<Block> PIXEL_ORE = ore("pixel_ore", 3.0F);
     public static final RegistryObject<Block> RGB_ORE = ore("rgb_ore", 3.0F);
     public static final RegistryObject<Block> DREAMSTONE_ORE = ore("dreamstone_ore", 3.5F);

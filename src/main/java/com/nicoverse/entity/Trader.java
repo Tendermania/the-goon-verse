@@ -95,6 +95,7 @@ public class Trader extends Friendly implements Merchant {
 
     @Override
     public void tick() {
+        if (isNoGravity()) noPhysics = true; // sat on a throne, hips resting on the seat
         super.tick();
         if (!level().isClientSide && customer != null && (customer.distanceTo(this) > 8 || !customer.isAlive()
                 || customer.containerMenu == customer.inventoryMenu)) {

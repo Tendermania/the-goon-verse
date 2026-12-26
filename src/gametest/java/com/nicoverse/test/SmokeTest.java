@@ -226,7 +226,8 @@ public class SmokeTest {
         check(land.getChunkSource().getGenerator().getBiomeSource() instanceof PatchedBiomes p && p.nicoverse$patches() != null,
                 "biome patches installed, game biome source kept");
         Map<String, Block> ground = Map.of("nico", Reg.CIRCUIT_TURF.get(), "murphy", Reg.NIGHTMARE_SOIL.get(),
-                "gym", Reg.GYM_TURF.get(), "murphy_grove", Blocks.GRASS_BLOCK);
+                "gym", Reg.GYM_TURF.get(), "murphy_grove", Blocks.GRASS_BLOCK,
+                "nico_fun", Reg.CONFETTI_TURF.get());
         for (var e : ground.entrySet()) {
             var found = land.findClosestBiome3d(h -> h.is(Nicoverse.id(e.getKey())), new BlockPos(0, 80, 0), 6400, 32, 64);
             check(found != null, "biome " + e.getKey() + " exists");
@@ -250,13 +251,15 @@ public class SmokeTest {
             check(ores > 0, e.getKey() + " ore blocks: " + ores);
         }
         Map<String, EntityType<?>> bosses = new LinkedHashMap<>();
-        bosses.put("reddit_head", Reg.NICO_COCKROACH.get());
-        bosses.put("clown_head", Reg.COMEDY_PROFESSOR.get());
-        bosses.put("bling_palace", Reg.GOLDEN_KING.get());
+        bosses.put("reddit_head", Reg.GOLDEN_KING.get());
+        bosses.put("roach_base", Reg.NICO_COCKROACH.get());
+        bosses.put("clown_mansion", Reg.COMEDY_PROFESSOR.get());
         bosses.put("hotel", null);
         bosses.put("colosseum", Reg.MURPHYQUEST.get());
+        bosses.put("glass_village", Reg.BONG_WALKER.get());
         bosses.put("gym_castle", Reg.JAGG.get());
-        bosses.put("sky_shrine", Reg.JACK_BLACK.get());
+        bosses.put("gym_lounge", Reg.HIGH_ROLLER.get());
+        bosses.put("church", Reg.JACK_BLACK.get());
         for (var e : bosses.entrySet()) {
             Holder<Structure> h = land.registryAccess().registryOrThrow(Registries.STRUCTURE)
                     .getHolder(ResourceKey.create(Registries.STRUCTURE, Nicoverse.id(e.getKey()))).orElseThrow();

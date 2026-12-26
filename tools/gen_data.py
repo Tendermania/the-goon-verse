@@ -56,7 +56,7 @@ PROPS = {'energy_can': (6, 9), 'protein_tub': (10, 12), 'hotel_bed': (16, 9)}
 
 
 def block_models():
-    names = ['circuit_turf', 'nightmare_soil', 'gym_turf', 'pixel_ore', 'rgb_ore', 'dreamstone_ore', 'titan_ore',
+    names = ['confetti_turf', 'decay_grass', 'fools_gold', 'circuit_turf', 'nightmare_soil', 'gym_turf', 'pixel_ore', 'rgb_ore', 'dreamstone_ore', 'titan_ore',
              'neon_block', 'rgb_crystal', 'arcade_cabinet', 'energy_can', 'protein_tub', 'glitch_bloom', 'moonpetal',
              'void_white', 'void_black', 'hotel_bed', 'roach_scale_block']
     for b in names:
@@ -69,7 +69,7 @@ def block_models():
             faces = {f: {'texture': '#all'} for f in ('north', 'south', 'east', 'west', 'up', 'down')}
             model = {'parent': 'minecraft:block/block', 'textures': {'all': tex, 'particle': tex},
                      'elements': [{'from': [lo, 0, lo], 'to': [hi, h, hi], 'faces': faces}]}
-        elif b in ('circuit_turf', 'nightmare_soil', 'gym_turf'):
+        elif b in ('circuit_turf', 'nightmare_soil', 'gym_turf', 'confetti_turf', 'decay_grass'):
             model = {'parent': 'minecraft:block/cube_bottom_top', 'textures': {
                 'top': tex, 'side': tex + '_side', 'bottom': tex + '_bottom'}}
         else:
@@ -216,7 +216,7 @@ def lang():
     for p, v in (('helmet', "Jagg's Crown"), ('chestplate', "Jagg's Mantle"), ('leggings', "Jagg's Robe"),
                  ('boots', "Jagg's Boots")):
         L['item.nicoverse.regalia_' + p] = v
-    for b in ('circuit_turf', 'nightmare_soil', 'gym_turf', 'pixel_ore', 'rgb_ore', 'dreamstone_ore', 'titan_ore',
+    for b in ('confetti_turf', 'decay_grass', 'fools_gold', 'circuit_turf', 'nightmare_soil', 'gym_turf', 'pixel_ore', 'rgb_ore', 'dreamstone_ore', 'titan_ore',
               'neon_block', 'rgb_crystal', 'arcade_cabinet', 'energy_can', 'protein_tub', 'glitch_bloom', 'moonpetal',
               'void_white', 'void_black', 'hotel_bed', 'roach_scale_block'):
         L['block.nicoverse.' + b] = b.replace('_', ' ').title().replace('Rgb', 'RGB')
@@ -378,7 +378,7 @@ def loot():
                 {'type': 'minecraft:item', 'name': n(item), 'functions': [
                     {'function': 'minecraft:apply_bonus', 'enchantment': 'minecraft:fortune', 'formula': 'minecraft:ore_drops'},
                     {'function': 'minecraft:explosion_decay'}]}]}])]})
-    self_drop = ['circuit_turf', 'nightmare_soil', 'gym_turf', 'neon_block', 'rgb_crystal', 'arcade_cabinet',
+    self_drop = ['confetti_turf', 'circuit_turf', 'nightmare_soil', 'gym_turf', 'neon_block', 'rgb_crystal', 'arcade_cabinet',
                  'glitch_bloom', 'moonpetal', 'roach_scale_block']
     for b in self_drop + ['energy_can', 'protein_tub']:
         item = {'energy_can': 'energy_drink', 'protein_tub': 'protein_shake'}.get(b, b)
@@ -434,19 +434,19 @@ def tags():
         dump(p, {'replace': False, 'values': values})
 
     ores = [n(o) for o in ('pixel_ore', 'rgb_ore', 'dreamstone_ore', 'titan_ore')]
-    turf = [n(t) for t in ('circuit_turf', 'nightmare_soil', 'gym_turf')]
+    turf = [n(t) for t in ('circuit_turf', 'nightmare_soil', 'gym_turf', 'confetti_turf', 'decay_grass')]
     tag(os.path.join(MC, 'tags/blocks/dirt.json'), turf)
     tag(os.path.join(MC, 'tags/blocks/mineable/shovel.json'), turf)
     tag(os.path.join(MC, 'tags/blocks/mineable/pickaxe.json'),
-        ores + [n('neon_block'), n('rgb_crystal'), n('arcade_cabinet'), n('roach_scale_block')])
+        ores + [n('fools_gold'), n('neon_block'), n('rgb_crystal'), n('arcade_cabinet'), n('roach_scale_block')])
     tag(os.path.join(MC, 'tags/blocks/needs_iron_tool.json'), [n('pixel_ore'), n('rgb_ore')])
     tag(os.path.join(MC, 'tags/blocks/needs_diamond_tool.json'), [n('dreamstone_ore'), n('titan_ore')])
     tag(os.path.join(RES, 'data/forge/tags/blocks/ores.json'), ores)
-    where = {'reddit_head': ['nico'], 'clown_head': ['nico'], 'bling_palace': ['nico'], 'hotel': ['murphy'],
-             'colosseum': ['murphy', 'murphy_grove'], 'gym_castle': ['gym'], 'sky_shrine': ['murphy_grove']}
+    where = {'reddit_head': ['nico', 'nico_fun'], 'roach_base': ['nico'], 'clown_mansion': ['nico_fun'], 'hotel': ['murphy'],
+             'colosseum': ['murphy', 'murphy_grove'], 'glass_village': ['murphy_grove'], 'gym_castle': ['gym'],
+             'gym_lounge': ['gym'], 'church': ['gym']}
     for k, v in where.items():
         tag(os.path.join(D, 'tags/worldgen/biome/has_structure', k + '.json'), [n(b) for b in v])
-    tag(os.path.join(MC, 'tags/worldgen/biome/is_overworld.json'), [n(b) for b in ('nico', 'murphy', 'murphy_grove', 'gym')])
 
 
 # ================================================================ worldgen
@@ -468,12 +468,17 @@ def worldgen():
     def rarity(c):
         return {'type': 'minecraft:rarity_filter', 'chance': c}
 
-    for g in ('nico', 'murphy', 'gym'):
+    for g in ('nico', 'fun', 'murphy', 'gym'):
         configured('ground_' + g, n('decor'), {'kind': 'ground_' + g})
         placed('ground_' + g, [])
     for kind, place in (('data_tree', [rarity(2), square]), ('rgb_cluster', [rarity(3), square]),
                         ('arcade', [rarity(14), square]), ('dead_tree', [times(3), square]),
-                        ('headstone', [rarity(3), square]), ('weights', [rarity(4), square])):
+                        ('headstone', [rarity(3), square]),
+                        ('server_rack', [rarity(9), square]), ('sat_dish', [rarity(16), square]),
+                        ('egg_clutch', [rarity(11), square]), ('balloons', [rarity(3), square]),
+                        ('jack_box', [rarity(10), square]), ('meme_board', [rarity(12), square]),
+                        ('candy_tree', [rarity(2), square]), ('gibbet', [rarity(12), square]), ('crypt', [rarity(20), square]),
+                        ('giant_flask', [rarity(7), square]), ('tube_arch', [rarity(9), square]), ('weights', [rarity(4), square])):
         configured(kind, n('decor'), {'kind': kind})
         placed(kind, place + [biome_filter])
 
@@ -526,30 +531,33 @@ def worldgen():
             'features': features})
 
     make('nico', (0x2a1660, 0x8a5ae0, 0x20e0d0, 0x102040, 0x30d080, 0x30d0c0),
-         [spawner('claude_burger', 45, 1, 3), spawner('joker', 35, 1, 2), spawner('roachling', 35, 2, 4)],
-         [], 'nico', ['pixel_ore', 'rgb_ore'],
-         [n('data_tree'), n('rgb_cluster'), n('arcade'), n('glitch_bloom'), n('energy_can')], ('minecraft:end_rod', 0.0006))
+         [spawner('claude_burger', 45, 1, 3), spawner('roachling', 40, 2, 4)], [], 'nico', ['pixel_ore', 'rgb_ore'],
+         [n('data_tree'), n('rgb_cluster'), n('arcade'), n('server_rack'), n('sat_dish'), n('egg_clutch'),
+          n('glitch_bloom'), n('energy_can')], ('minecraft:end_rod', 0.0006))
+    make('nico_fun', (0x5ab4ff, 0xffc8f0, 0x40d0e0, 0x102040, 0x70e060, 0x50d050),
+         [spawner('joker', 60, 1, 3)], [], 'fun', ['pixel_ore', 'rgb_ore'],
+         [n('balloons'), n('jack_box'), n('meme_board'), n('candy_tree'), n('glitch_bloom')], ('minecraft:note', 0.0004))
     make('murphy', (0x1a1030, 0x241a38, 0x2a2050, 0x0a0618, 0x4a3a62, 0x3a2a52),
          base_monsters + [spawner('minecraft:enderman', 6, 1, 1)], [], 'murphy', ['dreamstone_ore'],
-         [n('dead_tree'), n('headstone'), n('moonpetal')], ('minecraft:ash', 0.02), rain=False)
-    make('murphy_grove', (0x8ab8ff, 0xd8e0ff, 0x4a90e0, 0x102a50, 0x86c25a, 0x6ab04a), [],
+         [n('dead_tree'), n('headstone'), n('gibbet'), n('crypt'), n('moonpetal')], ('minecraft:ash', 0.02), rain=False)
+    make('murphy_grove', (0x8ab8ff, 0xd8e0ff, 0x40e0b0, 0x103a40, 0x7ac85a, 0x5ab84a), [],
          [spawner('chill_pup', 10, 1, 3), spawner('bong_walker', 8, 1, 2), spawner('minecraft:rabbit', 4, 2, 3)],
-         None, ['dreamstone_ore'], ['minecraft:trees_plains', 'minecraft:flower_plains', 'minecraft:patch_grass_plain',
-                                    n('moonpetal')])
+         None, ['dreamstone_ore'], [n('giant_flask'), n('tube_arch'), 'minecraft:trees_plains', 'minecraft:flower_plains',
+                                    'minecraft:patch_grass_plain', n('moonpetal')])
     make('gym', (0xd86050, 0xe8b0a0, 0x3060a0, 0x101830, 0x7a7a60, 0x8a6a50),
-         [spawner('crashout', 50, 1, 3), spawner('minecraft:zombie', 20, 1, 2)], [], 'gym', ['titan_ore'],
-         [n('weights'), n('protein_tub')], None, temp=1.2, rain=False)
+         [spawner('crashout', 50, 1, 3), spawner('fuse_fiend', 25, 1, 2), spawner('minecraft:zombie', 15, 1, 2)], [], 'gym',
+         ['titan_ore'], [n('weights'), n('protein_tub')], None, temp=1.2, rain=False)
     make('negative_space', (0, 0, 0, 0, 0, 0), [], [], None, [], [], ('minecraft:white_ash', 0.03), rain=False)
 
-    for kind in ('reddit_head', 'clown_head', 'bling_palace', 'hotel', 'colosseum', 'gym_castle', 'sky_shrine'):
+    for kind in ('reddit_head', 'roach_base', 'clown_mansion', 'hotel', 'colosseum', 'glass_village', 'gym_castle',
+                 'gym_lounge', 'church'):
         dump(os.path.join(W, 'structure', kind + '.json'), {
             'type': n('landmark'), 'kind': kind, 'biomes': f'#nicoverse:has_structure/{kind}',
             'step': 'surface_structures', 'spawn_overrides': {}, 'terrain_adaptation': 'beard_thin'})
     for name, members, spacing, separation, salt in (
-            ('nico_landmarks', [('reddit_head', 3), ('clown_head', 3), ('bling_palace', 2)], 11, 7, 81726354),
-            ('murphy_landmarks', [('hotel', 1), ('colosseum', 1)], 12, 7, 19283746),
-            ('gym_landmarks', [('gym_castle', 1)], 9, 5, 56473829),
-            ('grove_landmarks', [('sky_shrine', 1)], 10, 6, 74839201)):
+            ('nico_landmarks', [('roach_base', 3), ('clown_mansion', 3), ('reddit_head', 2)], 15, 9, 81726354),
+            ('murphy_landmarks', [('hotel', 3), ('colosseum', 2), ('glass_village', 3)], 15, 9, 19283746),
+            ('gym_landmarks', [('gym_castle', 2), ('church', 2), ('gym_lounge', 2)], 12, 8, 56473829)):
         dump(os.path.join(W, 'structure_set', name + '.json'), {
             'structures': [{'structure': n(m), 'weight': w} for m, w in members],
             'placement': {'type': 'minecraft:random_spread', 'spacing': spacing, 'separation': separation, 'salt': salt}})

@@ -32,14 +32,8 @@
     "maxCount": 3
    },
    {
-    "type": "nicoverse:joker",
-    "weight": 35,
-    "minCount": 1,
-    "maxCount": 2
-   },
-   {
     "type": "nicoverse:roachling",
-    "weight": 35,
+    "weight": 40,
     "minCount": 2,
     "maxCount": 4
    }
@@ -97,6 +91,9 @@
    "nicoverse:data_tree",
    "nicoverse:rgb_cluster",
    "nicoverse:arcade",
+   "nicoverse:server_rack",
+   "nicoverse:sat_dish",
+   "nicoverse:egg_clutch",
    "nicoverse:glitch_bloom",
    "nicoverse:energy_can"
   ],

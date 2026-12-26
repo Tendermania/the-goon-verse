@@ -37,7 +37,7 @@ public final class BiomeInjector {
         // Superflat and custom worlds are left alone.
         if (!(current instanceof MultiNoiseBiomeSource) || !(current instanceof PatchedBiomes patched)) return;
         Registry<Biome> biomes = server.registryAccess().registryOrThrow(Registries.BIOME);
-        patched.nicoverse$setPatches(new BiomePatches(biome(biomes, "nico"), biome(biomes, "murphy"),
+        patched.nicoverse$setPatches(new BiomePatches(biome(biomes, "nico"), biome(biomes, "nico_fun"), biome(biomes, "murphy"),
                 biome(biomes, "murphy_grove"), biome(biomes, "gym"), seed));
         try {
             // The feature order was worked out without our biomes, so work it out again.

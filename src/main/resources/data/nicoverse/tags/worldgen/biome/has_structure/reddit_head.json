@@ -1,6 +1,7 @@
 {
  "replace": false,
  "values": [
-  "nicoverse:nico"
+  "nicoverse:nico",
+  "nicoverse:nico_fun"
  ]
 }
