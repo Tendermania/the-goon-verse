@@ -81,7 +81,8 @@ def all_(mat):
 
 # ------------------------------------------------------------------ head
 def head(face_mat, hair_m, skin_m, y=24, curls=0, glasses=None, short_hair=True, extra=(), children=(),
-         z=0, w=8, h=9, d=8, left=None, right=None, back=None, top=None):
+         z=0, w=8, h=9, d=8, left=None, right=None, back=None, top=None,
+         curl_top=None):
     hw = w / 2
     fbox = face_mat['box']
     sheet = face_mat['sheet']
@@ -92,6 +93,7 @@ def head(face_mat, hair_m, skin_m, y=24, curls=0, glasses=None, short_hair=True,
         cubes += [C(-hw, y + h - 1, z - d / 2, w, 2, d, hair_m, inflate=0.25, front=face_proj),
                   C(-hw, y + 3, z + d / 2 - 2, w, h - 3, 2, hair_m, inflate=0.3, back=back or hair_m)]
     if curls:  # a cloud of chunky curls framing the face
+        first_curl = len(cubes)
         r = curls
         cubes += [C(-hw - r, y + 3, z - 2, r, h - 2, d - 1, hair_m),
                   C(hw, y + 3, z - 2, r, h - 2, d - 1, hair_m),
@@ -104,6 +106,14 @@ def head(face_mat, hair_m, skin_m, y=24, curls=0, glasses=None, short_hair=True,
                  (-2, y + h, -d / 2 - 0.4)]
         for i, (sx, sy, sz) in enumerate(spots):
             cubes.append(C(sx, sy, z + sz, 2, 2, 2, hair_m, inflate=0.15 * (i % 3)))
+        if curl_top is not None:  # hats: nothing may poke out above the brim
+            under = []
+            for c in cubes[first_curl:]:
+                if c.o[1] >= curl_top - 0.5:
+                    continue
+                c.s = type(c.s)((c.s[0], min(c.s[1], curl_top - c.o[1] - c.inflate), c.s[2]))
+                under.append(c)
+            cubes[first_curl:] = under
     if glasses:  # 3D frames sat exactly over the glasses painted on the sheet
         (gx0, gy0, gx1, gy1), colour = glasses
         cx0, cy0, cx1, cy1 = fbox
@@ -465,7 +475,7 @@ def stalker():
     face_m = D(s, (244, 76, 408, 275))
     bf = D(s, (1241, 76, 1504, 276), region=(-4.5, 4.5, 30.5, 36.5))
     bk = dict(front=bf, back=bf)
-    hd = head(face_m, hair_m, skin_m, curls=1, glasses=((240, 158, 414, 212), '0c0c0e'), short_hair=False,
+    hd = head(face_m, hair_m, skin_m, curls=1, curl_top=30.5, glasses=((240, 158, 414, 212), '0c0c0e'), short_hair=False,
               extra=[C(-4.5, 30.5, -4.5, 9, 4.5, 9, beanie, **bk), C(-3.5, 35, -3.5, 7, 1.5, 7, beanie, **bk)])
     needles = []
     for i in range(4):
@@ -873,7 +883,7 @@ def jack_black():
 
     def taper(count, i):
         """Fat at the root, clearly thinner block by block, a narrow end."""
-        return {3: (1.45, 1.15, 0.72), 4: (1.5, 1.22, 1.0, 0.64), 5: (1.55, 1.3, 1.12, 0.92, 0.62)}[count][i]
+        return {3: (1.42, 0.98, 0.5), 4: (1.45, 1.08, 0.78, 0.45), 5: (1.5, 1.2, 0.95, 0.68, 0.42)}[count][i]
 
     def traced(n, to_model, path, widths, depths, shade=0, thick=0.72):
         points = [to_model(*p) for p in path]
@@ -884,8 +894,8 @@ def jack_black():
         scale = 61 if to_model is px else 92
         if to_model is px:  # a short narrow step past the end of every strand
             (ax, ay), (bx, by) = points[-2], points[-1]
-            points = points[:-1] + [(ax + (bx - ax) * 1.15, ay + (by - ay) * 1.15),
-                                    (ax + (bx - ax) * 2.3, ay + (by - ay) * 2.3)]
+            points = points[:-1] + [(ax + (bx - ax) * 0.78, ay + (by - ay) * 0.78),
+                                    (ax + (bx - ax) * 1.16, ay + (by - ay) * 1.16)]
             widths, depths = widths + [widths[-1]], depths + [depths[-1]]
         boxes = [box(f'lk{n}_{i}', black[(shade + i) % 3], points[i], points[i + 1], widths[i] / scale
                      * (taper(len(widths), i) if to_model is px else (1.2, 0.85, 0.55)[i] * 1.15),
@@ -948,25 +958,36 @@ def jack_black():
     n = 32
     for side in (-1, 1):
         for (x0, y0), (x1, y1), width, z0, z1 in temples:
+            # two staggered strands rather than one broad plate
+            for shift, short, out in ((-0.75, 0.0, 0.0), (0.75, 1.0, 0.45)):
+                start = (side * (x0 + out), y0)
+                end = (side * (x1 + out), y1 + short)
+                mid = (side * (x0 + out + (x1 - x0) * 0.6), y0 + (end[1] - y0) * 0.6)
+                za, zb = z0 + shift, z1 + shift
+                zm = za + (zb - za) * 0.6
+                first = box(f'lk{n}_0', black[n % 3], start, mid, width * 0.6, za, zm, side * (8 + shift * 9), 1.05)
+                last = box(f'lk{n}_1', black[(n + 1) % 3], mid, end, width * 0.34, zm, zb, -side * 8, 1.05)
+                dark.append(P(f'lk{n}_0r', first.pivot, [], [first, last]))
+                n += 1
+
+    middle = [  # (from x y z, to x y z): short chunky tufts raked back, so the side has depth between top and bottom
+        ((4.3, 31.4, -2.2), (6.7, 33.0, 0.6)), ((4.4, 30.0, -1.2), (6.9, 31.0, 1.8)),
+        ((4.5, 31.6, 0.0), (7.0, 32.8, 3.2)), ((4.4, 29.8, 1.0), (6.8, 30.2, 4.6)),
+        ((4.3, 31.0, 2.2), (6.6, 31.6, 5.8)),
+        ((4.4, 30.6, -2.4), (6.3, 28.4, -0.4)), ((4.6, 30.0, -0.8), (6.8, 27.8, 1.8)),
+        ((4.5, 30.6, 0.8), (6.9, 28.6, 3.8)), ((4.4, 28.8, -1.2), (6.0, 26.2, 0.6)),
+        ((4.1, 31.0, -1.0), (5.3, 27.8, 0.0)), ((4.1, 31.0, 0.6), (5.6, 27.4, 1.8)),
+        ((4.1, 30.8, 2.2), (5.6, 27.2, 3.6)), ((4.1, 29.4, -0.2), (5.0, 26.4, 0.8)),
+        ((4.1, 29.2, 1.6), (5.2, 26.2, 2.8)),
+        ((4.1, 31.6, -3.2), (5.3, 29.2, -2.6)), ((4.2, 30.4, -2.8), (5.5, 27.8, -1.6)),
+        ((4.1, 29.4, -2.0), (5.2, 27.2, -0.6))]
+    for side in (-1, 1):
+        for (x0, y0, z0), (x1, y1, z1) in middle:
             start, end = (side * x0, y0), (side * x1, y1)
             mid = (side * (x0 + (x1 - x0) * 0.6), y0 + (y1 - y0) * 0.6)
             zm = z0 + (z1 - z0) * 0.6
-            first = box(f'lk{n}_0', black[n % 3], start, mid, width * 0.65, z0, zm, side * 8, 2.0)
-            last = box(f'lk{n}_1', black[(n + 1) % 3], mid, end, width * 0.36, zm, z1, -side * 8, 2.0)
-            dark.append(P(f'lk{n}_0r', first.pivot, [], [first, last]))
-            n += 1
-
-    juts = [  # (from, to, width, z from, z to), mirrored: out, and raked back so they show in profile
-        ((3.8, 31.8), (8.4, 34.2), 2.9, -0.8, 1.8), ((4.0, 30.6), (8.6, 30.8), 2.8, 0.2, 4.0),
-        ((4.0, 29.4), (8.0, 27.4), 2.6, -0.2, 3.0), ((3.8, 31.0), (7.4, 32.0), 2.8, 2.0, 6.4),
-        ((3.6, 28.6), (7.0, 25.6), 2.5, 2.0, 5.6)]
-    for side in (-1, 1):
-        for (x0, y0), (x1, y1), width, z0, z1 in juts:
-            start, end = (side * x0, y0), (side * x1, y1)
-            mid = (side * (x0 + (x1 - x0) * 0.55), y0 + (y1 - y0) * 0.55)
-            zm = z0 + (z1 - z0) * 0.55
-            first = box(f'lk{n}_0', black[n % 3], start, mid, width, z0, zm, side * 9, 0.8)
-            last = box(f'lk{n}_1', black[(n + 1) % 3], mid, end, width * 0.5, zm, z1, -side * 9, 0.8)
+            first = box(f'lk{n}_0', black[n % 3], start, mid, 2.3, z0, zm, side * 9, 0.95)
+            last = box(f'lk{n}_1', black[(n + 1) % 3], mid, end, 1.3, zm, z1, -side * 9, 0.95)
             dark.append(P(f'lk{n}_0r', first.pivot, [], [first, last]))
             n += 1
 
@@ -998,11 +1019,11 @@ def jack_black():
         ((0.0, 32.2, -1.6), (0.0, 45.5, -1.2), 5.6, 0, 0.5, 2, 3), ((0.0, 32.0, 0.8), (0.0, 39.0, 7.6), 5.4, 0, 0.5, 0, 5),
         ((0.0, 29.6, 2.4), (0.0, 31.2, 11.2), 4.8, 0, 0.5, 1, 7),
         # pairs stepping down from it
-        ((-2.4, 31.8, -1.2), (-6.2, 41.4, 0.8), 4.3, -4, 0.45, 1, 3), ((2.4, 31.8, -1.2), (6.2, 41.4, 0.8), 4.3, -4, 0.45, 0, 3),
-        ((-3.0, 31.0, -0.2), (-9.4, 37.4, 3.0), 3.9, -5, 0.45, 2, 4), ((3.0, 31.0, -0.2), (9.4, 37.4, 3.0), 3.9, -5, 0.45, 1, 4),
-        ((-3.2, 30.0, 1.0), (-10.0, 33.0, 5.6), 3.5, -6, 0.45, 0, 5), ((3.2, 30.0, 1.0), (10.0, 33.0, 5.6), 3.5, -6, 0.45, 2, 5),
+        ((-2.4, 31.8, -1.2), (-4.6, 41.6, 0.8), 4.3, -4, 0.45, 1, 3), ((2.4, 31.8, -1.2), (4.6, 41.6, 0.8), 4.3, -4, 0.45, 0, 3),
+        ((-3.0, 31.0, -0.2), (-7.2, 38.0, 3.0), 3.9, -5, 0.45, 2, 4), ((3.0, 31.0, -0.2), (7.2, 38.0, 3.0), 3.9, -5, 0.45, 1, 4),
+        ((-3.2, 30.0, 1.0), (-8.2, 33.8, 5.6), 3.5, -6, 0.45, 0, 5), ((3.2, 30.0, 1.0), (8.2, 33.8, 5.6), 3.5, -6, 0.45, 2, 5),
         # front: one long loose bang and two shorter ones over the hairline
-        ((0.8, 33.8, -3.4), (3.8, 29.0, -5.8), 2.8, -8, 0.4, 2, 0), ((-1.2, 33.8, -3.4), (-3.6, 30.4, -5.4), 2.2, 7, 0.4, 0, 0)]
+        ((0.8, 33.8, -3.4), (2.8, 28.9, -5.8), 2.8, -8, 0.4, 2, 0), ((-1.2, 33.8, -3.4), (-2.6, 30.3, -5.4), 2.2, 7, 0.4, 0, 0)]
     bright = [wedge(n, *v) for n, v in enumerate(blades)]
     core = [C(x, y, z, w, h, d, rose[0][0], left=rose[0][1], right=rose[0][1]) for x, y, z, w, h, d in (
         (-4.6, 30.8, -3.6, 9.2, 3.4, 7.8), (-4.4, 25.8, 2.0, 8.8, 5.8, 3.0),
@@ -1012,7 +1033,7 @@ def jack_black():
     bright += tufts
     brow_band, tufts = hairline('lk', black, ((-3.7, 29.5, 1.9, -12), (-2.4, 30.1, 1.7, 8), (-1.1, 29.6, 1.9, -6), (0.2, 30.3, 1.6, 10),
                                           (1.4, 29.7, 1.9, 5), (2.6, 30.2, 1.7, -10), (3.7, 29.4, 1.8, 12)))
-    dark_cap = cap(black[1]) + brow_band
+    dark_cap = cap(black[1])[:2] + brow_band
     dark += tufts
 
     head_p = P('head', (0, 24, 0), face, [P('hair', (0, 24, 0), dark_cap + [C(x, y, z, w, h, d, black[0][0], left=black[0][1], right=black[0][1]) for x, y, z, w, h, d in (
