@@ -873,7 +873,7 @@ def jack_black():
 
     def taper(count, i):
         """Fat at the root, clearly thinner block by block, a narrow end."""
-        return {3: (1.42, 0.98, 0.5), 4: (1.45, 1.08, 0.78, 0.45), 5: (1.5, 1.2, 0.95, 0.68, 0.42)}[count][i]
+        return {3: (1.45, 1.15, 0.72), 4: (1.5, 1.22, 1.0, 0.64), 5: (1.55, 1.3, 1.12, 0.92, 0.62)}[count][i]
 
     def traced(n, to_model, path, widths, depths, shade=0, thick=0.72):
         points = [to_model(*p) for p in path]
@@ -884,8 +884,8 @@ def jack_black():
         scale = 61 if to_model is px else 92
         if to_model is px:  # a short narrow step past the end of every strand
             (ax, ay), (bx, by) = points[-2], points[-1]
-            points = points[:-1] + [(ax + (bx - ax) * 0.78, ay + (by - ay) * 0.78),
-                                    (ax + (bx - ax) * 1.16, ay + (by - ay) * 1.16)]
+            points = points[:-1] + [(ax + (bx - ax) * 1.15, ay + (by - ay) * 1.15),
+                                    (ax + (bx - ax) * 2.3, ay + (by - ay) * 2.3)]
             widths, depths = widths + [widths[-1]], depths + [depths[-1]]
         boxes = [box(f'lk{n}_{i}', black[(shade + i) % 3], points[i], points[i + 1], widths[i] / scale
                      * (taper(len(widths), i) if to_model is px else (1.2, 0.85, 0.55)[i] * 1.15),
@@ -956,6 +956,20 @@ def jack_black():
             dark.append(P(f'lk{n}_0r', first.pivot, [], [first, last]))
             n += 1
 
+    juts = [  # (from, to, width, z from, z to), mirrored: out, and raked back so they show in profile
+        ((3.8, 31.8), (8.4, 34.2), 2.9, -0.8, 1.8), ((4.0, 30.6), (8.6, 30.8), 2.8, 0.2, 4.0),
+        ((4.0, 29.4), (8.0, 27.4), 2.6, -0.2, 3.0), ((3.8, 31.0), (7.4, 32.0), 2.8, 2.0, 6.4),
+        ((3.6, 28.6), (7.0, 25.6), 2.5, 2.0, 5.6)]
+    for side in (-1, 1):
+        for (x0, y0), (x1, y1), width, z0, z1 in juts:
+            start, end = (side * x0, y0), (side * x1, y1)
+            mid = (side * (x0 + (x1 - x0) * 0.55), y0 + (y1 - y0) * 0.55)
+            zm = z0 + (z1 - z0) * 0.55
+            first = box(f'lk{n}_0', black[n % 3], start, mid, width, z0, zm, side * 9, 0.8)
+            last = box(f'lk{n}_1', black[(n + 1) % 3], mid, end, width * 0.5, zm, z1, -side * 9, 0.8)
+            dark.append(P(f'lk{n}_0r', first.pivot, [], [first, last]))
+            n += 1
+
     # powered: Super Saiyan Rose.  Big wedges swept up and back, no two the same height or width.
     rose = [(matte('f794bb'), matte('c65c89')), (matte('e8729f'), matte('ae4673')), (matte('fba9c6'), matte('d27093'))]
 
@@ -980,12 +994,13 @@ def jack_black():
         return child[0]
 
     blades = [  # base, tip, width, curl, depth, shade, hook (turns the tip back upward)
-        # middle row, a fan seen from the side: up, up and back, straight back
-        ((0.4, 32.2, -1.8), (1.8, 41.0, -1.4), 5.2, -5, 0.5, 2, 3), ((-0.8, 32.0, 0.8), (-2.8, 39.0, 7.4), 5.4, -4, 0.5, 0, 5),
-        ((0.8, 29.6, 2.4), (1.8, 31.2, 11.2), 4.8, -3, 0.5, 1, 7),
-        # sides: slimmer, at angles between the middle ones, so the profile shows six separate points
-        ((-2.8, 31.4, -1.2), (-8.4, 39.0, 2.0), 3.7, -8, 0.4, 1, 3), ((2.8, 31.4, -1.2), (7.0, 40.0, 2.0), 3.8, -8, 0.4, 0, 3),
-        ((-3.2, 30.4, 1.0), (-10.0, 34.0, 5.6), 3.8, -9, 0.45, 0, 7), ((3.2, 30.6, 1.0), (9.8, 35.4, 6.0), 3.8, -9, 0.45, 2, 7),
+        # the one tall point, with two lower ones behind it on the same centre line
+        ((0.0, 32.2, -1.6), (0.0, 45.5, -1.2), 5.6, 0, 0.5, 2, 3), ((0.0, 32.0, 0.8), (0.0, 39.0, 7.6), 5.4, 0, 0.5, 0, 5),
+        ((0.0, 29.6, 2.4), (0.0, 31.2, 11.2), 4.8, 0, 0.5, 1, 7),
+        # pairs stepping down from it
+        ((-2.4, 31.8, -1.2), (-6.2, 41.4, 0.8), 4.3, -4, 0.45, 1, 3), ((2.4, 31.8, -1.2), (6.2, 41.4, 0.8), 4.3, -4, 0.45, 0, 3),
+        ((-3.0, 31.0, -0.2), (-9.4, 37.4, 3.0), 3.9, -5, 0.45, 2, 4), ((3.0, 31.0, -0.2), (9.4, 37.4, 3.0), 3.9, -5, 0.45, 1, 4),
+        ((-3.2, 30.0, 1.0), (-10.0, 33.0, 5.6), 3.5, -6, 0.45, 0, 5), ((3.2, 30.0, 1.0), (10.0, 33.0, 5.6), 3.5, -6, 0.45, 2, 5),
         # front: one long loose bang and two shorter ones over the hairline
         ((0.8, 33.8, -3.4), (3.8, 29.0, -5.8), 2.8, -8, 0.4, 2, 0), ((-1.2, 33.8, -3.4), (-3.6, 30.4, -5.4), 2.2, 7, 0.4, 0, 0)]
     bright = [wedge(n, *v) for n, v in enumerate(blades)]
