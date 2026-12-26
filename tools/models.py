@@ -850,35 +850,71 @@ def jack_black():
     matte = lambda h: M('matte', rgb(h))
     black = [(matte('2a2527'), matte('17141a')), (matte('1f1b1d'), matte('100e11')), (matte('252023'), matte('141115'))]
 
-    # base form: the hair of the footage.  Big blocks, each lock stepping and turning as it goes out: two long
-    # points on top, a fan of locks straight out to the sides, short ones by the jaw and four bangs.
-    # (base, tip, width, bend per block, lean per block, twist)
-    rest = [
-        ((-0.9, 32.2, -0.6), (-2.6, 41.0, -1.0), 3.8, -6, 9, 22), ((1.3, 32.2, 0.2), (3.4, 39.2, 0.2), 3.4, -8, -11, -18),
-        ((-2.6, 32.0, -1.2), (-8.4, 37.0, -1.8), 3.0, -5, 13, -26), ((2.6, 32.0, -1.0), (7.4, 35.6, -1.4), 3.2, -6, 14, 24),
-        ((-3.4, 31.2, -1.8), (-11.0, 32.4, -2.2), 2.8, -4, 12, 18), ((3.4, 31.2, -1.8), (10.8, 31.6, -2.2), 2.8, -4, 14, -20),
-        ((-3.7, 29.4, -1.4), (-9.6, 29.6, -1.0), 2.5, 4, 13, -30), ((3.7, 29.6, -1.4), (10.0, 27.8, -1.2), 2.5, 4, 11, 28),
-        ((-3.8, 28.2, 0.4), (-7.8, 26.2, 0.8), 2.2, 6, 14, 20), ((3.8, 28.0, 0.4), (8.4, 25.2, 0.8), 2.2, 6, 12, -22),
-        ((-1.6, 32.4, 1.4), (-4.8, 38.6, 4.6), 3.4, -12, 7, 36), ((1.8, 32.4, 1.6), (5.4, 37.0, 5.2), 3.2, -12, -8, -34),
-        ((0.0, 31.8, 2.8), (0.4, 36.4, 8.8), 3.6, -16, 4, 14), ((-3.2, 30.2, 2.6), (-8.4, 31.8, 6.2), 3.0, -10, 11, -16),
-        ((3.2, 30.2, 2.6), (8.4, 31.4, 6.0), 3.0, -10, 11, 18), ((0.0, 29.4, 3.4), (0.0, 28.8, 9.6), 3.4, -15, 0, -24),
-        ((-2.2, 27.4, 3.4), (-4.8, 24.2, 6.8), 2.7, -12, 6, 30), ((2.2, 27.4, 3.4), (4.8, 24.2, 6.8), 2.7, -12, 6, -30)]
-    bangs = [  # (base, tip, width, bend, lean, twist): they arch out from the crown and hang to the eyes
-        ((-1.7, 33.4, -3.3), (-4.4, 29.8, -5.4), 2.1, 15, -5, 12), ((0.3, 33.7, -3.4), (-1.5, 29.0, -5.7), 2.3, 16, -3, -8),
-        ((2.2, 33.5, -3.4), (2.1, 29.2, -5.6), 2.2, 16, 3, 10), ((3.5, 32.6, -3.2), (5.2, 29.2, -5.1), 1.8, 14, 5, -14)]
+    # base form: traced box by box off the reference.  Each entry is one lock, as the points its boxes run
+    # through and their widths, in that picture's own pixels.
+    def px(x, y):  # the full-head frame: 61 px per unit, face centre 680, chin 1060
+        return ((x - 680) / 61, 24 + (1060 - y) / 61)
 
-    def rest_lock(n, base, tip, width, bend, lean, twist, fringe=False):
-        # the blocks overlap and only narrow gently, ending square, as in the footage
-        sizes = (1.0, 0.86, 0.66)
-        if fringe:  # arch first, then fall
-            base_tip = [base[0] + (tip[0] - base[0]), tip[1] + 0.6, tip[2] + 0.7]
-            tip = base_tip
-        segments = [(share, width * k, 0 if i == 0 else bend, 0 if i == 0 else lean, twist * (1 - i * 0.7))
-                    for i, (share, k) in enumerate(zip((0.44, 0.34, 0.26), sizes))]
-        return lock(f'lk{n}', black[n % 3], base, tip, [(a, w * 1.16, b, c, d) for a, w, b, c, d in segments])
+    def close(x, y):  # the close-up of the brow: 92 px per unit, face centre 810, eyes 570
+        return ((x - 810) / 92, 27.75 + (570 - y) / 92)
 
-    dark = [rest_lock(n, *v) for n, v in enumerate(rest)]
-    dark += [rest_lock(18 + n, *v, fringe=True) for n, v in enumerate(bangs)]
+    def box(name, mats, start, end, width, z, z_end, twist, thick):
+        """One block from start to end, leaning wherever that takes it and turned a little on its own axis."""
+        main, side = mats
+        (x0, y0), (x1, y1) = start, end
+        dx, dy, dz = x1 - x0, y1 - y0, z_end - z
+        length = math.sqrt(dx * dx + dy * dy + dz * dz)
+        rot = (math.degrees(math.asin(-dz / length)), 0, math.degrees(math.atan2(dx, dy)))
+        depth = width * thick
+        cube = C(x0 - width / 2, y0 - 0.25, z - depth / 2, width, length + 0.5, depth, main,
+                 left=side, right=side, bottom=side)
+        turned = P(f'{name}_t', (x0, y0, z), [cube], rot=(0, twist, 0))
+        return P(name, (x0, y0, z), [], [turned], rot=rot)
+
+    def traced(n, to_model, path, widths, depths, shade=0, thick=0.72):
+        points = [to_model(*p) for p in path]
+        if to_model is px:
+            points = [(x * 0.9, y) for x, y in points]
+        else:  # the bangs stop at the eyes
+            points = [(x, y + 0.35 * i) for i, (x, y) in enumerate(points)]
+        scale = 61 if to_model is px else 92
+        boxes = [box(f'lk{n}_{i}', black[(shade + i) % 3], points[i], points[i + 1], widths[i] / scale * ((0.95, 0.98, 1.02, 1.0)[i] if to_model is px else 1.08),
+                     depths[i], depths[i + 1], (9, -7, 11)[(n + i) % 3], thick) for i in range(len(widths))]
+        # later boxes hang off the first, so the sway carries down the lock
+        return P(f'lk{n}_0r', boxes[0].pivot, [], boxes)
+
+    outline = [  # (points, widths, depth at each point)
+        ([(660, 540), (590, 310), (540, 170), (505, 90)], [165, 125, 80], [-1.0, -1.4, -1.6, -1.6]),
+        ([(610, 590), (500, 400), (450, 290)], [150, 100], [-2.4, -2.6, -2.4]),
+        ([(755, 590), (745, 430), (770, 340)], [125, 70], [-0.4, -0.4, -0.2]),
+        ([(560, 570), (340, 450), (215, 385), (95, 345)], [165, 115, 70], [-1.0, -1.2, -1.2, -1.0]),
+        ([(520, 655), (285, 640), (75, 632)], [145, 112], [-2.2, -2.4, -2.2]),
+        ([(540, 735), (320, 775), (160, 720)], [140, 75], [-1.2, -1.2, -1.0]),
+        ([(540, 790), (400, 860), (300, 885)], [120, 75], [0.2, 0.4, 0.6]),
+        ([(800, 620), (960, 525), (1120, 488)], [160, 112], [-1.6, -2.0, -1.8]),
+        ([(820, 690), (1020, 690), (1215, 705)], [170, 130], [-0.8, -1.0, -0.8]),
+        ([(830, 760), (990, 815), (1125, 880)], [180, 100], [-2.0, -2.2, -2.0]),
+        ([(850, 800), (940, 900), (1060, 950)], [150, 90], [0.0, 0.2, 0.4])]
+    dark = [traced(n, px, path, widths, depths, n) for n, (path, widths, depths) in enumerate(outline)]
+    brow = [  # the four bangs, each arching out from the crown and stepping down to the eyes
+        ([(640, 190), (545, 330), (512, 445)], [190, 140], [-3.6, -5.0, -5.2]),
+        ([(880, 185), (765, 335), (708, 448), (690, 548)], [200, 140, 122], [-3.8, -5.3, -5.6, -5.5]),
+        ([(1015, 180), (1012, 345), (992, 478), (975, 545)], [200, 150, 105], [-3.8, -5.4, -5.6, -5.5]),
+        ([(1120, 220), (1200, 385), (1190, 490)], [160, 130], [-3.2, -4.7, -4.9])]
+    dark += [traced(16 + n, close, path, widths, depths, n, 0.55) for n, (path, widths, depths) in enumerate(brow)]
+    behind = [  # the same kind of boxes round the sides and back: (from, to, width, z from, z to)
+        ((-1.6, 32.6), (-4.6, 37.6), 3.4, 1.4, 4.4), ((1.8, 32.6), (5.0, 36.8), 3.4, 1.6, 4.8),
+        ((0.0, 32.0), (0.2, 36.0), 3.8, 2.6, 8.0), ((-3.0, 30.4), (-8.0, 31.6), 3.0, 2.4, 6.0),
+        ((3.0, 30.4), (8.0, 31.2), 3.0, 2.4, 6.0), ((0.0, 29.8), (0.0, 29.0), 3.8, 3.4, 8.8),
+        ((-2.2, 27.8), (-4.6, 24.6), 2.8, 3.4, 6.4), ((2.2, 27.8), (4.6, 24.6), 2.8, 3.4, 6.4)]
+    for n, (start, end, width, z0, z1) in enumerate(behind):
+        end = (end[0] * 0.66, 31 + (end[1] - 31) * 0.66)
+        width *= 0.85
+        end = (end[0], min(end[1], 33.6))
+        mid = ((start[0] + end[0]) / 2, (start[1] + end[1]) / 2)
+        first = box(f'lk{24 + n}_0', black[n % 3], start, mid, width, z0, (z0 + z1) / 2, 18 - n * 5, 0.75)
+        last = box(f'lk{24 + n}_1', black[(n + 1) % 3], mid, end, width * 0.72, (z0 + z1) / 2, z1, n * 5 - 18, 0.75)
+        dark.append(P(f'lk{24 + n}_0r', first.pivot, [], [first, last]))
 
     # powered: Super Saiyan Rose.  Everything stands up: long blades, thick at the root and drawn to a sharp
     # point, curving in like a flame, with two bangs left hanging.
@@ -905,7 +941,8 @@ def jack_black():
     bright = [power_lock(n, *v) for n, v in enumerate(blades)]
     bright += [power_lock(18 + n, *v) for n, v in enumerate(hanging)]
 
-    head_p = P('head', (0, 24, 0), face, [P('hair', (0, 24, 0), cap(black[1]), dark),
+    head_p = P('head', (0, 24, 0), face, [P('hair', (0, 24, 0), cap(black[1]) + [C(x, y, z, w, h, d, black[0][0], left=black[0][1], right=black[0][1]) for x, y, z, w, h, d in (
+                (-4.2, 30.2, -3.0, 8.4, 3.0, 6.0), (-2.2, 33.0, -2.4, 4.2, 1.6, 4.4))], dark),
                                           P('godhair', (0, 24, 0), cap(rose[1]), bright)])
 
     vest, dark_under = under, gi
