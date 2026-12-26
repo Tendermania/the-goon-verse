@@ -871,6 +871,10 @@ def jack_black():
         turned = P(f'{name}_t', (x0, y0, z), [cube], rot=(0, twist, 0))
         return P(name, (x0, y0, z), [], [turned], rot=rot)
 
+    def taper(count, i):
+        """Fat at the root, clearly thinner block by block, a narrow end."""
+        return {3: (1.42, 0.98, 0.5), 4: (1.45, 1.08, 0.78, 0.45), 5: (1.5, 1.2, 0.95, 0.68, 0.42)}[count][i]
+
     def traced(n, to_model, path, widths, depths, shade=0, thick=0.72):
         points = [to_model(*p) for p in path]
         if to_model is px:
@@ -878,7 +882,13 @@ def jack_black():
         else:  # the bangs stop at the eyes
             points = [(x, y + 0.35 * i) for i, (x, y) in enumerate(points)]
         scale = 61 if to_model is px else 92
-        boxes = [box(f'lk{n}_{i}', black[(shade + i) % 3], points[i], points[i + 1], widths[i] / scale * ((0.95, 0.98, 1.02, 1.0)[i] if to_model is px else 1.08),
+        if to_model is px:  # a short narrow step past the end of every strand
+            (ax, ay), (bx, by) = points[-2], points[-1]
+            points = points[:-1] + [(ax + (bx - ax) * 0.78, ay + (by - ay) * 0.78),
+                                    (ax + (bx - ax) * 1.16, ay + (by - ay) * 1.16)]
+            widths, depths = widths + [widths[-1]], depths + [depths[-1]]
+        boxes = [box(f'lk{n}_{i}', black[(shade + i) % 3], points[i], points[i + 1], widths[i] / scale
+                     * (taper(len(widths), i) if to_model is px else (1.2, 0.85, 0.55)[i] * 1.15),
                      depths[i], depths[i + 1], (9, -7, 11)[(n + i) % 3], thick) for i in range(len(widths))]
         # later boxes hang off the first, so the sway carries down the lock
         return P(f'lk{n}_0r', boxes[0].pivot, [], boxes)
@@ -912,38 +922,69 @@ def jack_black():
         width *= 0.85
         end = (end[0], min(end[1], 33.6))
         mid = ((start[0] + end[0]) / 2, (start[1] + end[1]) / 2)
-        first = box(f'lk{24 + n}_0', black[n % 3], start, mid, width, z0, (z0 + z1) / 2, 18 - n * 5, 0.75)
-        last = box(f'lk{24 + n}_1', black[(n + 1) % 3], mid, end, width * 0.72, (z0 + z1) / 2, z1, n * 5 - 18, 0.75)
+        first = box(f'lk{24 + n}_0', black[n % 3], start, mid, width * 1.15, z0, (z0 + z1) / 2, 18 - n * 5, 0.75)
+        last = box(f'lk{24 + n}_1', black[(n + 1) % 3], mid, end, width * 0.56, (z0 + z1) / 2, z1, n * 5 - 18, 0.75)
         dark.append(P(f'lk{24 + n}_0r', first.pivot, [], [first, last]))
 
-    # powered: Super Saiyan Rose.  Everything stands up: long blades, thick at the root and drawn to a sharp
-    # point, curving in like a flame, with two bangs left hanging.
-    rose = [(matte('f794bb'), matte('c65c89')), (matte('e8709f'), matte('ae4673')), (matte('fdb4ce'), matte('da7a9e'))]
-    # (base, tip, width, curl in toward the middle, sweep back, shade, twist)
-    blades = [
-        ((0.0, 32.4, -1.6), (0.9, 46.0, -2.0), 4.6, -7, -3, 2, 12), ((-1.8, 32.4, -1.0), (-4.6, 44.0, -0.8), 4.2, -9, -4, 0, -20),
-        ((1.9, 32.4, -1.0), (5.6, 43.0, -0.8), 4.2, -9, -4, 0, 20), ((-2.9, 31.8, -0.6), (-8.6, 40.0, 0.0), 3.8, -12, -3, 1, 26),
-        ((2.9, 31.8, -0.6), (9.2, 39.0, 0.0), 3.8, -12, -3, 1, -26), ((-3.6, 30.6, -0.8), (-10.0, 35.0, -0.2), 3.2, -14, -2, 0, -14),
-        ((3.6, 30.6, -0.8), (10.4, 34.4, -0.2), 3.2, -14, -2, 2, 14), ((-3.9, 28.8, 0.2), (-8.2, 30.8, 1.4), 2.6, -13, 0, 1, 30),
-        ((3.9, 28.8, 0.2), (8.2, 30.6, 1.4), 2.6, -13, 0, 1, -30),
-        ((0.0, 32.6, 0.8), (-0.6, 44.6, 3.4), 4.6, 4, -9, 1, -34), ((-2.2, 32.2, 1.8), (-6.2, 41.4, 5.4), 4.0, -6, -9, 2, 18),
-        ((2.2, 32.2, 1.8), (6.4, 40.8, 5.4), 4.0, -6, -9, 0, -18), ((0.0, 31.0, 3.0), (0.4, 39.0, 9.0), 4.4, 3, -12, 2, 8),
-        ((-3.0, 29.8, 2.8), (-8.0, 35.0, 7.0), 3.4, -8, -10, 0, -24), ((3.0, 29.8, 2.8), (8.0, 34.8, 7.0), 3.4, -8, -10, 1, 24),
-        ((0.0, 29.0, 3.4), (0.0, 32.4, 9.8), 3.8, 0, -12, 1, -12), ((-2.2, 27.4, 3.4), (-5.0, 27.2, 7.4), 2.8, -6, -9, 2, 20),
-        ((2.2, 27.4, 3.4), (5.0, 27.2, 7.4), 2.8, -6, -9, 0, -20)]
-    hanging = [((-1.3, 33.4, -3.6), (-2.8, 28.2, -6.0), 2.2, 6, 18, 0, 16), ((1.6, 33.2, -3.6), (3.8, 29.6, -5.6), 1.7, -7, 16, 2, -16)]
+    def hairline(tag, mats, teeth):
+        """A backing band over the top of the brow, with uneven tapering tufts hanging off it."""
+        band = C(-4.3, 30.7, -4.45, 8.6, 1.9, 0.7, mats[0][0], left=mats[0][1], right=mats[0][1])
+        tufts = []
+        for i, (x, low, w, lean) in enumerate(teeth):
+            main, side = mats[i % 2]
+            z = -4.75 - 0.12 * (i % 3)
+            top = C(x - w / 2, 30.9, z - 0.35, w, 1.8, 0.7, main, left=side, right=side, bottom=side)
+            tip = C(x - w * 0.28, low, z - 0.3, w * 0.56, 1.5, 0.6, main, left=side, right=side, bottom=side)
+            tufts.append(P(f'{tag}_hl{i}', (x, 32.4, z), [top, tip], rot=(0, 0, lean)))
+        return [band], tufts
 
-    def power_lock(n, base, tip, width, curl, sweep, shade, twist):
-        segments = [(share, width * k, 0 if i == 0 else sweep, 0 if i == 0 else curl * (0.5 + i * 0.3), twist * (1 - i * 0.3))
-                    for i, (share, k) in enumerate(zip((0.34, 0.28, 0.22, 0.2), (1.0, 0.76, 0.5, 0.24)))]
-        return lock(f'gd{n}', rose[shade], base, tip, [(a, w * 1.17, b, c, d) for a, w, b, c, d in segments])
+    # powered: Super Saiyan Rose.  Big wedges swept up and back, no two the same height or width.
+    rose = [(matte('f794bb'), matte('c65c89')), (matte('e8729f'), matte('ae4673')), (matte('fba9c6'), matte('d27093'))]
 
-    bright = [power_lock(n, *v) for n, v in enumerate(blades)]
-    bright += [power_lock(18 + n, *v) for n, v in enumerate(hanging)]
+    def wedge(n, base, tip, width, curl=0.0, depth=0.62, shade=0, hook=0.0):
+        """Four chunky blocks, each turning from the one before and much slimmer, like the black locks."""
+        main, side = rose[shade]
+        d = [t - b for b, t in zip(base, tip)]
+        length = math.sqrt(sum(v * v for v in d))
+        ux, uy, uz = (v / length for v in d)
+        aim = (math.degrees(math.asin(max(-1, min(1, -uz)))), 0, math.degrees(math.atan2(ux, uy)))
+        x, y, z = base
+        shares, widths = (0.36, 0.3, 0.21, 0.13), (1.12, 0.78, 0.48, 0.22)
+        starts = [y + length * sum(shares[:i]) for i in range(4)]
+        child = []
+        for i in range(3, -1, -1):
+            w = width * widths[i]
+            t = max(0.5, w * (depth + 0.25))
+            cube = C(x - w / 2, starts[i] - 0.3, z - t / 2, w, length * shares[i] + 0.45, t, main,
+                     left=side, right=side, bottom=side)
+            rot = aim if i == 0 else (hook * 1.6, 0, curl * 1.3 * (1 if ux >= 0 else -1))
+            child = [P(f'gd{n}_{i}', (x, starts[i], z), [cube], child, rot=rot)]
+        return child[0]
 
-    head_p = P('head', (0, 24, 0), face, [P('hair', (0, 24, 0), cap(black[1]) + [C(x, y, z, w, h, d, black[0][0], left=black[0][1], right=black[0][1]) for x, y, z, w, h, d in (
+    blades = [  # base, tip, width, curl, depth, shade, hook (turns the tip back upward)
+        # middle row, a fan seen from the side: up, up and back, straight back
+        ((0.4, 32.2, -1.8), (1.8, 41.0, -1.4), 5.2, -5, 0.5, 2, 3), ((-0.8, 32.0, 0.8), (-2.8, 39.0, 7.4), 5.4, -4, 0.5, 0, 5),
+        ((0.8, 29.6, 2.4), (1.8, 31.2, 11.2), 4.8, -3, 0.5, 1, 7),
+        # sides: slimmer, at angles between the middle ones, so the profile shows six separate points
+        ((-2.8, 31.4, -1.2), (-8.4, 39.0, 2.0), 3.7, -8, 0.4, 1, 3), ((2.8, 31.4, -1.2), (7.0, 40.0, 2.0), 3.8, -8, 0.4, 0, 3),
+        ((-3.0, 29.0, 1.4), (-10.4, 30.0, 6.4), 3.4, -9, 0.4, 0, 8), ((3.0, 29.2, 1.4), (10.2, 31.8, 6.8), 3.4, -9, 0.4, 2, 8),
+        # front: one long loose bang and two shorter ones over the hairline
+        ((0.8, 33.8, -3.4), (3.8, 29.0, -5.8), 2.8, -8, 0.4, 2, 0), ((-1.2, 33.8, -3.4), (-3.6, 30.4, -5.4), 2.2, 7, 0.4, 0, 0)]
+    bright = [wedge(n, *v) for n, v in enumerate(blades)]
+    core = [C(x, y, z, w, h, d, rose[0][0], left=rose[0][1], right=rose[0][1]) for x, y, z, w, h, d in (
+        (-4.6, 30.8, -3.6, 9.2, 3.4, 7.8), (-4.4, 25.8, 2.0, 8.8, 5.8, 3.0),
+        (-4.7, 28.8, -2.0, 1.2, 3.0, 4.4), (3.5, 28.8, -2.0, 1.2, 3.0, 4.4))]
+    brow_band, tufts = hairline('gd', rose, ((-3.4, 29.3, 2.5, -16), (-1.5, 30.2, 2.3, 8), (0.5, 29.4, 2.4, -8), (2.4, 30.3, 2.2, 6), (3.8, 29.2, 2.2, 16)))
+    bright_cap = cap(rose[1]) + core + brow_band
+    bright += tufts
+    brow_band, tufts = hairline('lk', black, ((-3.7, 29.5, 1.9, -12), (-2.4, 30.1, 1.7, 8), (-1.1, 29.6, 1.9, -6), (0.2, 30.3, 1.6, 10),
+                                          (1.4, 29.7, 1.9, 5), (2.6, 30.2, 1.7, -10), (3.7, 29.4, 1.8, 12)))
+    dark_cap = cap(black[1]) + brow_band
+    dark += tufts
+
+    head_p = P('head', (0, 24, 0), face, [P('hair', (0, 24, 0), dark_cap + [C(x, y, z, w, h, d, black[0][0], left=black[0][1], right=black[0][1]) for x, y, z, w, h, d in (
                 (-4.2, 30.2, -3.0, 8.4, 3.0, 6.0), (-2.2, 33.0, -2.4, 4.2, 1.6, 4.4))], dark),
-                                          P('godhair', (0, 24, 0), cap(rose[1]), bright)])
+                                          P('godhair', (0, 24, 0), bright_cap, bright)])
 
     vest, dark_under = under, gi
     torso = [C(-6.3, 18, -2.9, 12.6, 6, 5.8, vest), C(-5, 14.5, -2.6, 10, 3.6, 5.2, vest),
