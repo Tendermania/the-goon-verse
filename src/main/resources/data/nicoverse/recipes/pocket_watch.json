@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "GDG",
+  "DCD",
+  "GDG"
+ ],
+ "key": {
+  "G": {
+   "item": "minecraft:gold_ingot"
+  },
+  "D": {
+   "item": "nicoverse:dream_shard"
+  },
+  "C": {
+   "item": "minecraft:clock"
+  }
+ },
+ "result": {
+  "item": "nicoverse:pocket_watch",
+  "count": 1
+ }
+}

@@ -94,7 +94,7 @@ public class SmokeTest {
         }
         ServerPlayer player = fakePlayer(level);
         var source = player.createCommandSourceStack().withPermission(4);
-        for (String cmd : new String[]{"nico help", "nico kit pixel", "nico kit relics", "nico kit supplies",
+        for (String cmd : new String[]{"nico help", "nico kit pixel", "nico kit trinkets", "nico kit relics", "nico kit supplies",
                 "nico spawn joker 3", "nico build hotel", "nico clear", "nico stalker peek", "nico stalker lunge",
                 "nico stalker jumpscare"}) {
             int result = level.getServer().getCommands().performPrefixedCommand(source, cmd);
@@ -128,7 +128,9 @@ public class SmokeTest {
                     "comedy_professor:cast", "comedy_professor:prank", "murphyquest:grab", "jagg:suplex", "jagg:headbutt",
                     "claude_burger:fuse", "joker:attack", "crashout:attack",
                     "nico_cockroach:intro", "comedy_professor:intro", "murphyquest:intro", "jagg:intro",
-                    "nico_cockroach:roar", "jagg:roar", "jagg:slam", "murphyquest:slam"}) {
+                    "nico_cockroach:roar", "jagg:roar", "jagg:slam", "murphyquest:slam", "jack_black:intro",
+                    "jack_black:attack", "jack_black:slash", "jack_black:reap", "jack_black:barrage", "jack_black:beam",
+                    "jack_black:sphere", "jack_black:spikes", "jack_black:powerup"}) {
                 check(moves.contains(want), "move " + want);
             }
             dream(level, player);
@@ -219,6 +221,7 @@ public class SmokeTest {
         bosses.put("hotel", null);
         bosses.put("colosseum", Reg.MURPHYQUEST.get());
         bosses.put("gym_castle", Reg.JAGG.get());
+        bosses.put("sky_shrine", Reg.JACK_BLACK.get());
         for (var e : bosses.entrySet()) {
             Holder<Structure> h = land.registryAccess().registryOrThrow(Registries.STRUCTURE)
                     .getHolder(ResourceKey.create(Registries.STRUCTURE, Nicoverse.id(e.getKey()))).orElseThrow();

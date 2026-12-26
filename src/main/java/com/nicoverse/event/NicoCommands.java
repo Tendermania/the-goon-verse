@@ -69,7 +69,7 @@ public final class NicoCommands {
         root.then(spawn);
 
         var kit = Commands.literal("kit");
-        for (String name : List.of("pixel", "dreamweave", "titan", "regalia", "relics", "supplies")) {
+        for (String name : List.of("pixel", "tweed", "dreamweave", "titan", "regalia", "relics", "trinkets", "supplies")) {
             kit.then(Commands.literal(name).executes(c -> kit(c.getSource(), name)));
         }
         root.then(kit);
@@ -120,7 +120,7 @@ public final class NicoCommands {
                 "/nico build <landmark> - build a structure in front of you right now",
                 "/nico biome <name>     - go to the nearest mod biome",
                 "/nico spawn <mob> [n]  - spawn mobs or bosses",
-                "/nico kit <set>        - pixel, dreamweave, titan, regalia, relics, supplies",
+                "/nico kit <set>        - pixel, tweed, dreamweave, titan, regalia, relics, trinkets, supplies",
                 "/nico stalker <peek|lunge|jumpscare|fight|leave|reset>",
                 "/nico clear            - remove Goon Verse hostiles within 64 blocks"}) {
             say(s, line);
@@ -196,6 +196,8 @@ public final class NicoCommands {
                 out.add(new ItemStack(Reg.PIXEL_SWORD.get()));
                 out.add(new ItemStack(Reg.PIXEL_PICKAXE.get()));
             }
+            case "tweed" -> Reg.TWEED_ARMOR.forEach(i -> out.add(new ItemStack(i.get())));
+            case "trinkets" -> Reg.TRINKETS.forEach(i -> out.add(new ItemStack(i.get())));
             case "dreamweave" -> {
                 Reg.DREAM_ARMOR.forEach(i -> out.add(new ItemStack(i.get())));
                 out.add(new ItemStack(Reg.DREAM_BLADE.get()));
@@ -209,13 +211,14 @@ public final class NicoCommands {
             case "regalia" -> Reg.REGALIA.forEach(i -> out.add(new ItemStack(i.get())));
             case "relics" -> {
                 for (var i : List.of(Reg.ANTENNA_BLADE, Reg.PUNCHLINE_STAFF, Reg.JOKER_DAGGER, Reg.NIGHTMARE_CLAW,
-                        Reg.LUCID_CHARM, Reg.STALKER_EFFIGY, Reg.MURPHY_GAUNTLET, Reg.GEEK_BEACON)) {
+                        Reg.LUCID_CHARM, Reg.STALKER_EFFIGY, Reg.MURPHY_GAUNTLET, Reg.GEEK_BEACON, Reg.ENERGY_SCYTHE)) {
                     out.add(new ItemStack(i.get()));
                 }
             }
             default -> {
                 for (var i : List.of(Reg.PIXEL_SHARD, Reg.RGB_DUST, Reg.DREAM_SHARD, Reg.TITAN_CHUNK,
-                        Reg.ROACH_CHITIN, Reg.BURGER_BITS)) {
+                        Reg.ROACH_CHITIN, Reg.BURGER_BITS, Reg.ROACH_CORE, Reg.TENURE_DIPLOMA, Reg.SHADOW_THREAD,
+                        Reg.QUEST_CORE)) {
                     out.add(new ItemStack(i.get(), 64));
                 }
                 out.add(new ItemStack(Reg.PROTEIN_SHAKE.get(), 16));

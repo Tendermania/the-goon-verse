@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  " GG",
+  " MG",
+  "S  "
+ ],
+ "key": {
+  "G": {
+   "item": "minecraft:glass"
+  },
+  "M": {
+   "item": "nicoverse:moonpetal"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  }
+ },
+ "result": {
+  "item": "nicoverse:bubble_wand",
+  "count": 1
+ }
+}

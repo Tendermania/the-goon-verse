@@ -2,11 +2,14 @@
  "type": "minecraft:crafting_shaped",
  "pattern": [
   "X X",
-  "X X"
+  "XCX"
  ],
  "key": {
   "X": {
    "item": "nicoverse:pixel_shard"
+  },
+  "C": {
+   "item": "nicoverse:roach_core"
   }
  },
  "result": {

@@ -1,6 +1,7 @@
 package com.nicoverse.client;
 
 import com.nicoverse.entity.Animated;
+import com.nicoverse.entity.JackBlack;
 import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -80,6 +81,13 @@ public class NicoModel<T extends LivingEntity & Animated> extends HierarchicalMo
         }
         boolean flying = mob.isFlyingPose() && animations.containsKey("fly");
         float walk = dead || flying ? 0 : Math.min(1, amount);
+        if (mob instanceof JackBlack god) { // he glides instead of walking, and swaps hair when he transforms
+            ModelPart hair = find("hair"), godHair = find("godhair");
+            hair.visible = !god.powered();
+            godHair.visible = god.powered();
+            if (!dead && body != null) body.xRot += walk * 0.3F;
+            walk = 0;
+        }
         if (walk > 0) {
             float phase = limbSwing * 0.6662F;
             float swing = Mth.cos(phase) * walk;

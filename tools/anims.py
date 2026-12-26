@@ -241,3 +241,131 @@ POUND = anim(P(0), P(0.3, body=(-14, 0, 0), head=(10, 0, 0), arms=(-162, 0, 22),
              P(0.4, body=(36, 0, 0), head=(-22, 0, 0), arms=(-52, 0, 8), fore=(-6, 0, 0), push=2, **CROUCH),
              P(0.58, body=(30, 0, 0), head=(-18, 0, 0), arms=(-46, 0, 10), fore=(-12, 0, 0), push=1.5, **CROUCH),
              P(0.8))
+
+# ---- the god of rock-bottom gravity: he hovers, powers up, blinks and fires
+def hover(**kw):
+    """Floating: one knee drawn up, fists loose at the hips."""
+    base = dict(arms=(6, 0, 14), fore=(-34, 0, 0), rl=(-28, 0, 4), rs=(52, 0, 0), ll=(6, 0, -3), ls=(12, 0, 0))
+    base.update(kw)
+    return base
+
+
+GOD_IDLE = anim(P(0, lift=2.0, head=(4, 0, 0), aura=(0, 0, 0), **hover()),
+                P(0.75, lift=3.0, head=(0, 0, 0), **hover(arms=(4, 0, 18), rs=(58, 0, 0))),
+                P(1.5, lift=3.6, head=(-4, 0, 0), **hover(arms=(2, 0, 20), rs=(60, 0, 0), ls=(16, 0, 0))),
+                P(2.25, lift=3.0, head=(0, 0, 0), **hover(arms=(4, 0, 18))),
+                P(3.0, lift=2.0, head=(4, 0, 0), **hover()), loop=True)
+
+# fists clenched, knees wide, shaking harder and harder, then the burst
+def _power():
+    poses = [P(0, **hover()), P(0.3, body=(18, 0, 0), head=(20, 0, 0), arms=(-10, 0, 34), fore=(-92, 0, 0),
+                                drop=2, legs=(-24, 0, 18), shins=(46, 0, 0))]
+    for i in range(12):
+        k = 1 + i * 0.22
+        s = 1 if i % 2 else -1
+        poses.append(P(0.4 + i * 0.1, body=(14 - i, s * k, s * k), head=(16 - 4 * i, -s * k, 0),
+                       arms=(-12 + i, 0, 36 + i * 2), fore=(-96, 0, 0), drop=2.4, legs=(-26, 0, 20),
+                       shins=(50, 0, 0)))
+    burst = dict(body=(-22, 0, 0), head=(-36, 0, 0), arms=(14, 0, 62), fore=(-40, 0, 0), legs=(-6, 0, 16),
+                 shins=(10, 0, 0))
+    poses += [P(1.65, lift=4, **burst), P(1.9, lift=4.6, **burst), P(2.4, **hover())]
+    return anim(*poses)
+
+
+POWER = _power()
+
+# cupped hands drawn to the hip, held while it grows, thrust forward, held through the beam
+BEAM_CHARGE = anim(P(0, **hover()),
+                   P(0.35, body=(6, -40, 0), head=(0, 34, 0), ra=(20, 0, 10), rf=(-78, 0, 0), la=(-36, -44, 0),
+                     lf=(-64, 0, 0), legs=(-24, 0, 14), shins=(40, 0, 0), drop=1.6),
+                   P(1.0, body=(12, -52, 0), head=(-4, 46, 0), ra=(28, 0, 12), rf=(-92, 0, 0), la=(-32, -52, 0),
+                     lf=(-72, 0, 0), legs=(-32, 0, 16), shins=(54, 0, 0), drop=2.4),
+                   P(1.55, body=(14, -56, 0), head=(-6, 50, 0), ra=(30, 0, 12), rf=(-96, 0, 0), la=(-30, -54, 0),
+                     lf=(-76, 0, 0), legs=(-34, 0, 16), shins=(58, 0, 0), drop=2.6),
+                   P(1.7, body=(-6, 8, 0), head=(2, -6, 0), arms=(-94, -12, 0), fore=(-4, 0, 0), rl=(30, 0, 8),
+                     rs=(10, 0, 0), ll=(-34, 0, -8), ls=(44, 0, 0), push=-1),
+                   P(3.3, body=(-10, 8, 0), head=(4, -6, 0), arms=(-92, -12, 0), fore=(-6, 0, 0), rl=(34, 0, 8),
+                     rs=(12, 0, 0), ll=(-30, 0, -8), ls=(40, 0, 0), push=-3),
+                   P(3.8, **hover()))
+
+# both palms firing turn about: the barrage
+def _barrage():
+    poses = [P(0, **hover()), P(0.3, body=(6, 0, 0), arms=(-60, 0, 20), fore=(-90, 0, 0), **{'legs': (-14, 0, 12)},
+                                shins=(26, 0, 0))]
+    for i in range(18):
+        r = i % 2
+        poses.append(P(0.45 + i * 0.15, body=(4, 20 if r else -20, 0), head=(0, -14 if r else 14, 0),
+                       ra=(-94, -6, 0) if r else (-34, 0, 24), rf=(-2, 0, 0) if r else (-104, 0, 0),
+                       la=(-34, 0, -24) if r else (-94, 6, 0), lf=(-104, 0, 0) if r else (-2, 0, 0),
+                       legs=(-14, 0, 14), shins=(26, 0, 0), push=-1 if r else 0))
+    poses.append(P(3.5, **hover()))
+    return anim(*poses)
+
+
+BARRAGE = _barrage()
+
+# one hand to the sky: the orb swells overhead, then is hurled down
+SPHERE = anim(P(0, **hover()),
+              P(0.4, body=(-8, 0, 0), head=(-30, 0, 0), ra=(-178, 0, 6), rf=(0, 0, 0), la=(8, 0, -30), lf=(-20, 0, 0),
+                lift=2, rl=(-40, 0, 6), rs=(70, 0, 0)),
+              P(1.5, body=(-16, 0, 0), head=(-36, 0, 0), ra=(-188, 0, 2), rf=(0, 0, 0), la=(12, 0, -36),
+                lf=(-24, 0, 0), lift=3.4, rl=(-44, 0, 6), rs=(78, 0, 0)),
+              P(1.75, body=(-30, -20, 0), head=(-20, 14, 0), ra=(-212, 0, 6), rf=(-30, 0, 0), la=(-40, 0, -20), lift=4),
+              P(1.9, body=(44, 24, 0), head=(-26, -16, 0), ra=(-44, -12, 0), rf=(0, 0, 0), la=(36, 0, -34),
+                push=2, legs=(12, 0, 8), shins=(30, 0, 0)),
+              P(2.2, body=(38, 20, 0), head=(-22, -12, 0), ra=(-38, -12, 0), la=(30, 0, -30), push=2,
+                legs=(10, 0, 8), shins=(30, 0, 0)),
+              P(2.6, **hover()))
+
+# fist plunged into the ground: energy spikes erupt
+SPIKE = anim(P(0, **hover()),
+             P(0.35, body=(-16, -30, 0), head=(-4, 24, 0), ra=(-192, 0, 14), rf=(-44, 0, 0), la=(-40, 0, -30), lift=3,
+               rl=(-50, 0, 0), rs=(80, 0, 0)),
+             P(0.75, body=(-24, -36, 0), head=(-6, 30, 0), ra=(-204, 0, 10), rf=(-52, 0, 0), la=(-46, 0, -34), lift=4,
+               rl=(-56, 0, 0), rs=(92, 0, 0)),
+             P(0.9, body=(56, 18, 0), head=(-38, -10, 0), ra=(-58, 0, 0), rf=(0, 0, 0), la=(40, 0, -40), push=2,
+               drop=3.4, rl=(-78, 0, 10), rs=(108, 0, 0), ll=(14, 0, -8), ls=(78, 0, 0)),
+             P(1.5, body=(50, 14, 0), head=(-32, -8, 0), ra=(-54, 0, 0), la=(36, 0, -36), push=2, drop=3.2,
+               rl=(-76, 0, 10), rs=(104, 0, 0), ll=(14, 0, -8), ls=(76, 0, 0)),
+             P(1.9, **hover()))
+
+# blink behind you: vanish wound up, arrive already swinging
+STRIKE = anim(P(0, body=(0, -40, 0), head=(0, 30, 0), ra=(30, 0, 24), rf=(-112, 0, 0), la=(-64, 0, -16),
+                lf=(-50, 0, 0), legs=(-20, 0, 10), shins=(36, 0, 0)),
+              P(0.28, body=(-6, -52, 0), head=(0, 40, 0), ra=(42, 0, 30), rf=(-120, 0, 0), la=(-70, 0, -16),
+                legs=(-22, 0, 10), shins=(40, 0, 0)),
+              P(0.38, body=(18, 48, 0), head=(-4, -30, 0), ra=(-100, -14, 0), rf=(0, 0, 0), la=(36, 0, -28),
+                push=4, rl=(30, 0, 4), ll=(-44, 0, -4), ls=(40, 0, 0)),
+              P(0.55, body=(14, 40, 0), head=(-2, -24, 0), ra=(-90, -12, 0), la=(30, 0, -24), push=3,
+                rl=(24, 0, 4), ll=(-38, 0, -4), ls=(36, 0, 0)),
+              P(0.9, **hover()))
+
+# ---- the energy scythe: three sweeps (right, left, overhead)
+SLASH = anim(P(0, **hover()),
+             P(0.3, body=(4, -56, 0), head=(0, 44, 0), ra=(-84, 0, 72), rf=(-24, 0, 0), la=(-40, 0, -30), push=-1),
+             P(0.45, body=(10, -64, 0), head=(0, 50, 0), ra=(-86, 0, 80), rf=(-28, 0, 0), la=(-44, 0, -34)),
+             P(0.55, body=(14, 58, 0), head=(0, -40, 0), ra=(-86, -48, 0), rf=(-6, 0, 0), la=(26, 0, -40), push=3),
+             P(0.8, body=(8, 66, 0), head=(0, -48, 0), ra=(-80, -58, 0), rf=(-20, 0, 0), la=(30, 0, -44), push=2),
+             P(0.95, body=(6, 62, 0), head=(0, -46, 0), ra=(-92, -62, 0), rf=(-30, 0, 0), la=(20, 0, -40)),
+             P(1.08, body=(14, -54, 0), head=(0, 38, 0), ra=(-90, 0, 76), rf=(-2, 0, 0), la=(30, 0, -36), push=3),
+             P(1.3, body=(-20, -20, 0), head=(-16, 14, 0), ra=(-190, 0, 24), rf=(-30, 0, 0), la=(-160, 0, -24),
+               lf=(-30, 0, 0), lift=4, rl=(-48, 0, 0), rs=(80, 0, 0)),
+             P(1.5, body=(-30, -24, 0), head=(-20, 18, 0), ra=(-206, 0, 20), rf=(-44, 0, 0), la=(-176, 0, -20),
+               lf=(-44, 0, 0), lift=5, rl=(-56, 0, 0), rs=(92, 0, 0)),
+             P(1.64, body=(48, 14, 0), head=(-30, -10, 0), ra=(-48, -8, 0), rf=(0, 0, 0), la=(-40, 14, 0),
+               lf=(0, 0, 0), push=4, drop=3, rl=(-68, 0, 8), rs=(98, 0, 0), ll=(16, 0, -6), ls=(64, 0, 0)),
+             P(1.95, body=(42, 10, 0), head=(-26, -8, 0), ra=(-44, -8, 0), la=(-36, 14, 0), push=3, drop=2.8,
+               rl=(-66, 0, 8), rs=(94, 0, 0), ll=(16, 0, -6), ls=(62, 0, 0)),
+             P(2.2, **hover()))
+
+# scythe drawn far back, then one huge flat cut that leaves the blade
+REAP = anim(P(0, **hover()),
+            P(0.35, body=(8, -70, 0), head=(0, 56, 0), ra=(-70, 0, 84), rf=(-10, 0, 0), la=(-60, -20, 0), drop=1.5,
+              legs=(-24, 0, 16), shins=(40, 0, 0)),
+            P(0.75, body=(12, -82, 0), head=(0, 64, 0), ra=(-72, 0, 94), rf=(-14, 0, 0), la=(-66, -24, 0), drop=2.4,
+              legs=(-32, 0, 18), shins=(54, 0, 0)),
+            P(0.86, body=(18, 64, 0), head=(0, -46, 0), ra=(-84, -54, 0), rf=(0, 0, 0), la=(34, 0, -44), push=4,
+              rl=(20, 0, 8), ll=(-42, 0, -8), ls=(38, 0, 0)),
+            P(1.25, body=(14, 74, 0), head=(0, -54, 0), ra=(-74, -66, 0), rf=(-18, 0, 0), la=(38, 0, -48), push=3,
+              rl=(18, 0, 8), ll=(-38, 0, -8), ls=(34, 0, 0)),
+            P(1.7, **hover()))

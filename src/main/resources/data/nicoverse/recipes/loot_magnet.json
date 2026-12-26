@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "I I",
+  "I I",
+  "RPR"
+ ],
+ "key": {
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "R": {
+   "item": "minecraft:redstone"
+  },
+  "P": {
+   "item": "nicoverse:pixel_shard"
+  }
+ },
+ "result": {
+  "item": "nicoverse:loot_magnet",
+  "count": 1
+ }
+}

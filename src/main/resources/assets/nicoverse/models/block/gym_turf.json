@@ -1,6 +1,8 @@
 {
- "parent": "minecraft:block/cube_all",
+ "parent": "minecraft:block/cube_bottom_top",
  "textures": {
-  "all": "nicoverse:block/gym_turf"
+  "top": "nicoverse:block/gym_turf",
+  "side": "nicoverse:block/gym_turf_side",
+  "bottom": "nicoverse:block/gym_turf_bottom"
  }
 }

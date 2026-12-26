@@ -1,6 +1,7 @@
 {
  "replace": false,
  "values": [
-  "nicoverse:dreamstone_ore"
+  "nicoverse:pixel_ore",
+  "nicoverse:rgb_ore"
  ]
 }

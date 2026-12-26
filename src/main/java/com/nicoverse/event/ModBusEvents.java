@@ -32,6 +32,7 @@ public final class ModBusEvents {
         e.put(Reg.HIGH_ROLLER.get(), Trader.attributes().build());
         e.put(Reg.ROACHLING.get(), Critter.attributes().build());
         e.put(Reg.SLIDER.get(), Critter.attributes().build());
+        e.put(Reg.JACK_BLACK.get(), JackBlack.attributes().build());
     }
 
     @SubscribeEvent

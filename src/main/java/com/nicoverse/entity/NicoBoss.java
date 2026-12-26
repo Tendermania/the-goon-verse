@@ -103,7 +103,7 @@ public abstract class NicoBoss extends NicoMob {
         sound(SoundEvents.ENDER_DRAGON_FLAP, 2.0F, 0.8F);
     }
 
-    private void stopFlying() {
+    protected void stopFlying() {
         flyTicks = 0;
         entityData.set(FLY, false);
         setNoGravity(false);
@@ -117,7 +117,26 @@ public abstract class NicoBoss extends NicoMob {
 
     private boolean staged() {
         String a = actionName();
-        return busy() && (a.equals("intro") || a.equals("roar"));
+        return busy() && (a.equals("intro") || a.equals("roar") || a.equals("powerup"));
+    }
+
+    /** The half-health moment. */
+    protected void roar() {
+        perform("roar", 40, 22, () -> {
+            sound(SoundEvents.ENDER_DRAGON_GROWL, 3.0F, 1.2F);
+            Net.shake(this, 32, 30);
+            particles(ParticleTypes.EXPLOSION, position().add(0, 2, 0), 12, 1.5, 0);
+            dust(position(), 4);
+            for (LivingEntity e : victims(7)) { // shove everyone off him, no damage
+                Vec3 out = e.position().subtract(position()).multiply(1, 0, 1).normalize();
+                e.push(out.x * 1.3, 0.5, out.z * 1.3);
+                e.hurtMarked = true;
+            }
+        });
+    }
+
+    protected void barName(Component name) {
+        bar.setName(name);
     }
 
     @Override
@@ -136,17 +155,7 @@ public abstract class NicoBoss extends NicoMob {
         if (roarPending && onGround()) {
             roarPending = false;
             stopFlying();
-            perform("roar", 40, 22, () -> {
-                sound(SoundEvents.ENDER_DRAGON_GROWL, 3.0F, 1.2F);
-                Net.shake(this, 32, 30);
-                particles(ParticleTypes.EXPLOSION, position().add(0, 2, 0), 12, 1.5, 0);
-                dust(position(), 4);
-                for (LivingEntity e : victims(7)) { // shove everyone off him, no damage
-                    Vec3 out = e.position().subtract(position()).multiply(1, 0, 1).normalize();
-                    e.push(out.x * 1.3, 0.5, out.z * 1.3);
-                    e.hurtMarked = true;
-                }
-            });
+            roar();
             cooldown = 50;
             return true;
         }
@@ -318,6 +327,11 @@ public abstract class NicoBoss extends NicoMob {
         entityData.set(BEAM, true);
         face(aim); // he turns with the beam, not ahead of it
         if (elapsed % 4 == 0) sound(SoundEvents.BEACON_AMBIENT, 2.0F, 2.0F);
+        beamImpact(aim, damage);
+    }
+
+    /** What the beam does where it lands. */
+    protected void beamImpact(Vec3 aim, float damage) {
         particles(ParticleTypes.FLAME, aim, 4, 0.2, 0.02);
         particles(ParticleTypes.SMOKE, aim, 2, 0.3, 0.01);
         for (LivingEntity e : victims(40)) {
@@ -325,6 +339,10 @@ public abstract class NicoBoss extends NicoMob {
                 e.setSecondsOnFire(2);
             }
         }
+    }
+
+    protected void stopBeam() {
+        entityData.set(BEAM, false);
     }
 
     /** Break ordinary blocks around a point (respects mobGriefing, spares containers and hard blocks). */

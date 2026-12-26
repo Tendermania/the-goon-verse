@@ -61,6 +61,7 @@ public class Trader extends Friendly implements Merchant {
             o.add(offer(Reg.BURGER_BITS.get(), 10, Items.EMERALD, 3));
             o.add(offer(pixel, 32, Reg.PIXEL_SWORD.get(), 1));
             o.add(offer(Reg.RGB_DUST.get(), 16, Items.TOTEM_OF_UNDYING, 1));
+            o.add(offer(pixel, 20, Reg.trinket(com.nicoverse.item.Trinket.Kind.GLITCH_DIE).get(), 1));
         } else {
             Item titan = Reg.TITAN_CHUNK.get();
             o.add(offer(titan, 3, Reg.PROTEIN_SHAKE.get(), 4));
@@ -71,6 +72,7 @@ public class Trader extends Friendly implements Merchant {
             o.add(offer(Items.EMERALD, 12, titan, 2));
             o.add(offer(Items.DIAMOND, 4, titan, 3));
             o.add(offer(titan, 20, Reg.TITAN_HAMMER.get(), 1));
+            o.add(offer(titan, 12, Reg.trinket(com.nicoverse.item.Trinket.Kind.COACH_WHISTLE).get(), 1));
         }
         return o;
     }

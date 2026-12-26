@@ -33,8 +33,28 @@
        "function": "minecraft:set_count",
        "count": {
         "type": "minecraft:uniform",
-        "min": 16,
-        "max": 32
+        "min": 8,
+        "max": 14
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "nicoverse:quest_core",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 4,
+        "max": 5
        }
       }
      ]

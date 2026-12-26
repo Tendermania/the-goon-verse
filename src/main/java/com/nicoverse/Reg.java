@@ -111,6 +111,11 @@ public final class Reg {
         return item(name, () -> new Item(new Item.Properties()));
     }
 
+    public static final RegistryObject<Item> ROACH_CORE = item("roach_core", () -> new Item(new Item.Properties().rarity(Rarity.RARE).fireResistant()));
+    public static final RegistryObject<Item> TENURE_DIPLOMA = item("tenure_diploma", () -> new Item(new Item.Properties().rarity(Rarity.RARE).fireResistant()));
+    public static final RegistryObject<Item> SHADOW_THREAD = item("shadow_thread", () -> new Item(new Item.Properties().rarity(Rarity.RARE).fireResistant()));
+    public static final RegistryObject<Item> QUEST_CORE = item("quest_core", () -> new Item(new Item.Properties().rarity(Rarity.RARE).fireResistant()));
+
     private static Item.Properties rare() {
         return new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant();
     }
@@ -160,7 +165,18 @@ public final class Reg {
     public static final RegistryObject<Item> MURPHY_GAUNTLET = item("murphy_gauntlet", () -> new Relic.Gauntlet(rare()));
     public static final RegistryObject<Item> GEEK_BEACON = item("geek_beacon", () -> new Relic.GeekBeacon(rare()));
 
+    public static final RegistryObject<Item> ENERGY_SCYTHE = item("energy_scythe",
+            () -> new ScytheItem(ModTiers.TITAN, 7, -2.6F, rare()));
+
+    public static final List<RegistryObject<Item>> TRINKETS = java.util.Arrays.stream(Trinket.Kind.values())
+            .map(k -> item(k.id(), () -> (Item) new Trinket(k))).toList();
+
+    public static RegistryObject<Item> trinket(Trinket.Kind kind) {
+        return TRINKETS.get(kind.ordinal());
+    }
+
     public static final List<RegistryObject<Item>> PIXEL_ARMOR = armor("pixel", ModArmor.PIXEL);
+    public static final List<RegistryObject<Item>> TWEED_ARMOR = armor("tweed", ModArmor.TWEED);
     public static final List<RegistryObject<Item>> DREAM_ARMOR = armor("dreamweave", ModArmor.DREAM);
     public static final List<RegistryObject<Item>> TITAN_ARMOR = armor("titan", ModArmor.TITAN);
     public static final List<RegistryObject<Item>> REGALIA = armor("regalia", ModArmor.REGALIA);
@@ -168,7 +184,7 @@ public final class Reg {
     private static List<RegistryObject<Item>> armor(String name, ArmorMaterial mat) {
         List<RegistryObject<Item>> out = new ArrayList<>();
         for (ArmorItem.Type t : ArmorItem.Type.values()) {
-            out.add(item(name + "_" + t.getName(), () -> new ArmorItem(mat, t,
+            out.add(item(name + "_" + t.getName(), () -> new SetArmorItem(name, mat, t,
                     mat == ModArmor.REGALIA ? rare() : new Item.Properties())));
         }
         return out;
@@ -216,6 +232,16 @@ public final class Reg {
             mob("roachling", Critter::new, MobCategory.CREATURE, 0.6F, 0.5F, 0x7a3c1a, 0x2c140a);
     public static final RegistryObject<EntityType<Critter>> SLIDER =
             mob("slider", Critter::new, MobCategory.CREATURE, 0.6F, 0.8F, 0xc87828, 0xf2a81d);
+
+    public static final RegistryObject<EntityType<JackBlack>> JACK_BLACK =
+            mob("jack_black", JackBlack::new, MobCategory.MONSTER, 1.0F, 3.1F, 0x1a141c, 0xff50b0);
+
+    public static final RegistryObject<EntityType<KiBolt>> KI_BOLT = ENTITIES.register("ki_bolt",
+            () -> EntityType.Builder.<KiBolt>of(KiBolt::new, MobCategory.MISC).sized(0.5F, 0.5F).noSave().noSummon()
+                    .clientTrackingRange(8).updateInterval(20).build("ki_bolt"));
+    public static final RegistryObject<EntityType<EnergySpike>> ENERGY_SPIKE = ENTITIES.register("energy_spike",
+            () -> EntityType.Builder.<EnergySpike>of(EnergySpike::new, MobCategory.MISC).sized(1.1F, 2.6F).noSummon()
+                    .clientTrackingRange(6).updateInterval(20).build("energy_spike"));
 
     // ---------------------------------------------------------------- misc
     public static final RegistryObject<SoundEvent> SCREECH = SOUNDS.register("jumpscare",

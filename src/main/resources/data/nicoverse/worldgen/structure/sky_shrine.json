@@ -1,0 +1,8 @@
+{
+ "type": "nicoverse:landmark",
+ "kind": "sky_shrine",
+ "biomes": "#nicoverse:has_structure/sky_shrine",
+ "step": "surface_structures",
+ "spawn_overrides": {},
+ "terrain_adaptation": "beard_thin"
+}

@@ -1,6 +1,7 @@
 {
  "replace": false,
  "values": [
+  "nicoverse:dreamstone_ore",
   "nicoverse:titan_ore"
  ]
 }

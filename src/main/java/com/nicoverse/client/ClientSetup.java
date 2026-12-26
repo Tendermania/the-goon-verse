@@ -5,6 +5,7 @@ import com.nicoverse.Nicoverse;
 import com.nicoverse.Reg;
 import com.nicoverse.client.model.*;
 import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
@@ -34,6 +35,7 @@ public final class ClientSetup {
         e.registerLayerDefinition(layer("high_roller"), HighRollerData::layer);
         e.registerLayerDefinition(layer("roachling"), RoachlingData::layer);
         e.registerLayerDefinition(layer("slider"), SliderData::layer);
+        e.registerLayerDefinition(layer("jack_black"), JackBlackData::layer);
     }
 
     @SubscribeEvent
@@ -68,6 +70,20 @@ public final class ClientSetup {
                 RoachlingData.ANIMATIONS, RoachlingData.GLOW, 1.0F));
         e.registerEntityRenderer(Reg.SLIDER.get(), c -> new NicoRenderer<>(c, "slider", layer("slider"),
                 SliderData.ANIMATIONS, SliderData.GLOW, 1.0F));
+    }
+
+    @SubscribeEvent
+    public static void effectRenderers(EntityRenderersEvent.RegisterRenderers e) {
+        e.registerEntityRenderer(Reg.JACK_BLACK.get(), c -> new JackBlackRenderer(c, layer("jack_black")));
+        e.registerEntityRenderer(Reg.KI_BOLT.get(), KiBoltRenderer::new);
+        e.registerEntityRenderer(Reg.ENERGY_SPIKE.get(), EnergySpikeRenderer::new);
+    }
+
+    @SubscribeEvent
+    public static void armorGlow(EntityRenderersEvent.AddLayers e) {
+        for (String skin : e.getSkins()) {
+            if (e.getSkin(skin) instanceof PlayerRenderer player) player.addLayer(new ArmorGlowLayer<>(player));
+        }
     }
 
     @SubscribeEvent

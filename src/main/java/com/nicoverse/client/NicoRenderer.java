@@ -65,7 +65,11 @@ public class NicoRenderer<T extends Mob & Animated> extends MobRenderer<T, NicoM
     @Override
     public void render(T entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         super.render(entity, yaw, partialTick, pose, buffers, light);
-        if (!(entity instanceof NicoBoss boss) || !boss.isBeaming()) return;
+        if (entity instanceof NicoBoss boss && boss.isBeaming()) drawBeam(entity, partialTick, pose, buffers);
+    }
+
+    protected void drawBeam(T entity, float partialTick, PoseStack pose, MultiBufferSource buffers) {
+        NicoBoss boss = (NicoBoss) entity;
         Vec3 base = entity.getPosition(partialTick);
         Vec3 aim = new Vec3(boss.aim()).subtract(base);
         Vec3 forward = Vec3.directionFromRotation(0, entity.yBodyRot);

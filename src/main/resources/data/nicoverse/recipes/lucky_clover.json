@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "MBM",
+  "BEB",
+  "MBM"
+ ],
+ "key": {
+  "M": {
+   "item": "nicoverse:moonpetal"
+  },
+  "B": {
+   "item": "minecraft:glow_berries"
+  },
+  "E": {
+   "item": "minecraft:emerald"
+  }
+ },
+ "result": {
+  "item": "nicoverse:lucky_clover",
+  "count": 1
+ }
+}

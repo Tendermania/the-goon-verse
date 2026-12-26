@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  " P ",
+  "GFG",
+  "GGG"
+ ],
+ "key": {
+  "P": {
+   "item": "minecraft:oak_planks"
+  },
+  "G": {
+   "item": "minecraft:glass"
+  },
+  "F": {
+   "item": "minecraft:phantom_membrane"
+  }
+ },
+ "result": {
+  "item": "nicoverse:cloud_jar",
+  "count": 1
+ }
+}

@@ -1,6 +1,8 @@
 {
- "parent": "minecraft:block/cube_all",
+ "parent": "minecraft:block/cube_bottom_top",
  "textures": {
-  "all": "nicoverse:block/nightmare_soil"
+  "top": "nicoverse:block/nightmare_soil",
+  "side": "nicoverse:block/nightmare_soil_side",
+  "bottom": "nicoverse:block/nightmare_soil_bottom"
  }
 }

@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "RCR",
+  "CPC",
+  "RCR"
+ ],
+ "key": {
+  "R": {
+   "item": "nicoverse:rgb_dust"
+  },
+  "C": {
+   "item": "nicoverse:roach_chitin"
+  },
+  "P": {
+   "item": "nicoverse:pixel_shard"
+  }
+ },
+ "result": {
+  "item": "nicoverse:glitch_die",
+  "count": 1
+ }
+}

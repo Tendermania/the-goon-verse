@@ -2,11 +2,14 @@
  "type": "minecraft:crafting_shaped",
  "pattern": [
   "X X",
-  "X X"
+  "XCX"
  ],
  "key": {
   "X": {
    "item": "nicoverse:titan_chunk"
+  },
+  "C": {
+   "item": "nicoverse:quest_core"
   }
  },
  "result": {

@@ -1,0 +1,20 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "WWW",
+  "W W",
+  "WTW"
+ ],
+ "key": {
+  "W": {
+   "item": "minecraft:white_wool"
+  },
+  "T": {
+   "item": "nicoverse:titan_chunk"
+  }
+ },
+ "result": {
+  "item": "nicoverse:sweatband",
+  "count": 1
+ }
+}

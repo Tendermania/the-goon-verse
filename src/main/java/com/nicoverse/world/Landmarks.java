@@ -15,7 +15,7 @@ import java.util.List;
 /** The six hand-designed buildings. Every entrance faces north (-z). Deterministic per chunk. */
 public final class Landmarks {
     public static final List<String> KINDS = List.of("reddit_head", "clown_head", "bling_palace", "hotel",
-            "colosseum", "gym_castle");
+            "colosseum", "gym_castle", "sky_shrine");
 
     private Landmarks() {
     }
@@ -23,6 +23,7 @@ public final class Landmarks {
     public static int radius(String kind) {
         return switch (kind) {
             case "colosseum" -> 24;
+            case "sky_shrine" -> 20;
             case "gym_castle" -> 22;
             case "reddit_head", "clown_head" -> 18;
             default -> 13;
@@ -41,8 +42,39 @@ public final class Landmarks {
             case "bling_palace" -> blingPalace(c);
             case "hotel" -> hotel(c);
             case "colosseum" -> colosseum(c);
+            case "sky_shrine" -> skyShrine(c);
             default -> gymCastle(c);
         }
+    }
+
+    /** An open-air dais ringed by broken pillars: where the god trains. */
+    private static void skyShrine(Canvas c) {
+        BlockState white = b(Blocks.SMOOTH_QUARTZ), dark = b(Blocks.POLISHED_BLACKSTONE), gold = b(Blocks.GOLD_BLOCK);
+        for (int x = -18; x <= 18; x++) {
+            for (int z = -18; z <= 18; z++) {
+                double d = Math.sqrt(x * x + z * z);
+                if (d > 18.3) continue;
+                c.foundation(x, z, b(Blocks.STONE_BRICKS));
+                boolean spoke = x == 0 || z == 0 || Math.abs(x) == Math.abs(z);
+                BlockState floor = d > 16.5 ? dark : Math.abs(d - 11) < 0.6 ? b(Blocks.PINK_CONCRETE) : d < 2.5 ? gold
+                        : spoke ? dark : white;
+                c.set(x, 0, z, floor);
+                c.air(x, 1, z, x, 14, z);
+            }
+        }
+        for (int i = 0; i < 8; i++) {
+            double a = Math.PI * 2 * (i + 0.5) / 8;
+            int x = (int) Math.round(Math.cos(a) * 15), z = (int) Math.round(Math.sin(a) * 15);
+            int top = 5 + (i * 3) % 5;
+            c.fill(x - 1, 1, z - 1, x + 1, 1, z + 1, dark);
+            c.fill(x, 2, z, x, top, z, b(Blocks.QUARTZ_PILLAR));
+            c.set(x, top + 1, z, gold);
+            c.set(x, top + 2, z, b(Blocks.END_ROD));
+            c.set(x, top + 5, z, b(Reg.RGB_CRYSTAL.get()));
+        }
+        c.chest(-13, 1, 3, "sky_shrine");
+        c.chest(13, 1, 3, "sky_shrine");
+        c.spawn(Reg.JACK_BLACK.get(), 0, 1, 4, 180);
     }
 
     private static BlockState b(Block block) {

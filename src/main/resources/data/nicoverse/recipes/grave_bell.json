@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  " S ",
+  "GDG",
+  "GGG"
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:string"
+  },
+  "G": {
+   "item": "minecraft:gold_ingot"
+  },
+  "D": {
+   "item": "nicoverse:dream_shard"
+  }
+ },
+ "result": {
+  "item": "nicoverse:grave_bell",
+  "count": 1
+ }
+}

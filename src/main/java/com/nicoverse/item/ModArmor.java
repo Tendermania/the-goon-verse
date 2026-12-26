@@ -12,6 +12,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 /** defense order: helmet, chestplate, leggings, boots. */
 public enum ModArmor implements ArmorMaterial {
     PIXEL("pixel", 24, new int[]{3, 6, 5, 2}, 1.0F, 0),
+    TWEED("tweed", 28, new int[]{3, 7, 5, 3}, 1.5F, 0),
     DREAM("dreamweave", 34, new int[]{3, 8, 6, 3}, 2.5F, 0.05F),
     TITAN("titan", 42, new int[]{4, 9, 7, 4}, 3.5F, 0.15F),
     REGALIA("regalia", 60, new int[]{5, 11, 8, 5}, 5.0F, 0.2F);
@@ -62,6 +63,7 @@ public enum ModArmor implements ArmorMaterial {
     public Ingredient getRepairIngredient() {
         return Ingredient.of(switch (this) {
             case PIXEL -> Reg.RGB_DUST.get();
+            case TWEED -> Reg.RGB_DUST.get();
             case DREAM -> Reg.DREAM_SHARD.get();
             case TITAN -> Reg.TITAN_CHUNK.get();
             case REGALIA -> Items.NETHERITE_INGOT;

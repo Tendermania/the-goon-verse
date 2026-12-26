@@ -1,0 +1,26 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "STS",
+  "TDT",
+  "F F"
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "T": {
+   "item": "minecraft:string"
+  },
+  "D": {
+   "item": "nicoverse:dream_shard"
+  },
+  "F": {
+   "item": "minecraft:feather"
+  }
+ },
+ "result": {
+  "item": "nicoverse:dreamcatcher",
+  "count": 1
+ }
+}

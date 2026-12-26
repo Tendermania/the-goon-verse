@@ -1,0 +1,26 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  " E ",
+  "RPR",
+  "III"
+ ],
+ "key": {
+  "E": {
+   "item": "minecraft:ender_pearl"
+  },
+  "R": {
+   "item": "nicoverse:rgb_dust"
+  },
+  "P": {
+   "item": "nicoverse:pixel_shard"
+  },
+  "I": {
+   "item": "minecraft:iron_ingot"
+  }
+ },
+ "result": {
+  "item": "nicoverse:warp_router",
+  "count": 1
+ }
+}

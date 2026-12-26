@@ -1,0 +1,25 @@
+{
+ "display": {
+  "icon": {
+   "item": "nicoverse:energy_scythe"
+  },
+  "title": "God Slayer",
+  "description": "Take the scythe from Jack Black",
+  "frame": "challenge"
+ },
+ "criteria": {
+  "got": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": [
+       "nicoverse:energy_scythe"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "parent": "nicoverse:root"
+}

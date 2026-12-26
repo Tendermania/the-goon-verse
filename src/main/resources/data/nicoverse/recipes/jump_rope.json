@@ -1,0 +1,20 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "T T",
+  "S S",
+  "SSS"
+ ],
+ "key": {
+  "T": {
+   "item": "nicoverse:titan_chunk"
+  },
+  "S": {
+   "item": "minecraft:string"
+  }
+ },
+ "result": {
+  "item": "nicoverse:jump_rope",
+  "count": 1
+ }
+}
