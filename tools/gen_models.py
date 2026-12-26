@@ -183,6 +183,10 @@ def paint(mat, side, w, h, S, rng, cube=None):
     a = arr(w, h, c)
     if kind in ('weave', 'streak'):
         return pixels(kind, c, side, w, h, S, rng)
+    if kind == 'matte':  # soft, no edge lines, so neighbouring blocks read as one mass
+        noise(a, rng, 7, S)
+        shade(a, 1.04, 0.93)
+        return a
     if kind == 'flat':
         noise(a, rng, 10, max(1, S // 2))
         bevel(a, max(1, S // 6), 1.15, 0.8)

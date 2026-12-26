@@ -5,6 +5,10 @@ right hand side = -x. Pivots and cube origins are absolute (rest pose)."""
 
 
 import math
+from scipy import ndimage
+from PIL import Image
+import numpy as np
+import os
 
 
 class P:
@@ -802,6 +806,62 @@ def fuse_fiend():
     return [body] + legs
 
 
+def silhouette(name, tag, shades, rise=1.0, spread=1.0, cell=0.5, bangs=True):
+    """Hair built from an outline cut out of the reference footage (tools/sheets/NAME.png, 4 px per model
+    unit, x from -12, y down from 44): thick in the middle of the mass and thin out at the points.
+    Returns the solid middle and the outer tips, which are grouped by direction so they can sway."""
+    mask = np.asarray(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sheets', name))) > 127
+    label, count = ndimage.label(mask)
+    mask = label == 1 + int(np.argmax(ndimage.sum(mask, label, range(1, count + 1))))
+    k = int(round(cell * 4))
+    rows, cols = mask.shape[0] // k, mask.shape[1] // k
+    grid = mask[:rows * k, :cols * k].reshape(rows, k, cols, k).mean((1, 3)) > 0.45
+    far = ndimage.distance_transform_edt(grid) * cell  # units in from the outline
+    depth = np.zeros_like(far)
+    for limit, thick in ((0.0, 1.2), (0.6, 2.6), (1.3, 4.6), (2.2, 7.4)):
+        depth[far > limit] = thick
+    for row in range(rows):
+        for col in range(cols):
+            x, y = -12 + (col + 0.5) * cell, 44 - (row + 0.5) * cell
+            if abs(x) < 4.2 and y < 31.8 and depth[row, col] > 0:
+                depth[row, col] = -0.8 if bangs else 0  # a thin plate in front of the brow
+    # strands fan out from the crown: alternate wedges take the deeper shade
+    wedge = np.zeros(grid.shape, int)
+    for row in range(rows):
+        for col in range(cols):
+            angle = math.atan2(44 - (row + 0.5) * cell - 31, -12 + (col + 0.5) * cell)
+            wedge[row, col] = int((angle + math.pi) / (2 * math.pi) * 22) % 2
+    used = np.zeros_like(grid)
+    middle, tips = [], {}
+    for row in range(rows):
+        for col in range(cols):
+            d = depth[row, col]
+            if d == 0 or used[row, col]:
+                continue
+            wide = 1
+            while col + wide < cols and depth[row, col + wide] == d and wedge[row, col + wide] == wedge[row, col] \
+                    and not used[row, col + wide]:
+                wide += 1
+            tall = 1
+            while row + tall < rows and (depth[row + tall, col:col + wide] == d).all() \
+                    and (wedge[row + tall, col:col + wide] == wedge[row, col]).all() \
+                    and not used[row + tall, col:col + wide].any():
+                tall += 1
+            used[row:row + tall, col:col + wide] = True
+            x0, x1 = -12 + col * cell, -12 + (col + wide) * cell
+            y1, y0 = 44 - row * cell, 44 - (row + tall) * cell
+            y1, y0 = (32 + (v - 32) * rise if v > 32 else v for v in (y1, y0))
+            z, thick = (-4.8, 0.8) if d < 0 else (-0.8 - d / 2, d)
+            main, side = shades[wedge[row, col]]
+            cube = C(x0 * spread, y0, z, (x1 - x0) * spread, y1 - y0, thick, main, left=side, right=side, bottom=side)
+            if d == 1.2:
+                angle = math.atan2((y0 + y1) / 2 - 31, (x0 + x1) / 2)
+                tips.setdefault(int((angle + math.pi) / (2 * math.pi) * 8) % 8, []).append(cube)
+            else:
+                middle.append(cube)
+    return middle, [P(f'{tag}{24 + n}_1', (0, 31, 0), cubes) for n, cubes in sorted(tips.items())]
+
+
 def jack_black():
     """Goku-black styled: hand-pixelled anime face, huge upswept locks, dark turtleneck, grey wrap vest,
     red sash, baggy plum trousers and cream boots.  "hair" is his resting black; "godhair" (longer,
@@ -816,20 +876,20 @@ def jack_black():
     portrait['nearest'] = True
     face = [C(-4, 24, -4, 8, 8, 8, skin_m, top=flat('1a141c'), back=flat('1a141c'), front=portrait)]
 
-    def lock(name, mats, base, tip, width):
-        """One stepped lock running from base to tip: three square-ended blocks, each narrower and kinked."""
+    def lock(name, mats, base, tip, width, steps):
+        """One stepped lock running from base to tip: three square-ended blocks, so its edges are sawtoothed."""
         main, side = mats
         d = [t - b for b, t in zip(base, tip)]
         length = sum(v * v for v in d) ** 0.5
         ux, uy, uz = (v / length for v in d)
         aim = (math.degrees(math.asin(max(-1, min(1, -uz)))), 0, math.degrees(math.atan2(ux, uy)))
         x, y, z = base
-        kink = 7 if ux < 0 else -7
+        kink = 5 if ux < 0 else -5
         chain, at = [], y
-        for n, (frac, thin, shift) in enumerate(((0.48, 1.0, 0), (0.31, 0.66, 0.16), (0.23, 0.34, 0.3))):
+        for frac, thin, shift in steps:
             h, w = length * frac, width * thin
             cx = x + (shift * width if ux < 0 else -shift * width)
-            chain.append((at, C(cx - w / 2, at - 0.3, z - w * 0.42, w, h + 0.3, w * 0.84, main,
+            chain.append((at, C(cx - w / 2, at - 0.3, z - w * 0.38, w, h + 0.3, w * 0.76, main,
                                 left=side, right=side, bottom=side)))
             at += h
         child = []
@@ -838,43 +898,40 @@ def jack_black():
             child = [P(f'{name}_{n}', (x, py, z), [cube], child, rot=aim if n == 0 else (0, 0, kink))]
         return child[0]
 
-    # (base, tip, width), traced from the reference footage: two tall spikes on top, a crown fanning out,
-    # long locks straight out to the sides, short ones by the jaw, the back covered, four over the brow
-    layout = (
-        ((-0.8, 32.0, -0.6), (-2.2, 41.2, -0.8), 3.6), ((1.2, 32.0, 0.0), (2.6, 39.4, 0.2), 3.4),
-        ((-2.6, 31.8, -1.0), (-8.6, 37.0, -1.4), 3.0), ((2.6, 31.8, -0.8), (6.6, 35.0, -1.0), 3.0),
-        ((-3.4, 31.0, -1.6), (-11.0, 32.0, -1.8), 2.8), ((3.4, 31.0, -1.6), (11.2, 31.6, -1.8), 2.8),
-        ((-3.6, 29.2, -1.2), (-8.6, 29.8, -1.0), 2.3), ((3.6, 29.4, -1.2), (9.4, 27.6, -1.0), 2.3),
-        ((-3.8, 28.0, 0.6), (-7.2, 26.8, 0.8), 2.0), ((3.8, 27.8, 0.6), (8.0, 25.6, 0.8), 2.0),
-        ((-1.8, 32.0, 2.0), (-5.0, 37.0, 5.4), 3.0), ((1.8, 32.0, 2.0), (5.2, 36.2, 5.2), 3.0),
-        ((0.0, 31.6, 2.8), (0.2, 36.0, 8.4), 3.4), ((-3.0, 29.8, 3.0), (-7.6, 31.0, 6.4), 2.8),
-        ((3.0, 29.8, 3.0), (7.6, 30.8, 6.2), 2.8), ((0.0, 29.0, 3.4), (0.0, 28.6, 9.0), 3.2),
-        ((-2.2, 27.2, 3.4), (-4.4, 24.4, 6.4), 2.6), ((2.2, 27.2, 3.4), (4.4, 24.4, 6.4), 2.6),
-        # fringe
-        ((-1.9, 32.7, -4.0), (-4.0, 29.0, -5.1), 1.9), ((0.5, 33.0, -3.9), (-1.4, 28.0, -5.4), 2.2),
-        ((2.3, 32.9, -4.0), (1.8, 28.1, -5.3), 2.1), ((3.4, 32.0, -3.7), (4.5, 28.5, -4.9), 1.7))
-
-    def mane(tag, mats, length, lift, spread=1.0, thick=1.0, deep=None):
+    def mane(tag, mats, deep, layout, core, steps, outline, fringe=(), **shape):
         main, side = mats
-        cap = [C(-4.4, 31.2, -4.3, 8.8, 1.9, 8.7, main, left=side, right=side),
-               C(-4.4, 26.0, 2.8, 8.8, 5.4, 1.8, main, left=side, right=side),
-               C(-4.6, 28.4, -1.4, 1.0, 3.2, 5.0, main, left=side), C(3.6, 28.4, -1.4, 1.0, 3.2, 5.0, main, right=side)]
-        locks = []
-        for n, (base, tip, width) in enumerate(layout):
-            k = 1 if n >= 18 else length  # the fringe keeps its length
-            end = [b + (t - b) * k for b, t in zip(base, tip)]
-            if n < 18:  # spread < 1 gathers the locks into one mass
-                end[0] = base[0] + (end[0] - base[0]) * spread
-                end[2] = base[2] + (end[2] - base[2]) * spread
-            if n < 18:
-                end[1] = base[1] + (end[1] - base[1]) * lift - (1 - lift) * 2.2
-            # every other lock a shade deeper, so each point reads on its own
-            shade = mats if n % 2 == 0 or n >= 18 else (deep or mats)
-            locks.append(lock(f'{tag}{n}', shade, base, end, width * thick))
-        return cap, locks
+        cap = [C(x, y, z, w, h, d, main, left=side, right=side) for x, y, z, w, h, d in core]
+        front, tips = silhouette(outline, tag, (mats, deep), **shape)
+        locks = [lock(f'{tag}{n}', mats if n % 2 == 0 else deep, base, tip, width, steps)
+                 for n, (base, tip, width) in enumerate(layout)]
+        locks += [lock(f'{tag}{16 + n}', mats if n % 2 == 0 else deep, base, tip, width,
+                       ((0.5, 1.0, 0), (0.3, 0.82, 0.1), (0.2, 0.58, 0.18))) for n, (base, tip, width) in enumerate(fringe)]
+        return cap + front, locks + tips
 
-    dark = mane('lk', (flat('1c1620'), flat('110d15')), 0.72, 0.55)  # at rest: shorter, lying lower
-    bright = mane('gd', (flat('f7aec2'), flat('c46f92')), 1.12, 1.0, 0.86, 1.08, (flat('e794ae'), flat('b06284')))  # powered: the footage's shape
+    def pair(base, tip, width):
+        """A lock and its mirror image."""
+        flip = lambda p: (-p[0], p[1], p[2])
+        return [(base, tip, width), (flip(base), flip(tip), width)]
+
+    # the outlines make the front; these cover the skull and add the points you only see from the side and back
+    skull = [(-4.4, 31.2, -1.0, 8.8, 1.9, 5.4), (-4.4, 26.0, 2.8, 8.8, 5.4, 1.8),
+             (-4.6, 28.4, -1.4, 1.0, 3.2, 5.0), (3.6, 28.4, -1.4, 1.0, 3.2, 5.0)]
+    behind = [((0.0, 33.0, 2.0), (0.0, 37.6, 6.2), 4.0), *pair((-2.4, 32.4, 2.0), (-6.0, 35.6, 5.8), 3.6),
+              *pair((-3.0, 30.4, 2.8), (-7.8, 31.0, 6.0), 3.2), ((0.0, 30.4, 3.4), (0.0, 30.6, 8.8), 3.8),
+              *pair((-2.2, 28.4, 3.2), (-5.0, 25.0, 6.4), 3.0)]
+    swept = [((0.0, 32.6, 1.8), (0.0, 40.0, 5.6), 4.2), *pair((-2.4, 32.0, 2.0), (-6.2, 38.0, 5.6), 3.6),
+             *pair((-3.0, 30.0, 2.8), (-8.0, 32.6, 6.0), 3.2), ((0.0, 30.2, 3.4), (0.0, 32.8, 8.6), 3.8),
+             *pair((-2.2, 27.8, 3.2), (-4.6, 25.4, 6.4), 2.8)]
+
+    matte = lambda h: M('matte', rgb(h))
+    dark = mane('lk', (matte('231f21'), matte('151214')), (matte('191618'), matte('0e0c0d')), behind, skull,
+                ((0.46, 1.0, 0), (0.32, 0.72, 0.14), (0.22, 0.42, 0.26)), 'hair_base.png')
+    # the four separate bangs of the close-up: stepped blocks hanging to the eyes with the brow showing between
+    front = [((-1.9, 32.8, -4.3), (-3.8, 28.9, -5.3), 1.9), ((0.4, 33.0, -4.3), (-1.3, 28.2, -5.5), 2.1),
+             ((2.4, 32.9, -4.3), (1.9, 28.3, -5.4), 2.0), ((3.6, 32.0, -4.0), (4.7, 28.6, -5.0), 1.6)]
+    bright = mane('gd', (matte('fab4c6'), matte('c8708f')), (matte('ee9ab2'), matte('b96585')), swept, skull,
+                  ((0.44, 1.0, 0), (0.32, 0.66, 0.14), (0.24, 0.32, 0.28)), 'hair_pink.png',
+                  rise=1.18, spread=0.93, bangs=False, fringe=front)
     head_p = P('head', (0, 24, 0), face, [P('hair', (0, 24, 0), dark[0], dark[1]),
                                           P('godhair', (0, 24, 0), bright[0], bright[1])])
 
