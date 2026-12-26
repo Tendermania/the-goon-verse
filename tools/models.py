@@ -742,15 +742,16 @@ def slider():
 
 # ------------------------------------------------------------------ 14. jack black, ascended
 def jack_black():
-    """A blocky cartoon god: all hand-built, no photo.  Clean shaven, lean waist, big arms, sleeveless black gi.
+    """A blocky cartoon god: all hand-built, no photo.  Clean shaven, brown skin, lean waist, big arms:
+    dark turtleneck, grey sleeveless wrap vest, red sash, baggy plum trousers and cream boots.
     "hair" is his everyday spikes; "godhair" (taller, blazing pink) replaces it when he powers up."""
-    skin_m, hair_m = skin('e0a882'), flat('1a141c')
-    gi, under, white = cloth('1e1c24', folds=True), cloth('4a4854'), flat('f4f0e8')
-    black, lip, shade_m = flat('100c0e'), flat('8a3a34'), flat('b07a5a')
-    band, sash, boot = cloth('121016'), cloth('c01830', folds=True), cloth('d8d4dc')
+    skin_m, hair_m = skin('9a6240'), flat('1a141c')
+    gi, under, white = cloth('2c1228', folds=True), cloth('77727e', folds=True), flat('f4f0e8')
+    black, lip, shade_m = flat('100c0e'), flat('6a2c28'), flat('74462c')
+    band, sash, boot = cloth('121016'), cloth('c01830', folds=True), cloth('e8e0cc', folds=True)
     trim = metal('ff70c0')
     ki, iris = rgb('ff60c0'), flat('ff50b0')
-    muscle = M('muscle', rgb('e0a882'))
+    muscle = M('muscle', rgb('2c1228'))
 
     face = [C(-4, 24, -4, 8, 8, 8, skin_m, top=hair_m, back=hair_m)]
     for sx in (-3.0, 1.0):  # burning eyes
@@ -786,11 +787,16 @@ def jack_black():
     bright = mane(flat('ff70c8'), 1.45, flat('ffe0f4'), glow=rgb('ff60c0'))
     head_p = P('head', (0, 24, 0), face, [P('hair', (0, 24, 0), dark), P('godhair', (0, 24, 0), bright)])
 
-    torso = [C(-6.5, 18, -3, 13, 6, 6, gi), C(-5, 14.5, -2.6, 10, 3.6, 5.2, gi), C(-4.2, 11.5, -2.3, 8.4, 3.2, 4.6, under),
-             C(-2.2, 18.5, -3.3, 4.4, 5.5, 0.5, under), C(-1.2, 16.6, -3.0, 2.4, 2.2, 0.5, under),
-             C(-4.8, 10.6, -2.9, 9.6, 1.8, 5.8, sash), C(1.0, 6.2, -3.2, 1.8, 4.6, 0.5, sash),
-             C(2.8, 7.4, -3.1, 1.6, 3.4, 0.5, sash),
-             C(-4.6, 10, -2.6, 9.2, 0.8, 5.2, gi)]
+    vest, dark_under = under, gi
+    torso = [C(-6.3, 18, -2.9, 12.6, 6, 5.8, vest), C(-5, 14.5, -2.6, 10, 3.6, 5.2, vest),
+             C(-4.2, 11.5, -2.3, 8.4, 3.2, 4.6, vest),
+             # the V of the wrap vest, showing the turtleneck under it
+             C(-2.8, 21.6, -3.2, 5.6, 2.5, 0.5, dark_under), C(-1.9, 19.4, -3.2, 3.8, 2.3, 0.5, dark_under),
+             C(-1.0, 17.4, -3.2, 2.0, 2.1, 0.5, dark_under), C(-2.6, 23.4, -2.6, 5.2, 1.5, 5.2, dark_under),
+             C(-4.9, 10.4, -3.0, 9.8, 3.0, 6.0, sash), C(1.0, 5.4, -3.3, 1.8, 5.2, 0.5, sash),
+             C(2.9, 6.8, -3.2, 1.6, 3.8, 0.5, sash),
+             C(-5.0, 6.6, -2.9, 4.2, 4.0, 0.6, vest), C(0.8, 6.6, 2.3, 4.2, 4.0, 0.6, vest),
+             C(-5.0, 6.6, 2.3, 4.2, 4.0, 0.6, vest), C(0.8, 7.4, -2.9, 4.2, 3.2, 0.5, vest)]
 
     halo = []
     import math
@@ -805,8 +811,9 @@ def jack_black():
         m = (lambda x, w: x) if sx > 0 else (lambda x, w: -x - w)
         upper = [C(m(6.2, 5.4), 20, -2.9, 5.4, 4.6, 5.8, muscle, inflate=0.1),   # shoulder
                  C(m(6.8, 4.8), 16.6, -2.6, 4.8, 4.0, 5.2, muscle, inflate=0.15), # bicep
-                 C(m(7.2, 4), 15.4, -2.1, 4, 1.6, 4.2, skin_m)]
-        fore = [C(m(6.9, 4.6), 11.8, -2.3, 4.6, 4.2, 4.6, muscle), C(m(7.0, 4.4), 9.6, -2.2, 4.4, 2.8, 4.4, band),
+                 C(m(7.2, 4), 15.4, -2.1, 4, 1.6, 4.2, muscle),
+                 C(m(6.0, 5.8), 22.6, -3.1, 5.0, 2.4, 6.2, under)]
+        fore = [C(m(6.9, 4.6), 11.8, -2.3, 4.6, 4.2, 4.6, muscle), C(m(7.0, 4.4), 9.6, -2.2, 4.4, 2.8, 4.4, gi),
                 C(m(7.2, 4.0), 7.2, -2.0, 4.0, 2.6, 4.0, skin_m)]
         arms.append(P(f'{side}_arm', (sx * 7.5, 22, 0), upper, [P(f'{side}_forearm', (sx * 9.2, 16.5, 0), fore)]))
     body = P('body', (0, 10, 0), torso, [head_p] + arms + [P('halo', (0, 28, 7), halo)])
@@ -814,9 +821,9 @@ def jack_black():
     out = [body]
     for side, sx in (('right', -1), ('left', 1)):
         m = (lambda x, w: x) if sx > 0 else (lambda x, w: -x - w)
-        thigh = [C(m(0.2, 4.8), 4.8, -2.5, 4.8, 5.8, 5, gi)]
-        shin = [C(m(0.3, 5), 3.4, -2.6, 5, 2, 5.2, gi), C(m(0.6, 4.2), 2, -2.1, 4.2, 1.6, 4.2, band),
-                C(m(0.5, 4.6), 0, -3.8, 4.6, 2.2, 6.2, boot), C(m(0.5, 4.6), 1.9, -2.5, 4.6, 0.7, 5, sash)]
+        thigh = [C(m(0.1, 5.4), 4.8, -2.8, 5.4, 5.8, 5.6, gi)]
+        shin = [C(m(0.0, 5.6), 4.8, -2.9, 5.6, 1.4, 5.8, gi), C(m(0.6, 4.4), 1.8, -2.2, 4.4, 3.2, 4.4, boot),
+                C(m(0.5, 4.6), 0, -3.8, 4.6, 2.2, 6.2, boot), C(m(0.5, 4.6), 3.2, -2.4, 4.6, 0.5, 4.8, band)]
         out.append(P(f'{side}_leg', (sx * 2.6, 10, 0), thigh, [P(f'{side}_shin', (sx * 2.6, 5, 0), shin)]))
     return out
 
