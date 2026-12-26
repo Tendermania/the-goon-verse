@@ -5,10 +5,6 @@ right hand side = -x. Pivots and cube origins are absolute (rest pose)."""
 
 
 import math
-from scipy import ndimage
-from PIL import Image
-import numpy as np
-import os
 
 
 class P:
@@ -806,62 +802,6 @@ def fuse_fiend():
     return [body] + legs
 
 
-def silhouette(name, tag, shades, rise=1.0, spread=1.0, cell=0.5, bangs=True):
-    """Hair built from an outline cut out of the reference footage (tools/sheets/NAME.png, 4 px per model
-    unit, x from -12, y down from 44): thick in the middle of the mass and thin out at the points.
-    Returns the solid middle and the outer tips, which are grouped by direction so they can sway."""
-    mask = np.asarray(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sheets', name))) > 127
-    label, count = ndimage.label(mask)
-    mask = label == 1 + int(np.argmax(ndimage.sum(mask, label, range(1, count + 1))))
-    k = int(round(cell * 4))
-    rows, cols = mask.shape[0] // k, mask.shape[1] // k
-    grid = mask[:rows * k, :cols * k].reshape(rows, k, cols, k).mean((1, 3)) > 0.45
-    far = ndimage.distance_transform_edt(grid) * cell  # units in from the outline
-    depth = np.zeros_like(far)
-    for limit, thick in ((0.0, 1.2), (0.6, 2.6), (1.3, 4.6), (2.2, 7.4)):
-        depth[far > limit] = thick
-    for row in range(rows):
-        for col in range(cols):
-            x, y = -12 + (col + 0.5) * cell, 44 - (row + 0.5) * cell
-            if abs(x) < 4.2 and y < 31.8 and depth[row, col] > 0:
-                depth[row, col] = -0.8 if bangs else 0  # a thin plate in front of the brow
-    # strands fan out from the crown: alternate wedges take the deeper shade
-    wedge = np.zeros(grid.shape, int)
-    for row in range(rows):
-        for col in range(cols):
-            angle = math.atan2(44 - (row + 0.5) * cell - 31, -12 + (col + 0.5) * cell)
-            wedge[row, col] = int((angle + math.pi) / (2 * math.pi) * 22) % 2
-    used = np.zeros_like(grid)
-    middle, tips = [], {}
-    for row in range(rows):
-        for col in range(cols):
-            d = depth[row, col]
-            if d == 0 or used[row, col]:
-                continue
-            wide = 1
-            while col + wide < cols and depth[row, col + wide] == d and wedge[row, col + wide] == wedge[row, col] \
-                    and not used[row, col + wide]:
-                wide += 1
-            tall = 1
-            while row + tall < rows and (depth[row + tall, col:col + wide] == d).all() \
-                    and (wedge[row + tall, col:col + wide] == wedge[row, col]).all() \
-                    and not used[row + tall, col:col + wide].any():
-                tall += 1
-            used[row:row + tall, col:col + wide] = True
-            x0, x1 = -12 + col * cell, -12 + (col + wide) * cell
-            y1, y0 = 44 - row * cell, 44 - (row + tall) * cell
-            y1, y0 = (32 + (v - 32) * rise if v > 32 else v for v in (y1, y0))
-            z, thick = (-4.8, 0.8) if d < 0 else (-0.8 - d / 2, d)
-            main, side = shades[wedge[row, col]]
-            cube = C(x0 * spread, y0, z, (x1 - x0) * spread, y1 - y0, thick, main, left=side, right=side, bottom=side)
-            if d == 1.2:
-                angle = math.atan2((y0 + y1) / 2 - 31, (x0 + x1) / 2)
-                tips.setdefault(int((angle + math.pi) / (2 * math.pi) * 8) % 8, []).append(cube)
-            else:
-                middle.append(cube)
-    return middle, [P(f'{tag}{24 + n}_1', (0, 31, 0), cubes) for n, cubes in sorted(tips.items())]
-
-
 def jack_black():
     """Goku-black styled: hand-pixelled anime face, huge upswept locks, dark turtleneck, grey wrap vest,
     red sash, baggy plum trousers and cream boots.  "hair" is his resting black; "godhair" (longer,
@@ -876,64 +816,97 @@ def jack_black():
     portrait['nearest'] = True
     face = [C(-4, 24, -4, 8, 8, 8, skin_m, top=flat('1a141c'), back=flat('1a141c'), front=portrait)]
 
-    def lock(name, mats, base, tip, width, steps):
-        """One stepped lock running from base to tip: three square-ended blocks, so its edges are sawtoothed."""
+    def lock(name, mats, base, tip, segments):
+        """A chain of blocks from base toward tip.  Each segment is (share of length, width, bend, lean, twist):
+        it turns away from the one before it, so a lock curves and catches the light block by block."""
         main, side = mats
         d = [t - b for b, t in zip(base, tip)]
         length = sum(v * v for v in d) ** 0.5
         ux, uy, uz = (v / length for v in d)
         aim = (math.degrees(math.asin(max(-1, min(1, -uz)))), 0, math.degrees(math.atan2(ux, uy)))
         x, y, z = base
-        kink = 5 if ux < 0 else -5
-        chain, at = [], y
-        for frac, thin, shift in steps:
-            h, w = length * frac, width * thin
-            cx = x + (shift * width if ux < 0 else -shift * width)
-            chain.append((at, C(cx - w / 2, at - 0.3, z - w * 0.38, w, h + 0.3, w * 0.76, main,
-                                left=side, right=side, bottom=side)))
-            at += h
+        outward = 1 if ux < 0 else -1
+        starts, at = [], y
+        for share, width, bend, lean, twist in segments:
+            starts.append(at)
+            at += length * share
         child = []
-        for n in (2, 1, 0):
-            py, cube = chain[n]
-            child = [P(f'{name}_{n}', (x, py, z), [cube], child, rot=aim if n == 0 else (0, 0, kink))]
+        for n in range(len(segments) - 1, -1, -1):
+            share, width, bend, lean, twist = segments[n]
+            h, py = length * share, starts[n]
+            cube = C(x - width / 2, py - 0.35, z - width * 0.4, width, h + 0.5, width * 0.8, main,
+                     left=side, right=side, bottom=side)
+            skin_part = P(f'{name}_t{n}', (x, py, z), [cube], rot=(0, twist, 0))
+            rot = aim if n == 0 else (bend, 0, lean * outward)
+            child = [P(f'{name}_{n}', (x, py, z), [], [skin_part] + child, rot=rot)]
         return child[0]
 
-    def mane(tag, mats, deep, layout, core, steps, outline, fringe=(), **shape):
-        main, side = mats
-        cap = [C(x, y, z, w, h, d, main, left=side, right=side) for x, y, z, w, h, d in core]
-        front, tips = silhouette(outline, tag, (mats, deep), **shape)
-        locks = [lock(f'{tag}{n}', mats if n % 2 == 0 else deep, base, tip, width, steps)
-                 for n, (base, tip, width) in enumerate(layout)]
-        locks += [lock(f'{tag}{16 + n}', mats if n % 2 == 0 else deep, base, tip, width,
-                       ((0.5, 1.0, 0), (0.3, 0.82, 0.1), (0.2, 0.58, 0.18))) for n, (base, tip, width) in enumerate(fringe)]
-        return cap + front, locks + tips
+    skull = [(-4.4, 31.2, -3.9, 8.8, 1.7, 8.3), (-4.4, 26.0, 2.8, 8.8, 5.4, 1.8),
+             (-4.6, 27.2, -0.4, 1.0, 4.4, 4.6), (3.6, 27.2, -0.4, 1.0, 4.4, 4.6)]
 
-    def pair(base, tip, width):
-        """A lock and its mirror image."""
-        flip = lambda p: (-p[0], p[1], p[2])
-        return [(base, tip, width), (flip(base), flip(tip), width)]
-
-    # the outlines make the front; these cover the skull and add the points you only see from the side and back
-    skull = [(-4.4, 31.2, -1.0, 8.8, 1.9, 5.4), (-4.4, 26.0, 2.8, 8.8, 5.4, 1.8),
-             (-4.6, 28.4, -1.4, 1.0, 3.2, 5.0), (3.6, 28.4, -1.4, 1.0, 3.2, 5.0)]
-    behind = [((0.0, 33.0, 2.0), (0.0, 37.6, 6.2), 4.0), *pair((-2.4, 32.4, 2.0), (-6.0, 35.6, 5.8), 3.6),
-              *pair((-3.0, 30.4, 2.8), (-7.8, 31.0, 6.0), 3.2), ((0.0, 30.4, 3.4), (0.0, 30.6, 8.8), 3.8),
-              *pair((-2.2, 28.4, 3.2), (-5.0, 25.0, 6.4), 3.0)]
-    swept = [((0.0, 32.6, 1.8), (0.0, 40.0, 5.6), 4.2), *pair((-2.4, 32.0, 2.0), (-6.2, 38.0, 5.6), 3.6),
-             *pair((-3.0, 30.0, 2.8), (-8.0, 32.6, 6.0), 3.2), ((0.0, 30.2, 3.4), (0.0, 32.8, 8.6), 3.8),
-             *pair((-2.2, 27.8, 3.2), (-4.6, 25.4, 6.4), 2.8)]
+    def cap(mats):
+        return [C(x, y, z, w, h, d, mats[0], left=mats[1], right=mats[1]) for x, y, z, w, h, d in skull]
 
     matte = lambda h: M('matte', rgb(h))
-    dark = mane('lk', (matte('231f21'), matte('151214')), (matte('191618'), matte('0e0c0d')), behind, skull,
-                ((0.46, 1.0, 0), (0.32, 0.72, 0.14), (0.22, 0.42, 0.26)), 'hair_base.png')
-    # the four separate bangs of the close-up: stepped blocks hanging to the eyes with the brow showing between
-    front = [((-1.9, 32.8, -4.3), (-3.8, 28.9, -5.3), 1.9), ((0.4, 33.0, -4.3), (-1.3, 28.2, -5.5), 2.1),
-             ((2.4, 32.9, -4.3), (1.9, 28.3, -5.4), 2.0), ((3.6, 32.0, -4.0), (4.7, 28.6, -5.0), 1.6)]
-    bright = mane('gd', (matte('fab4c6'), matte('c8708f')), (matte('ee9ab2'), matte('b96585')), swept, skull,
-                  ((0.44, 1.0, 0), (0.32, 0.66, 0.14), (0.24, 0.32, 0.28)), 'hair_pink.png',
-                  rise=1.18, spread=0.93, bangs=False, fringe=front)
-    head_p = P('head', (0, 24, 0), face, [P('hair', (0, 24, 0), dark[0], dark[1]),
-                                          P('godhair', (0, 24, 0), bright[0], bright[1])])
+    black = [(matte('2a2527'), matte('17141a')), (matte('1f1b1d'), matte('100e11')), (matte('252023'), matte('141115'))]
+
+    # base form: the hair of the footage.  Big blocks, each lock stepping and turning as it goes out: two long
+    # points on top, a fan of locks straight out to the sides, short ones by the jaw and four bangs.
+    # (base, tip, width, bend per block, lean per block, twist)
+    rest = [
+        ((-0.9, 32.2, -0.6), (-2.6, 41.0, -1.0), 3.8, -6, 9, 22), ((1.3, 32.2, 0.2), (3.4, 39.2, 0.2), 3.4, -8, -11, -18),
+        ((-2.6, 32.0, -1.2), (-8.4, 37.0, -1.8), 3.0, -5, 13, -26), ((2.6, 32.0, -1.0), (7.4, 35.6, -1.4), 3.2, -6, 14, 24),
+        ((-3.4, 31.2, -1.8), (-11.0, 32.4, -2.2), 2.8, -4, 12, 18), ((3.4, 31.2, -1.8), (10.8, 31.6, -2.2), 2.8, -4, 14, -20),
+        ((-3.7, 29.4, -1.4), (-9.6, 29.6, -1.0), 2.5, 4, 13, -30), ((3.7, 29.6, -1.4), (10.0, 27.8, -1.2), 2.5, 4, 11, 28),
+        ((-3.8, 28.2, 0.4), (-7.8, 26.2, 0.8), 2.2, 6, 14, 20), ((3.8, 28.0, 0.4), (8.4, 25.2, 0.8), 2.2, 6, 12, -22),
+        ((-1.6, 32.4, 1.4), (-4.8, 38.6, 4.6), 3.4, -12, 7, 36), ((1.8, 32.4, 1.6), (5.4, 37.0, 5.2), 3.2, -12, -8, -34),
+        ((0.0, 31.8, 2.8), (0.4, 36.4, 8.8), 3.6, -16, 4, 14), ((-3.2, 30.2, 2.6), (-8.4, 31.8, 6.2), 3.0, -10, 11, -16),
+        ((3.2, 30.2, 2.6), (8.4, 31.4, 6.0), 3.0, -10, 11, 18), ((0.0, 29.4, 3.4), (0.0, 28.8, 9.6), 3.4, -15, 0, -24),
+        ((-2.2, 27.4, 3.4), (-4.8, 24.2, 6.8), 2.7, -12, 6, 30), ((2.2, 27.4, 3.4), (4.8, 24.2, 6.8), 2.7, -12, 6, -30)]
+    bangs = [  # (base, tip, width, bend, lean, twist): they arch out from the crown and hang to the eyes
+        ((-1.7, 33.4, -3.3), (-4.4, 29.8, -5.4), 2.1, 15, -5, 12), ((0.3, 33.7, -3.4), (-1.5, 29.0, -5.7), 2.3, 16, -3, -8),
+        ((2.2, 33.5, -3.4), (2.1, 29.2, -5.6), 2.2, 16, 3, 10), ((3.5, 32.6, -3.2), (5.2, 29.2, -5.1), 1.8, 14, 5, -14)]
+
+    def rest_lock(n, base, tip, width, bend, lean, twist, fringe=False):
+        # the blocks overlap and only narrow gently, ending square, as in the footage
+        sizes = (1.0, 0.86, 0.66)
+        if fringe:  # arch first, then fall
+            base_tip = [base[0] + (tip[0] - base[0]), tip[1] + 0.6, tip[2] + 0.7]
+            tip = base_tip
+        segments = [(share, width * k, 0 if i == 0 else bend, 0 if i == 0 else lean, twist * (1 - i * 0.7))
+                    for i, (share, k) in enumerate(zip((0.44, 0.34, 0.26), sizes))]
+        return lock(f'lk{n}', black[n % 3], base, tip, [(a, w * 1.16, b, c, d) for a, w, b, c, d in segments])
+
+    dark = [rest_lock(n, *v) for n, v in enumerate(rest)]
+    dark += [rest_lock(18 + n, *v, fringe=True) for n, v in enumerate(bangs)]
+
+    # powered: Super Saiyan Rose.  Everything stands up: long blades, thick at the root and drawn to a sharp
+    # point, curving in like a flame, with two bangs left hanging.
+    rose = [(matte('f794bb'), matte('c65c89')), (matte('e8709f'), matte('ae4673')), (matte('fdb4ce'), matte('da7a9e'))]
+    # (base, tip, width, curl in toward the middle, sweep back, shade, twist)
+    blades = [
+        ((0.0, 32.4, -1.6), (0.9, 46.0, -2.0), 4.6, -7, -3, 2, 12), ((-1.8, 32.4, -1.0), (-4.6, 44.0, -0.8), 4.2, -9, -4, 0, -20),
+        ((1.9, 32.4, -1.0), (5.6, 43.0, -0.8), 4.2, -9, -4, 0, 20), ((-2.9, 31.8, -0.6), (-8.6, 40.0, 0.0), 3.8, -12, -3, 1, 26),
+        ((2.9, 31.8, -0.6), (9.2, 39.0, 0.0), 3.8, -12, -3, 1, -26), ((-3.6, 30.6, -0.8), (-10.0, 35.0, -0.2), 3.2, -14, -2, 0, -14),
+        ((3.6, 30.6, -0.8), (10.4, 34.4, -0.2), 3.2, -14, -2, 2, 14), ((-3.9, 28.8, 0.2), (-8.2, 30.8, 1.4), 2.6, -13, 0, 1, 30),
+        ((3.9, 28.8, 0.2), (8.2, 30.6, 1.4), 2.6, -13, 0, 1, -30),
+        ((0.0, 32.6, 0.8), (-0.6, 44.6, 3.4), 4.6, 4, -9, 1, -34), ((-2.2, 32.2, 1.8), (-6.2, 41.4, 5.4), 4.0, -6, -9, 2, 18),
+        ((2.2, 32.2, 1.8), (6.4, 40.8, 5.4), 4.0, -6, -9, 0, -18), ((0.0, 31.0, 3.0), (0.4, 39.0, 9.0), 4.4, 3, -12, 2, 8),
+        ((-3.0, 29.8, 2.8), (-8.0, 35.0, 7.0), 3.4, -8, -10, 0, -24), ((3.0, 29.8, 2.8), (8.0, 34.8, 7.0), 3.4, -8, -10, 1, 24),
+        ((0.0, 29.0, 3.4), (0.0, 32.4, 9.8), 3.8, 0, -12, 1, -12), ((-2.2, 27.4, 3.4), (-5.0, 27.2, 7.4), 2.8, -6, -9, 2, 20),
+        ((2.2, 27.4, 3.4), (5.0, 27.2, 7.4), 2.8, -6, -9, 0, -20)]
+    hanging = [((-1.3, 33.4, -3.6), (-2.8, 28.2, -6.0), 2.2, 6, 18, 0, 16), ((1.6, 33.2, -3.6), (3.8, 29.6, -5.6), 1.7, -7, 16, 2, -16)]
+
+    def power_lock(n, base, tip, width, curl, sweep, shade, twist):
+        segments = [(share, width * k, 0 if i == 0 else sweep, 0 if i == 0 else curl * (0.5 + i * 0.3), twist * (1 - i * 0.3))
+                    for i, (share, k) in enumerate(zip((0.34, 0.28, 0.22, 0.2), (1.0, 0.76, 0.5, 0.24)))]
+        return lock(f'gd{n}', rose[shade], base, tip, [(a, w * 1.17, b, c, d) for a, w, b, c, d in segments])
+
+    bright = [power_lock(n, *v) for n, v in enumerate(blades)]
+    bright += [power_lock(18 + n, *v) for n, v in enumerate(hanging)]
+
+    head_p = P('head', (0, 24, 0), face, [P('hair', (0, 24, 0), cap(black[1]), dark),
+                                          P('godhair', (0, 24, 0), cap(rose[1]), bright)])
 
     vest, dark_under = under, gi
     torso = [C(-6.3, 18, -2.9, 12.6, 6, 5.8, vest), C(-5, 14.5, -2.6, 10, 3.6, 5.2, vest),
