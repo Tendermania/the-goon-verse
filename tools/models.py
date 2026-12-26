@@ -883,7 +883,7 @@ def jack_black():
 
     def taper(count, i):
         """Fat at the root, clearly thinner block by block, a narrow end."""
-        return {3: (1.14, 0.94, 0.7), 4: (1.18, 1.02, 0.86, 0.64), 5: (1.2, 1.08, 0.96, 0.8, 0.62)}[count][i]
+        return {3: (1.42, 0.98, 0.5), 4: (1.45, 1.08, 0.78, 0.45), 5: (1.5, 1.2, 0.95, 0.68, 0.42)}[count][i]
 
     def traced(n, to_model, path, widths, depths, shade=0, thick=0.72):
         points = [to_model(*p) for p in path]
@@ -898,57 +898,37 @@ def jack_black():
                                     (ax + (bx - ax) * 1.16, ay + (by - ay) * 1.16)]
             widths, depths = widths + [widths[-1]], depths + [depths[-1]]
         boxes = [box(f'lk{n}_{i}', black[(shade + i) % 3], points[i], points[i + 1], widths[i] / scale
-                     * (taper(len(widths), i) if to_model is px else (1.08, 0.92, 0.74)[i]),
+                     * (taper(len(widths), i) if to_model is px else (1.2, 0.85, 0.55)[i] * 1.15),
                      depths[i], depths[i + 1], (9, -7, 11)[(n + i) % 3], thick) for i in range(len(widths))]
         # later boxes hang off the first, so the sway carries down the lock
         return P(f'lk{n}_0r', boxes[0].pivot, [], boxes)
 
-    # each spike is a few stepped blocks, (x0, y0, x1, y1, width) measured straight off the picture, and the
-    # depth it sits at from root to tip
-    outline = [
-        ([(660, 570, 590, 330, 210), (602, 370, 540, 180, 150), (552, 215, 508, 100, 82)], (-1.0, -1.6)),
-        ([(740, 590, 752, 420, 180), (758, 450, 792, 318, 96)], (-0.2, -0.2)),
-        ([(615, 590, 505, 400, 155), (520, 420, 452, 298, 92)], (-2.2, -2.4)),
-        ([(540, 590, 350, 455, 150), (372, 470, 222, 385, 108), (238, 394, 98, 346, 74)], (-1.0, -1.2)),
-        ([(520, 648, 270, 640, 128), (292, 641, 76, 633, 96)], (-2.2, -2.4)),
-        ([(540, 725, 320, 748, 122), (340, 746, 160, 722, 74)], (-1.2, -1.2)),
-        ([(540, 785, 400, 850, 112), (412, 846, 300, 874, 66)], (0.2, 0.4)),
-        ([(790, 625, 960, 528, 168), (944, 536, 1122, 490, 108)], (-1.6, -2.0)),
-        ([(810, 695, 1042, 690, 182), (1022, 694, 1216, 706, 122)], (-0.8, -1.0)),
-        ([(830, 765, 1000, 828, 168), (980, 822, 1126, 878, 94)], (-2.0, -2.2)),
-        ([(850, 815, 950, 898, 138), (938, 892, 1058, 948, 84)], (0.0, 0.2))]
-    dark = []
-    for n, (blocks, (z0, z1)) in enumerate(outline):
-        boxes = []
-        for i, (x0, y0, x1, y1, width) in enumerate(blocks):
-            za, zb = z0 + (z1 - z0) * i / len(blocks), z0 + (z1 - z0) * (i + 1) / len(blocks)
-            boxes.append(box(f'lk{n}_{i}', black[(n + i) % 3], px(x0, y0), px(x1, y1), width / 61, za, zb,
-                             (8, -7, 6)[(n + i) % 3], 0.7))
-        dark.append(P(f'lk{n}_0r', boxes[0].pivot, [], boxes))
-    bangs = [  # the four bangs, measured off the close-up of the brow: stepped down to the eyes, forehead between
-        [(620, 200, 540, 370, 165), (545, 365, 505, 465, 118)],
-        [(860, 185, 750, 355, 180), (752, 350, 694, 540, 122)],
-        [(1020, 185, 1004, 375, 185), (1002, 368, 978, 535, 112)],
-        [(1130, 225, 1212, 385, 142), (1208, 378, 1192, 478, 108)]]
-    for n, blocks in enumerate(bangs):
-        boxes = [box(f'lk{16 + n}_{i}', black[(n + i) % 3], close(x0, y0), close(x1, y1), width / 92,
-                     (-3.7, -5.2)[i], (-5.2, -5.4)[i], (6, -5)[n % 2], 0.55)
-                 for i, (x0, y0, x1, y1, width) in enumerate(blocks)]
-        dark.append(P(f'lk{16 + n}_0r', boxes[0].pivot, [], boxes))
-    # short angled roots over the front edge of the cap, so it never shows as a straight bar
-    for i, (x0, y0, x1, y1, width) in enumerate(((-3.0, 34.0, -4.3, 31.2, 2.0), (-1.3, 34.4, -2.2, 31.8, 2.1),
-                                                 (0.4, 33.6, 0.0, 31.0, 1.7), (2.0, 34.5, 2.6, 31.7, 2.2),
-                                                 (3.3, 33.4, 4.6, 31.0, 1.8))):
-        dark.append(box(f'fr{i}', black[i % 3], (x0, y0), (x1, y1), width, -3.4, -4.7 - 0.12 * (i % 2),
-                        (14, -11)[i % 2], 0.6))
+    outline = [  # (points, widths, depth at each point)
+        ([(660, 540), (590, 310), (540, 170), (505, 90)], [165, 125, 80], [-1.0, -1.4, -1.6, -1.6]),
+        ([(610, 590), (500, 400), (450, 290)], [150, 100], [-2.4, -2.6, -2.4]),
+        ([(755, 590), (745, 430), (770, 340)], [125, 70], [-0.4, -0.4, -0.2]),
+        ([(560, 570), (340, 450), (215, 385), (95, 345)], [165, 115, 70], [-1.0, -1.2, -1.2, -1.0]),
+        ([(520, 655), (285, 640), (75, 632)], [145, 112], [-2.2, -2.4, -2.2]),
+        ([(540, 735), (320, 775), (160, 720)], [140, 75], [-1.2, -1.2, -1.0]),
+        ([(540, 790), (400, 860), (300, 885)], [120, 75], [0.2, 0.4, 0.6]),
+        ([(800, 620), (960, 525), (1120, 488)], [160, 112], [-1.6, -2.0, -1.8]),
+        ([(820, 690), (1020, 690), (1215, 705)], [170, 130], [-0.8, -1.0, -0.8]),
+        ([(830, 760), (990, 815), (1125, 880)], [180, 100], [-2.0, -2.2, -2.0]),
+        ([(850, 800), (940, 900), (1060, 950)], [150, 90], [0.0, 0.2, 0.4])]
+    dark = [traced(n, px, path, widths, depths, n) for n, (path, widths, depths) in enumerate(outline)]
+    brow = [  # the four bangs, each arching out from the crown and stepping down to the eyes
+        ([(640, 190), (545, 330), (512, 445)], [190, 140], [-3.6, -5.0, -5.2]),
+        ([(880, 185), (765, 335), (708, 448), (690, 548)], [200, 140, 122], [-3.8, -5.3, -5.6, -5.5]),
+        ([(1015, 180), (1012, 345), (992, 478), (975, 545)], [200, 150, 105], [-3.8, -5.4, -5.6, -5.5]),
+        ([(1120, 220), (1200, 385), (1190, 490)], [160, 130], [-3.2, -4.7, -4.9])]
+    dark += [traced(16 + n, close, path, widths, depths, n, 0.55) for n, (path, widths, depths) in enumerate(brow)]
     behind = [  # the same kind of boxes round the sides and back: (from, to, width, z from, z to)
         ((-1.6, 32.6), (-4.6, 37.6), 3.4, 1.4, 4.4), ((1.8, 32.6), (5.0, 36.8), 3.4, 1.6, 4.8),
         ((0.0, 32.0), (0.2, 36.0), 3.8, 2.6, 8.0), ((-3.0, 30.4), (-8.0, 31.6), 3.0, 2.4, 6.0),
         ((3.0, 30.4), (8.0, 31.2), 3.0, 2.4, 6.0), ((0.0, 29.8), (0.0, 29.0), 3.8, 3.4, 8.8),
         ((-2.2, 27.8), (-4.6, 24.6), 2.8, 3.4, 6.4), ((2.2, 27.8), (4.6, 24.6), 2.8, 3.4, 6.4)]
     for n, (start, end, width, z0, z1) in enumerate(behind):
-        end = (end[0] * 0.45, min(33.4, 31 + (end[1] - 31) * 0.45))
-        width *= 0.8
+        end = (end[0] * 0.66, 31 + (end[1] - 31) * 0.66)
         width *= 0.85
         end = (end[0], min(end[1], 33.6))
         mid = ((start[0] + end[0]) / 2, (start[1] + end[1]) / 2)
@@ -978,7 +958,6 @@ def jack_black():
     n = 32
     for side in (-1, 1):
         for (x0, y0), (x1, y1), width, z0, z1 in temples:
-            x0, x1, width = 3.55, 3.75, width * 0.8
             start, end = (side * x0, y0), (side * x1, y1)
             mid = (side * (x0 + (x1 - x0) * 0.6), y0 + (y1 - y0) * 0.6)
             zm = z0 + (z1 - z0) * 0.6
@@ -987,15 +966,10 @@ def jack_black():
             dark.append(P(f'lk{n}_0r', first.pivot, [], [first, last]))
             n += 1
 
-    # the upper back of the head: a few points rising up and back behind the top one
-    crown = [((0.4, 32.6, 1.6), (0.8, 36.2, 6.8)), ((-1.6, 32.2, 1.4), (-2.2, 35.0, 7.0)),
-             ((2.0, 31.8, 2.2), (2.6, 34.2, 7.8)), ((-0.8, 31.4, 3.0), (-1.2, 33.6, 9.0))]
-    for (x0, y0, z0), (x1, y1, z1) in crown:
-        mid, zm = (x0 + (x1 - x0) * 0.6, y0 + (y1 - y0) * 0.6), z0 + (z1 - z0) * 0.6
-        first = box(f'lk{n}_0', black[n % 3], (x0, y0), mid, 3.0, z0, zm, 9, 0.85)
-        last = box(f'lk{n}_1', black[(n + 1) % 3], mid, (x1, y1), 1.6, zm, z1, -9, 0.85)
-        dark.append(P(f'lk{n}_0r', first.pivot, [], [first, last]))
-        n += 1
+    # one strand rising up and back from the upper back of the head, tucked behind the tall point so the front view barely changes
+    first = box('lk48_0', black[0], (-1.6, 33.0), (-1.3, 35.9), 2.8, 0.4, 4.9, 8, 0.85)
+    last = box('lk48_1', black[1], (-1.3, 35.9), (-1.0, 37.7), 1.4, 4.9, 8.6, -8, 0.85)
+    dark.append(P('lk48_0r', first.pivot, [], [first, last]))
 
     # powered: Super Saiyan Rose.  Big wedges swept up and back, no two the same height or width.
     rose = [(matte('f794bb'), matte('c65c89')), (matte('e8729f'), matte('ae4673')), (matte('fba9c6'), matte('d27093'))]
@@ -1040,7 +1014,8 @@ def jack_black():
     bright += tufts
     brow_band, tufts = hairline('lk', black, ((-3.7, 29.5, 1.9, -12), (-2.4, 30.1, 1.7, 8), (-1.1, 29.6, 1.9, -6), (0.2, 30.3, 1.6, 10),
                                           (1.4, 29.7, 1.9, 5), (2.6, 30.2, 1.7, -10), (3.7, 29.4, 1.8, 12)))
-    dark_cap = cap(black[1]) + [C(-4.2, 31.6, -4.2, 8.4, 1.2, 0.4, black[1][0], left=black[1][1], right=black[1][1])]
+    dark_cap = cap(black[1]) + brow_band
+    dark += tufts
 
     head_p = P('head', (0, 24, 0), face, [P('hair', (0, 24, 0), dark_cap + [C(x, y, z, w, h, d, black[0][0], left=black[0][1], right=black[0][1]) for x, y, z, w, h, d in (
                 (-4.2, 30.2, -3.0, 8.4, 3.0, 6.0), (-2.2, 33.0, -2.4, 4.2, 1.6, 4.4))], dark),
