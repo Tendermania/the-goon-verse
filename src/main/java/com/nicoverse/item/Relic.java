@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -192,19 +193,8 @@ public final class Relic {
 
         @Override
         public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-            if (level instanceof ServerLevel server) {
-                GeekSquad pet = null;
-                for (Entity e : server.getAllEntities()) {
-                    if (e instanceof GeekSquad g && g.isAlive() && g.owner() == player) pet = g;
-                }
-                if (pet == null) {
-                    pet = Reg.GEEK_SQUAD.get().create(server);
-                    pet.moveTo(player.getX(), player.getY(), player.getZ(), 0, 0);
-                    pet.tame(player);
-                    server.addFreshEntity(pet);
-                } else {
-                    pet.teleportTo(player.getX(), player.getY(), player.getZ());
-                }
+            if (player instanceof ServerPlayer sp) {
+                if (GeekSquad.recall(sp) == null) return InteractionResultHolder.fail(player.getItemInHand(hand));
                 level.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1, 1.5F);
                 player.getCooldowns().addCooldown(this, 600);
             }

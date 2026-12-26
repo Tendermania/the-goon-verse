@@ -71,7 +71,8 @@ public class MurphyQuest extends Bruiser {
     @Override
     public void die(DamageSource source) {
         super.die(source);
-        if (level() instanceof ServerLevel server && source.getEntity() instanceof Player player) {
+        if (level() instanceof ServerLevel server && source.getEntity() instanceof Player player
+                && com.nicoverse.world.GeekData.get(server.getServer()).of(player.getUUID()) == null) {
             GeekSquad pet = Reg.GEEK_SQUAD.get().create(server);
             if (pet != null) {
                 pet.moveTo(getX(), getY(), getZ(), 0, 0);

@@ -2,6 +2,7 @@ package com.nicoverse.net;
 
 import com.nicoverse.Nicoverse;
 import com.nicoverse.client.ClientFx;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -26,10 +27,58 @@ public final class Net {
         }
     }
 
+    /** Server to client: open or refresh the Geek Squad menu. */
+    public record GeekMsg(int entity, CompoundTag state) {
+        void encode(FriendlyByteBuf buf) {
+            buf.writeVarInt(entity);
+            buf.writeNbt(state);
+        }
+
+        static GeekMsg decode(FriendlyByteBuf buf) {
+            return new GeekMsg(buf.readVarInt(), buf.readNbt());
+        }
+    }
+
+    /** Client to server: a button on that menu. */
+    public record GeekAction(int entity, String action, CompoundTag settings) {
+        void encode(FriendlyByteBuf buf) {
+            buf.writeVarInt(entity);
+            buf.writeUtf(action, 16);
+            buf.writeNbt(settings);
+        }
+
+        static GeekAction decode(FriendlyByteBuf buf) {
+            return new GeekAction(buf.readVarInt(), buf.readUtf(16), buf.readNbt());
+        }
+    }
+
+    public static void geek(ServerPlayer player, int entity, CompoundTag state) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new GeekMsg(entity, state));
+    }
+
+    public static void geekAction(int entity, String action, CompoundTag settings) {
+        CHANNEL.sendToServer(new GeekAction(entity, action, settings));
+    }
+
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             Nicoverse.id("main"), () -> "1", "1"::equals, "1"::equals);
 
     public static void init() {
+        CHANNEL.registerMessage(1, GeekMsg.class, GeekMsg::encode, GeekMsg::decode, (msg, ctx) -> {
+            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> com.nicoverse.client.GeekScreen.show(msg)));
+            ctx.get().setPacketHandled(true);
+        });
+        CHANNEL.registerMessage(2, GeekAction.class, GeekAction::encode, GeekAction::decode, (msg, ctx) -> {
+            ctx.get().enqueueWork(() -> {
+                ServerPlayer p = ctx.get().getSender();
+                if (p != null && msg.settings() != null
+                        && p.level().getEntity(msg.entity()) instanceof com.nicoverse.entity.GeekSquad g) {
+                    g.menuAction(p, msg.action(), msg.settings());
+                }
+            });
+            ctx.get().setPacketHandled(true);
+        });
         CHANNEL.registerMessage(0, FxMsg.class, FxMsg::encode, FxMsg::decode, (msg, ctx) -> {
             ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientFx.play(msg)));
             ctx.get().setPacketHandled(true);

@@ -105,6 +105,14 @@ public final class NicoCommands {
                     return say(c.getSource(), "The Murphy Stalker is back.");
                 })));
 
+        // save a region as a build Geek Squad can reproduce
+        root.then(Commands.literal("copy").then(Commands.argument("name", com.mojang.brigadier.arguments.StringArgumentType.word())
+                .then(Commands.argument("from", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                        .then(Commands.argument("to", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                .executes(c -> copy(c.getSource(),
+                                        com.mojang.brigadier.arguments.StringArgumentType.getString(c, "name"),
+                                        net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(c, "from"),
+                                        net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(c, "to")))))));
         root.then(Commands.literal("clear").executes(c -> clear(c.getSource())));
         d.register(root);
     }
@@ -227,6 +235,23 @@ public final class NicoCommands {
         }
         for (ItemStack s : out) if (!p.getInventory().add(s)) p.drop(s, false);
         return say(src, "Gave you the " + name + " kit.");
+    }
+
+    private static int copy(CommandSourceStack src, String name, BlockPos a, BlockPos b) {
+        var box = net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(a, b);
+        long volume = (long) box.getXSpan() * box.getYSpan() * box.getZSpan();
+        if (volume > 32768) return say(src, "Too big: copy at most 32x32x32 blocks at a time.");
+        var template = new net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate();
+        template.fillFromWorld(src.getLevel(), new BlockPos(box.minX(), box.minY(), box.minZ()),
+                new net.minecraft.core.Vec3i(box.getXSpan(), box.getYSpan(), box.getZSpan()), false,
+                net.minecraft.world.level.block.Blocks.STRUCTURE_VOID);
+        try {
+            net.minecraft.nbt.NbtIo.writeCompressed(template.save(new net.minecraft.nbt.CompoundTag()),
+                    new java.io.File(com.nicoverse.entity.GeekPlan.folder(), name + ".nbt"));
+        } catch (java.io.IOException e) {
+            return say(src, "Could not save: " + e.getMessage());
+        }
+        return say(src, "Saved '" + name + "'. Pick it in the Geek Squad menu (sneak + right-click him).");
     }
 
     private static int clear(CommandSourceStack src) {

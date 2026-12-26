@@ -147,8 +147,11 @@ def humanoid(head_part, k, bulk=0, torso_extra=(), arm_r_extra=(), arm_l_extra=(
         sides = D(s, side_box, region=(-aw / 2, aw / 2, 11, 24))
         akw = dict(front=front, back=back, left=sides, right=sides, top=torso, bottom=k['skin'])
         upper = [C(x0, 18, -aw / 2, aw, 6, aw, torso, inflate=0.25 if b > 1 else 0, **akw)]
+        hkw = dict(akw, top=k['skin'])
+        if k.get('bare_sides'):  # the side faces of the hand are skin, not sleeve
+            hkw.update(left=k['skin'], right=k['skin'], back=k['skin'])
         fore = [C(x0 + 0.25, 14, -aw / 2 + 0.25, aw - 0.5, 4, aw - 0.5, torso, **akw),
-                C(x0, 11, -aw / 2, aw, 3, aw, k['skin'], **dict(akw, top=k['skin']))] + list(extra)
+                C(x0, 11, -aw / 2, aw, 3, aw, k['skin'], **hkw)] + list(extra)
         kids.append(P(f'{side}_arm', (sx * (tw / 2 + 1), 22, 0), upper,
                       [P(f'{side}_forearm', (cx, 18, 0), fore)]))
     kids += list(body_children)
@@ -392,18 +395,19 @@ def goldking():
         C(-0.6, 37.5, -5, 1.2, 1.2, 0.6, D(s, (1134, 250, 1163, 303)))])
     link = D(s, (1044, 906, 1072, 1158))
     pend = D(s, (803, 1068, 892, 1157))
-    chain = [C(-3, 21, -3.5, 0.8, 3, 0.5, link), C(2.2, 21, -3.5, 0.8, 3, 0.5, link),
-             C(-2.4, 19, -3.5, 0.8, 2.4, 0.5, link), C(1.6, 19, -3.5, 0.8, 2.4, 0.5, link),
-             C(-2, 15.6, -3.8, 4, 3.8, 0.8, pend)]
+    band = Tl(s, (335, 130, 560, 160), 24)
+    belt = [C(-6.15, 12.1, -3.25, 12.3, 1.5, 6.5, band), C(-6.3, 12.5, -3.4, 12.6, 0.6, 6.8, gold),
+            C(-2, 11.1, -4.0, 4, 3.6, 0.8, pend)]
     black = Tl(s, (700, 560, 940, 800), 26)
     hood = [C(-6, 22, -0.5, 12, 3.5, 4, black)]
     ring = [C(-9, 12, -2.6, 1.6, 1.2, 0.8, gold)]
-    watch = [C(5.3, 13.8, -2.7, 4.4, 1.6, 5.4, gold)]
+    watch = [C(6.05, 13.9, -3.2, 4.1, 1.4, 6.4, gold)]
     k = dict(sheet=s, torso_front=(266, 488, 620, 845), torso_back=(672, 488, 982, 844), torso_side=black,
              skin=skin_m, pants=pants, arm_right=(30, 499, 232, 821), arm_left=(1025, 497, 1226, 824),
              leg_right=(36, 876, 152, 1214), leg_left=(360, 876, 483, 1213), leg_right_side=(185, 876, 302, 1214),
-             leg_left_side=(509, 876, 649, 1214))
-    return humanoid(hd, k, bulk=2, torso_extra=chain + hood, arm_r_extra=ring, arm_l_extra=watch)
+             leg_left_side=(509, 876, 649, 1214),
+             bare_sides=True)
+    return humanoid(hd, k, bulk=2, torso_extra=belt + hood, arm_r_extra=ring, arm_l_extra=watch)
 
 
 # ------------------------------------------------------------------ 6. geek squad
@@ -720,16 +724,19 @@ def highroller():
               back=D(s, (540, 30, 751, 296)), extra=[C(-4, 33, -5, 7, 1.6, 3, hair_m, inflate=0.15)])
     pend = D(s, (391, 508, 447, 571))
     link = Tl(s, (351, 375, 366, 440), 10)
-    chain = [C(-2.8, 20, -2.9, 0.9, 4, 0.5, link), C(1.9, 20, -2.9, 0.9, 4, 0.5, link),
-             C(-2, 18.6, -2.9, 4, 1.4, 0.5, link), C(-1.4, 15.6, -3.1, 2.8, 3, 0.7, gold, front=pend)]
-    rings = [C(-8.2, 11.8, -2.4, 1.4, 1.2, 0.8, gold), C(-6.4, 11.8, -2.4, 1.4, 1.2, 0.8, D(s, (66, 645, 100, 678)))]
-    watch = [C(3.8, 13.8, -2.4, 4.4, 1.6, 4.8, gold)]
+    belt = [C(-4.15, 12.1, -2.25, 8.3, 1.5, 4.5, link), C(-4.3, 12.5, -2.4, 8.6, 0.6, 4.8, gold),
+            C(-1.5, 11.3, -3.0, 3, 3.1, 0.8, gold, front=pend)]
+    gem = D(s, (66, 645, 100, 678))
+    # rings sit across the knuckles; the watch band stops short of the ribs
+    rings = [C(-7.6, 11.5, -2.25, 1.0, 0.7, 0.3, gold), C(-6.4, 11.5, -2.25, 1.0, 0.7, 0.3, gem),
+             C(-5.2, 11.5, -2.25, 1.0, 0.7, 0.3, gold)]
+    watch = [C(4.1, 13.9, -2.2, 4.1, 1.3, 4.4, gold), C(5.5, 14.0, -2.5, 1.3, 1.1, 0.4, gem)]
     k = dict(sheet=s, torso_front=(238, 366, 598, 786), torso_back=(770, 366, 1022, 786), torso_side=black,
-             skin=skin_m, pants=pants, arm_right=(43, 366, 178, 790), arm_left=(1076, 366, 1212, 790),
+             skin=skin_m, pants=pants, arm_right=(52, 366, 172, 790), arm_left=(1084, 366, 1204, 790),
              arm_right_side=(640, 366, 736, 786), arm_left_side=(640, 366, 736, 786),
              leg_right=(35, 836, 192, 1213), leg_left=(239, 836, 398, 1213), leg_right_side=(466, 836, 634, 1213),
-             leg_left_side=(466, 836, 634, 1213))
-    return humanoid(hd, k, torso_extra=chain, arm_r_extra=rings, arm_l_extra=watch)
+             leg_left_side=(466, 836, 634, 1213), bare_sides=True)
+    return humanoid(hd, k, torso_extra=belt, arm_r_extra=rings, arm_l_extra=watch)
 
 
 # ------------------------------------------------------------------ passive critters

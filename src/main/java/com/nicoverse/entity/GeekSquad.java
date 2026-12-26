@@ -1,7 +1,21 @@
 package com.nicoverse.entity;
 
+import com.nicoverse.Reg;
+import com.nicoverse.net.Net;
+import com.nicoverse.world.GeekData;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -29,13 +43,13 @@ import java.util.UUID;
 
 /** Loyal pet. Fights monsters, follows (flying if needed) and builds from the blocks you hand it. */
 public class GeekSquad extends Friendly {
-    private static final String[] PLANS = {"wall", "bridge", "shelter", "tower"};
     private UUID owner;
     private boolean staying;
-    private int plan;
     private int attackCooldown;
-    private final Deque<BlockPos> queue = new ArrayDeque<>();
-    private BlockState material;
+    private final Deque<GeekPlan.Step> queue = new ArrayDeque<>();
+    private final SimpleContainer storage = new SimpleContainer(27);
+    private GeekPlan plan = new GeekPlan();
+    private int material;
 
     public GeekSquad(EntityType<? extends GeekSquad> type, Level level) {
         super(type, level);
@@ -57,7 +71,66 @@ public class GeekSquad extends Friendly {
 
     public void tame(Player player) {
         owner = player.getUUID();
+        record();
         player.displayClientMessage(Component.translatable("nicoverse.geek.tamed"), false);
+    }
+
+    /** Writes the snapshot that the beacon recalls him from; whoever is on record is the only real one. */
+    private void record() {
+        if (owner == null || level().isClientSide || level().getServer() == null) return;
+        CompoundTag snapshot = new CompoundTag();
+        saveWithoutId(snapshot);
+        snapshot.remove("UUID");
+        GeekData.get(level().getServer()).put(owner, getUUID(), snapshot);
+    }
+
+    private boolean replaced() {
+        if (owner == null) return false;
+        GeekData.Record r = GeekData.get(level().getServer()).of(owner);
+        return r != null && !r.pet.equals(getUUID());
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (!level().isClientSide && owner != null && !replaced()) {
+            if (reason == RemovalReason.KILLED) GeekData.get(level().getServer()).forget(owner);
+            else if (reason.shouldSave()) record();
+        }
+        super.remove(reason);
+    }
+
+    /** Bring the owner's one and only Geek Squad to them, from anywhere. */
+    public static GeekSquad recall(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        GeekData data = GeekData.get(level.getServer());
+        GeekData.Record r = data.of(player.getUUID());
+        CompoundTag snapshot = null;
+        if (r != null) {
+            for (ServerLevel l : level.getServer().getAllLevels()) {
+                if (l.getEntity(r.pet) instanceof GeekSquad old && old.isAlive()) {
+                    if (l == level) {
+                        old.teleportTo(player.getX(), player.getY(), player.getZ());
+                        return old;
+                    }
+                    old.record();
+                    r = data.of(player.getUUID());
+                    old.setRemoved(RemovalReason.CHANGED_DIMENSION);
+                }
+            }
+            snapshot = r.snapshot;
+        }
+        GeekSquad pet = Reg.GEEK_SQUAD.get().create(level);
+        if (pet == null) return null;
+        if (snapshot != null) {
+            UUID id = pet.getUUID();
+            pet.load(snapshot.copy());
+            pet.setUUID(id);
+        }
+        pet.moveTo(player.getX(), player.getY(), player.getZ(), 0, 0);
+        pet.owner = player.getUUID();
+        pet.record(); // the copy left behind removes itself when its chunk loads
+        level.addFreshEntity(pet);
+        return pet;
     }
 
     public Player owner() {
@@ -71,11 +144,16 @@ public class GeekSquad extends Friendly {
         if (!player.getUUID().equals(owner)) return InteractionResult.PASS;
         if (level().isClientSide) return InteractionResult.SUCCESS;
         ItemStack held = player.getItemInHand(hand);
-        if (held.getItem() instanceof BlockItem block && queue.isEmpty()) {
-            startBuild(player, held, block.getBlock().defaultBlockState());
-        } else if (player.isShiftKeyDown()) {
-            plan = (plan + 1) % PLANS.length;
-            player.displayClientMessage(Component.translatable("nicoverse.geek.plan." + PLANS[plan]), true);
+        if (player.isShiftKeyDown()) {
+            openMenu((ServerPlayer) player);
+        } else if (held.getItem() instanceof BlockItem) {
+            int before = held.getCount();
+            ItemStack rest = storage.addItem(held.copy());
+            if (!player.getAbilities().instabuild) player.setItemInHand(hand, rest);
+            record();
+            player.displayClientMessage(Component.translatable("nicoverse.geek.stored", before - rest.getCount(),
+                    held.getHoverName()), true);
+            playSound(SoundEvents.ITEM_PICKUP, 1, 0.8F);
         } else {
             staying = !staying;
             getNavigation().stop();
@@ -84,64 +162,157 @@ public class GeekSquad extends Friendly {
         return InteractionResult.CONSUME;
     }
 
-    private void startBuild(Player player, ItemStack held, BlockState state) {
-        if (state.hasBlockEntity() || state.getBlock() instanceof net.minecraft.world.level.block.DoorBlock) return;
-        Direction f = player.getDirection();
-        Direction s = f.getClockWise();
-        BlockPos base = player.blockPosition();
-        Deque<BlockPos> want = new ArrayDeque<>();
-        switch (PLANS[plan]) {
-            case "wall" -> {
-                for (int y = 0; y < 4; y++)
-                    for (int x = -3; x <= 3; x++) want.add(base.relative(f, 3).relative(s, x).above(y));
+    // ------------------------------------------------------------ the build menu
+    public SimpleContainer storage() {
+        return storage;
+    }
+
+    /** The kinds of block he is carrying; the menu picks one for the simple plans. */
+    private List<Block> materials() {
+        List<Block> out = new ArrayList<>();
+        for (int i = 0; i < storage.getContainerSize(); i++) {
+            if (storage.getItem(i).getItem() instanceof BlockItem b && !out.contains(b.getBlock())
+                    && !b.getBlock().defaultBlockState().hasBlockEntity()) {
+                out.add(b.getBlock());
             }
-            case "bridge" -> {
-                for (int z = 1; z <= 20; z++)
-                    for (int x = -1; x <= 1; x++) want.add(base.relative(f, z).relative(s, x).below());
+        }
+        return out;
+    }
+
+    private BlockState material(Player player) {
+        List<Block> have = materials();
+        if (!have.isEmpty()) return have.get(Math.floorMod(material, have.size())).defaultBlockState();
+        return player.getMainHandItem().getItem() instanceof BlockItem b && player.getAbilities().instabuild
+                ? b.getBlock().defaultBlockState() : null;
+    }
+
+    private List<GeekPlan.Step> steps(Player player) {
+        BlockState m = material(player);
+        if (m == null && !GeekPlan.TYPES[plan.type].equals("import")) return List.of();
+        return plan.steps(level(), player.blockPosition(), player.getDirection(), m);
+    }
+
+    private Map<Item, Integer> cost(List<GeekPlan.Step> steps) {
+        Map<Item, Integer> need = new LinkedHashMap<>();
+        for (GeekPlan.Step s : steps) if (!s.free()) need.merge(s.state().getBlock().asItem(), 1, Integer::sum);
+        return need;
+    }
+
+    /** Everything the screen shows. */
+    public CompoundTag menuState(Player player) {
+        CompoundTag t = plan.save();
+        t.putBoolean("Staying", staying);
+        t.putBoolean("Building", !queue.isEmpty());
+        t.putBoolean("Free", player.getAbilities().instabuild);
+        t.putInt("Left", queue.size());
+        BlockState m = material(player);
+        t.putString("Material", m == null ? "" : m.getBlock().getDescriptionId());
+        ListTag need = new ListTag();
+        cost(steps(player)).forEach((item, n) -> {
+            CompoundTag e = new CompoundTag();
+            e.putString("Name", item.getDescriptionId());
+            e.putInt("Need", n);
+            e.putInt("Have", storage.countItem(item));
+            need.add(e);
+        });
+        t.put("Need", need);
+        ListTag files = new ListTag();
+        GeekPlan.imports().forEach(n -> files.add(StringTag.valueOf(n)));
+        t.put("Files", files);
+        return t;
+    }
+
+    public void openMenu(ServerPlayer player) {
+        Net.geek(player, getId(), menuState(player));
+    }
+
+    /** A button press from the owner's screen. */
+    public void menuAction(ServerPlayer player, String action, CompoundTag settings) {
+        if (!player.getUUID().equals(owner) || distanceTo(player) > 24) return;
+        plan = GeekPlan.load(settings);
+        switch (action) {
+            case "material" -> material++;
+            case "preview" -> {
+                for (GeekPlan.Step s : steps(player)) {
+                    player.serverLevel().sendParticles(player, ParticleTypes.END_ROD, true, s.pos().getX() + 0.5,
+                            s.pos().getY() + 0.5, s.pos().getZ() + 0.5, 1, 0, 0, 0, 0);
+                }
             }
-            case "shelter" -> {
-                for (int y = 0; y <= 3; y++)
-                    for (int x = -3; x <= 3; x++)
-                        for (int z = -3; z <= 3; z++) {
-                            boolean wall = Math.abs(x) == 3 || Math.abs(z) == 3;
-                            boolean door = x == 0 && z == -3 && y < 2;
-                            if ((y == 3 || wall) && !door) want.add(base.offset(x, y, z));
-                        }
+            case "build" -> build(player);
+            case "stop" -> queue.clear();
+            case "take" -> {
+                for (ItemStack stack : storage.removeAllItems()) {
+                    if (!player.getInventory().add(stack)) player.drop(stack, false);
+                }
             }
+            case "follow" -> staying = !staying;
             default -> {
-                for (int y = 0; y < 16; y++) want.add(base.relative(f, 2).above(y));
             }
         }
-        int limit = player.getAbilities().instabuild ? want.size() : held.getCount();
-        int used = 0;
-        for (BlockPos p : want) {
-            if (used >= limit) break;
-            if (level().getBlockState(p).canBeReplaced() && level().mayInteract(player, p)) {
-                queue.add(p);
-                used++;
+        record();
+        openMenu(player);
+    }
+
+    private void build(ServerPlayer player) {
+        List<GeekPlan.Step> steps = steps(player);
+        if (steps.isEmpty()) {
+            player.displayClientMessage(Component.translatable("nicoverse.geek.nothing"), false);
+            return;
+        }
+        if (!player.getAbilities().instabuild) {
+            for (var need : cost(steps).entrySet()) {
+                int missing = need.getValue() - storage.countItem(need.getKey());
+                if (missing > 0) {
+                    player.displayClientMessage(Component.translatable("nicoverse.geek.missing", missing,
+                            Component.translatable(need.getKey().getDescriptionId())), false);
+                    return;
+                }
             }
         }
-        if (!player.getAbilities().instabuild) held.shrink(used);
-        material = state;
+        queue.clear();
+        for (GeekPlan.Step s : steps) if (level().mayInteract(player, s.pos())) queue.add(s);
         animate("cast");
         playSound(SoundEvents.BEACON_ACTIVATE, 1, 1.6F);
+    }
+
+    private void placeNext() {
+        GeekPlan.Step s = queue.poll();
+        if (s == null || !level().getBlockState(s.pos()).canBeReplaced()) return;
+        Player o = owner();
+        boolean free = s.free() || o != null && o.getAbilities().instabuild;
+        if (!free) { // blocks leave his pack one at a time, so stopping never loses any
+            Item item = s.state().getBlock().asItem();
+            if (storage.countItem(item) == 0) {
+                queue.clear();
+                if (o != null) o.displayClientMessage(Component.translatable("nicoverse.geek.ran_out"), false);
+                return;
+            }
+            storage.removeItemType(item, 1);
+        }
+        level().setBlock(s.pos(), s.state(), 3);
+        ((ServerLevel) level()).sendParticles(ParticleTypes.ELECTRIC_SPARK,
+                s.pos().getX() + 0.5, s.pos().getY() + 0.5, s.pos().getZ() + 0.5, 6, 0.4, 0.4, 0.4, 0.05);
+        playSound(s.state().getSoundType().getPlaceSound(), 0.7F, 1);
+    }
+
+    @Override
+    protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
+        super.dropCustomDeathLoot(source, looting, recentlyHit);
+        for (ItemStack stack : storage.removeAllItems()) spawnAtLocation(stack);
     }
 
     @Override
     public void aiStep() {
         super.aiStep();
         if (level().isClientSide) return;
+        if (tickCount % 20 == 5 && replaced()) {
+            discard(); // a newer copy was recalled elsewhere
+            return;
+        }
+        if (tickCount % 100 == 7) record();
         if (tickCount % 40 == 0) heal(1);
         if (!queue.isEmpty()) {
-            for (int i = 0; i < 2 && !queue.isEmpty(); i++) {
-                BlockPos p = queue.poll();
-                if (level().getBlockState(p).canBeReplaced()) {
-                    level().setBlockAndUpdate(p, material);
-                    ((net.minecraft.server.level.ServerLevel) level()).sendParticles(ParticleTypes.ELECTRIC_SPARK,
-                            p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 6, 0.4, 0.4, 0.4, 0.05);
-                    playSound(material.getSoundType().getPlaceSound(), 0.7F, 1);
-                }
-            }
+            for (int i = 0; i < 2 && !queue.isEmpty(); i++) placeNext();
             return;
         }
         if (attackCooldown > 0) attackCooldown--;
@@ -221,7 +392,13 @@ public class GeekSquad extends Friendly {
         super.addAdditionalSaveData(tag);
         if (owner != null) tag.putUUID("Owner", owner);
         tag.putBoolean("Staying", staying);
-        tag.putInt("Plan", plan);
+        tag.put("Build", plan.save());
+        tag.putInt("Material", material);
+        ListTag items = new ListTag();
+        for (int i = 0; i < storage.getContainerSize(); i++) {
+            if (!storage.getItem(i).isEmpty()) items.add(storage.getItem(i).save(new CompoundTag()));
+        }
+        tag.put("Storage", items);
     }
 
     @Override
@@ -229,6 +406,9 @@ public class GeekSquad extends Friendly {
         super.readAdditionalSaveData(tag);
         if (tag.hasUUID("Owner")) owner = tag.getUUID("Owner");
         staying = tag.getBoolean("Staying");
-        plan = tag.getInt("Plan");
+        plan = GeekPlan.load(tag.getCompound("Build"));
+        material = tag.getInt("Material");
+        storage.clearContent();
+        for (Tag item : tag.getList("Storage", Tag.TAG_COMPOUND)) storage.addItem(ItemStack.of((CompoundTag) item));
     }
 }

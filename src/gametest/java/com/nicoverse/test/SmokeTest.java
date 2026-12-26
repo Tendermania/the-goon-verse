@@ -146,6 +146,7 @@ public class SmokeTest {
                     "jack_black:sphere", "jack_black:spikes", "jack_black:powerup"}) {
                 check(moves.contains(want), "move " + want);
             }
+            geek(level, player);
             dream(level, player);
             for (ItemCheck c : new ItemCheck[]{new ItemCheck("jagg", 4), new ItemCheck("murphyquest", 2)}) {
                 var table = level.getServer().getLootData().getLootTable(Nicoverse.id("entities/" + c.name()));
@@ -171,6 +172,27 @@ public class SmokeTest {
     }
 
     private record ItemCheck(String name, int min) {
+    }
+
+    private static void geek(ServerLevel level, ServerPlayer player) {
+        level.getServer().getPlayerList().getPlayers();
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        BlockPos home = player.blockPosition();
+        var pet = com.nicoverse.entity.GeekSquad.recall(player);
+        check(pet != null, "geek recall creates him");
+        var again = com.nicoverse.entity.GeekSquad.recall(player);
+        check(again == pet, "second recall moves the same one");
+        for (BlockPos q : BlockPos.betweenClosed(home.offset(-8, 0, -8), home.offset(8, 6, 8))) level.removeBlock(q, false);
+        pet.storage().addItem(new net.minecraft.world.item.ItemStack(net.minecraft.world.level.block.Blocks.COBBLESTONE, 20));
+        net.minecraft.nbt.CompoundTag wall = new com.nicoverse.entity.GeekPlan().save();
+        wall.putInt("Width", 3);
+        wall.putInt("Height", 2);
+        pet.menuAction(player, "build", wall);
+        for (int t = 0; t < 10; t++) pet.aiStep();
+        check(pet.storage().countItem(net.minecraft.world.item.Items.COBBLESTONE) == 14, "wall of 6 used 6 blocks, left "
+                + pet.storage().countItem(net.minecraft.world.item.Items.COBBLESTONE));
+        check(com.nicoverse.world.GeekData.get(level.getServer()).of(player.getUUID()).pet.equals(pet.getUUID()), "geek on record");
+        player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
     }
 
     private static void dream(ServerLevel level, ServerPlayer player) {
