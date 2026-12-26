@@ -958,38 +958,23 @@ def jack_black():
     n = 32
     for side in (-1, 1):
         for (x0, y0), (x1, y1), width, z0, z1 in temples:
-            # two staggered strands rather than one broad plate
-            for shift, short, out in ((-0.75, 0.0, 0.0), (0.75, 1.0, 0.45)):
-                start = (side * (x0 + out), y0)
-                end = (side * (x1 + out), y1 + short)
-                mid = (side * (x0 + out + (x1 - x0) * 0.6), y0 + (end[1] - y0) * 0.6)
-                za, zb = z0 + shift, z1 + shift
-                zm = za + (zb - za) * 0.6
-                first = box(f'lk{n}_0', black[n % 3], start, mid, width * 0.6, za, zm, side * (8 + shift * 9), 1.05)
-                last = box(f'lk{n}_1', black[(n + 1) % 3], mid, end, width * 0.34, zm, zb, -side * 8, 1.05)
-                dark.append(P(f'lk{n}_0r', first.pivot, [], [first, last]))
-                n += 1
-
-    middle = [  # (from x y z, to x y z): short chunky tufts raked back, so the side has depth between top and bottom
-        ((4.3, 31.4, -2.2), (6.7, 33.0, 0.6)), ((4.4, 30.0, -1.2), (6.9, 31.0, 1.8)),
-        ((4.5, 31.6, 0.0), (7.0, 32.8, 3.2)), ((4.4, 29.8, 1.0), (6.8, 30.2, 4.6)),
-        ((4.3, 31.0, 2.2), (6.6, 31.6, 5.8)),
-        ((4.4, 30.6, -2.4), (6.3, 28.4, -0.4)), ((4.6, 30.0, -0.8), (6.8, 27.8, 1.8)),
-        ((4.5, 30.6, 0.8), (6.9, 28.6, 3.8)), ((4.4, 28.8, -1.2), (6.0, 26.2, 0.6)),
-        ((4.1, 31.0, -1.0), (5.3, 27.8, 0.0)), ((4.1, 31.0, 0.6), (5.6, 27.4, 1.8)),
-        ((4.1, 30.8, 2.2), (5.6, 27.2, 3.6)), ((4.1, 29.4, -0.2), (5.0, 26.4, 0.8)),
-        ((4.1, 29.2, 1.6), (5.2, 26.2, 2.8)),
-        ((4.1, 31.6, -3.2), (5.3, 29.2, -2.6)), ((4.2, 30.4, -2.8), (5.5, 27.8, -1.6)),
-        ((4.1, 29.4, -2.0), (5.2, 27.2, -0.6))]
-    for side in (-1, 1):
-        for (x0, y0, z0), (x1, y1, z1) in middle:
             start, end = (side * x0, y0), (side * x1, y1)
             mid = (side * (x0 + (x1 - x0) * 0.6), y0 + (y1 - y0) * 0.6)
             zm = z0 + (z1 - z0) * 0.6
-            first = box(f'lk{n}_0', black[n % 3], start, mid, 2.3, z0, zm, side * 9, 0.95)
-            last = box(f'lk{n}_1', black[(n + 1) % 3], mid, end, 1.3, zm, z1, -side * 9, 0.95)
+            first = box(f'lk{n}_0', black[n % 3], start, mid, width * 0.65, z0, zm, side * 8, 2.0)
+            last = box(f'lk{n}_1', black[(n + 1) % 3], mid, end, width * 0.36, zm, z1, -side * 8, 2.0)
             dark.append(P(f'lk{n}_0r', first.pivot, [], [first, last]))
             n += 1
+
+    # the upper back of the head: a few points rising up and back behind the top one
+    crown = [((0.6, 33.0, 1.4), (1.6, 37.8, 5.4)), ((-2.0, 32.6, 1.2), (-4.4, 36.6, 5.4)),
+             ((2.6, 32.2, 2.0), (5.2, 35.6, 6.8)), ((-0.8, 32.0, 2.8), (-1.6, 35.0, 8.4))]
+    for (x0, y0, z0), (x1, y1, z1) in crown:
+        mid, zm = (x0 + (x1 - x0) * 0.6, y0 + (y1 - y0) * 0.6), z0 + (z1 - z0) * 0.6
+        first = box(f'lk{n}_0', black[n % 3], (x0, y0), mid, 3.0, z0, zm, 9, 0.85)
+        last = box(f'lk{n}_1', black[(n + 1) % 3], mid, (x1, y1), 1.6, zm, z1, -9, 0.85)
+        dark.append(P(f'lk{n}_0r', first.pivot, [], [first, last]))
+        n += 1
 
     # powered: Super Saiyan Rose.  Big wedges swept up and back, no two the same height or width.
     rose = [(matte('f794bb'), matte('c65c89')), (matte('e8729f'), matte('ae4673')), (matte('fba9c6'), matte('d27093'))]
@@ -1016,12 +1001,13 @@ def jack_black():
 
     blades = [  # base, tip, width, curl, depth, shade, hook (turns the tip back upward)
         # the one tall point, with two lower ones behind it on the same centre line
-        ((0.0, 32.2, -1.6), (0.0, 45.5, -1.2), 5.6, 0, 0.5, 2, 3), ((0.0, 32.0, 0.8), (0.0, 39.0, 7.6), 5.4, 0, 0.5, 0, 5),
+        ((0.0, 32.2, -1.6), (0.0, 44.8, 3.0), 5.6, 0, 0.5, 2, 4), ((0.0, 32.0, 0.8), (0.0, 39.0, 7.6), 5.4, 0, 0.5, 0, 5),
         ((0.0, 29.6, 2.4), (0.0, 31.2, 11.2), 4.8, 0, 0.5, 1, 7),
         # pairs stepping down from it
         ((-2.4, 31.8, -1.2), (-4.6, 41.6, 0.8), 4.3, -4, 0.45, 1, 3), ((2.4, 31.8, -1.2), (4.6, 41.6, 0.8), 4.3, -4, 0.45, 0, 3),
         ((-3.0, 31.0, -0.2), (-7.2, 38.0, 3.0), 3.9, -5, 0.45, 2, 4), ((3.0, 31.0, -0.2), (7.2, 38.0, 3.0), 3.9, -5, 0.45, 1, 4),
         ((-3.2, 30.0, 1.0), (-8.2, 33.8, 5.6), 3.5, -6, 0.45, 0, 5), ((3.2, 30.0, 1.0), (8.2, 33.8, 5.6), 3.5, -6, 0.45, 2, 5),
+        ((-3.4, 29.0, 0.6), (-8.0, 29.6, 3.2), 2.7, -5, 0.45, 1, 5), ((3.4, 29.0, 0.6), (8.0, 29.6, 3.2), 2.7, -5, 0.45, 0, 5),
         # front: one long loose bang and two shorter ones over the hairline
         ((0.8, 33.8, -3.4), (2.8, 28.9, -5.8), 2.8, -8, 0.4, 2, 0), ((-1.2, 33.8, -3.4), (-2.6, 30.3, -5.4), 2.2, 7, 0.4, 0, 0)]
     bright = [wedge(n, *v) for n, v in enumerate(blades)]
@@ -1033,7 +1019,7 @@ def jack_black():
     bright += tufts
     brow_band, tufts = hairline('lk', black, ((-3.7, 29.5, 1.9, -12), (-2.4, 30.1, 1.7, 8), (-1.1, 29.6, 1.9, -6), (0.2, 30.3, 1.6, 10),
                                           (1.4, 29.7, 1.9, 5), (2.6, 30.2, 1.7, -10), (3.7, 29.4, 1.8, 12)))
-    dark_cap = cap(black[1])[:2] + brow_band
+    dark_cap = cap(black[1]) + brow_band
     dark += tufts
 
     head_p = P('head', (0, 24, 0), face, [P('hair', (0, 24, 0), dark_cap + [C(x, y, z, w, h, d, black[0][0], left=black[0][1], right=black[0][1]) for x, y, z, w, h, d in (

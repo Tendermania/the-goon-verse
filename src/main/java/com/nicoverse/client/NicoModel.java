@@ -82,7 +82,7 @@ public class NicoModel<T extends LivingEntity & Animated> extends HierarchicalMo
         }
         boolean wild = god.powered();
         float sway = wild ? 0.035F : 0.018F;
-        for (int i = 0; i < 98; i++) {
+        for (int i = 0; i < 52; i++) {
             for (int seg = 1; seg < 4; seg++) {
                 ModelPart p = find((wild ? "gd" : "lk") + i + "_" + seg);
                 if (p == null) continue;
