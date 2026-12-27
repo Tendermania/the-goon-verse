@@ -175,12 +175,13 @@ class Set:
         return self.horn(slot, 'left_' + part, [(-x, y, z, sz) for x, y, z, sz in pts], mats, tip)
 
 
-def helm(a, shell):
+def helm(a, shell, posts=True):
     """A helmet: crown, back and cheeks, open at the face."""
     a.box('helmet', 'head', -4.8, 30.6, -4.8, 9.6, 2.2, 9.6, shell)
     a.box('helmet', 'head', -4.8, 24, 3.2, 9.6, 6.6, 1.6, shell)
     a.mirror('helmet', 'head', -4.8, 24, -3.4, 1.6, 6.6, 6.6, shell)
-    a.mirror('helmet', 'head', -4.9, 24, -4.9, 1.8, 4, 1.6, shell)
+    if posts:
+        a.mirror('helmet', 'head', -4.9, 24, -4.9, 1.8, 4, 1.6, shell)
 
 
 def base_chest(a, mat, sleeve=None):
@@ -281,16 +282,16 @@ def stalker():
     knit, band = M('262432', 'cloth'), M('3a3748', 'plate', '14121c')
     sweater, black = M('b01c24', 'stripes', '141418'), M('1c1a24', 'plate', '50485c')
     lens, steel, brass = M('ff3040', 'glow'), M('dce2f0', 'metal'), M('7a5a30', 'plate', 'c8983c')
-    helm(a, M('1a1822', 'cloth'))
+    helm(a, M('1a1822', 'cloth'), posts=False)
     a.box('helmet', 'head', -4.9, 31.4, -4.9, 9.8, 2.4, 9.8, knit)
     a.box('helmet', 'head', -4.2, 33.6, -3.8, 8.4, 2.2, 8.4, knit)
     a.box('helmet', 'head', -2.8, 35.6, -0.6, 5.6, 1.8, 6, knit)
     a.box('helmet', 'head', -5.1, 29.6, -5.1, 10.2, 2.2, 10.2, band)
-    for x in (-3.8, 0.6):  # square glasses round burning lenses
-        for dx, dy, w, h in ((0, 2.6, 3.2, 0.7), (0, 0, 3.2, 0.7), (0, 0.6, 0.7, 2), (2.5, 0.6, 0.7, 2)):
-            a.box('helmet', 'head', x + dx, 26 + dy, -5, w, h, 0.6, black)
-        a.box('helmet', 'head', x + 0.7, 26.7, -4.6, 1.8, 1.9, 0.3, lens, glow=True)
-    a.box('helmet', 'head', -0.8, 28, -5, 1.6, 0.6, 0.6, black)
+    for x in (-3.2, 0.6):  # square glasses: one solid frame a side, the burning lens set on it
+        a.box('helmet', 'head', x, 26, -4.9, 2.6, 3.3, 0.5, black)
+        a.box('helmet', 'head', x + 0.4, 26.65, -5.05, 1.8, 2, 0.3, lens, glow=True)
+    a.box('helmet', 'head', -0.8, 28.2, -4.9, 1.6, 0.8, 0.5, black)                              # bridge
+    a.mirror('helmet', 'head', -4.6, 28.3, -4.9, 1.5, 0.6, 1.7, black)                       # thin arms back to the hood
     a.box('helmet', 'head', -4.4, 23.4, -5, 8.8, 2.4, 1.4, M('6a1420', 'plate', '2a0810'))   # half mask
     base_chest(a, sweater)
     a.box('chestplate', 'body', -4.75, 17.4, -3.1, 9.5, 7.1, 0.4, sweater)
@@ -569,7 +570,8 @@ def centre_seam(a):
 def separate_faces(a, gap=0.06):
     """Two faces on one plane fight over each pixel and show as speckles: nudge the later one outwards."""
     for part in PIVOT:
-        done = []
+        # arms rest against the body, so theirs must clear its faces as well as each other's
+        done = [c for s in SLOTS for c in a.parts[s]['body']] if part.endswith('arm') else []
         for slot in SLOTS:
             for c in a.parts[slot][part]:
                 lo, hi = list(c.o), [o + s for o, s in zip(c.o, c.s)]
