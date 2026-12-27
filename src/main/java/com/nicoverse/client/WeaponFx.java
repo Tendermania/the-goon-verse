@@ -69,12 +69,23 @@ public final class WeaponFx {
                 WeaponMove move = WeaponMove.swingOf(p.getItemInHand(p.swingingArm == null ? InteractionHand.MAIN_HAND : p.swingingArm));
                 if (move != null) start(p, move, false);
             }
+            if (p.tickCount % 3 == 0 && p.getMainHandItem().getItem() == com.nicoverse.Reg.ENERGY_SCYTHE.get()) wisp(level, p);
             Act a = ACTS.get(p.getId());
             if (a == null) continue;
             int age = p.tickCount - a.start;
             if (age < 0 || age > a.move.ticks) ACTS.remove(p.getId());
             else particles(level, p, a, age);
         }
+    }
+
+    /** Violet motes drifting off a held scythe, kept to the side so they never cloud the view. */
+    private static void wisp(ClientLevel level, Player p) {
+        double yaw = Math.toRadians(p.yBodyRot), side = p.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
+        Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw)), ahead = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
+        var random = level.random;
+        Vec3 at = p.position().add(right.scale(side * (0.55 + random.nextDouble() * 0.3)))
+                .add(ahead.scale(0.2 + random.nextDouble() * 1.1)).add(0, 0.7 + random.nextDouble() * 0.9, 0);
+        add(level, random.nextInt(4) == 0 ? ParticleTypes.END_ROD : dust(0xB445EE, 0.8F), at, Vec3.ZERO);
     }
 
     private static float progress(LivingEntity e, float partial, Act a) {

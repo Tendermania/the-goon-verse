@@ -81,37 +81,13 @@ def block_models():
         dump(os.path.join(A, 'models/item', b + '.json'), item)
 
 
-def polish(im):
-    """Depth for flat icons: rim light up and left, shadow down and right, a little grain inside."""
-    src = im.convert('RGBA')
-    out = src.copy()
-    a, b = src.load(), out.load()
-    w, h = src.size
-
-    def solid(x, y):
-        return 0 <= x < w and 0 <= y < h and a[x, y][3] > 40
-
-    for y in range(h):
-        for x in range(w):
-            r, g, bl, al = a[x, y]
-            if al <= 40:
-                continue
-            k = 1.0 + (((x * 7 + y * 13) % 5) - 2) * 0.028
-            if not solid(x - 1, y) or not solid(x, y - 1):
-                k *= 1.28
-            elif not solid(x + 1, y) or not solid(x, y + 1):
-                k *= 0.68
-            elif not solid(x + 2, y + 2):
-                k *= 0.86
-            b[x, y] = (min(255, int(r * k)), min(255, int(g * k)), min(255, int(bl * k)), al)
-    return out
-
-
 def item_textures():
     for k, v in pixelart.icons().items():
-        polish(v).save(path(A, 'textures/item', k + '.png'))
+        v.save(path(A, 'textures/item', k + '.png'))
         dump(os.path.join(A, 'models/item', k + '.json'), {'parent': 'minecraft:item/generated',
                                                           'textures': {'layer0': n('item/' + k)}})
+    for k, v in pixelart.flowers().items():  # over the block painter's finer ones
+        v.save(path(A, 'textures/block', k + '.png'))
     for name in weapons.WEAPONS:
         weapons.write(weapons.build(name), name, A)
     for mob in MODELS:

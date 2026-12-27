@@ -1,5 +1,9 @@
 package com.nicoverse.item;
 
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.entity.item.ItemEntity;
+import org.joml.Vector3f;
 import com.nicoverse.entity.KiBolt;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -36,6 +40,27 @@ public class ScytheItem extends SwordItem {
         player.swing(hand);
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
     }
+
+    /** Lying on the ground it sheds violet light: a slow spiral, with the odd white spark rising. */
+    @Override
+    public boolean onEntityItemUpdate(ItemStack stack, ItemEntity drop) {
+        Level level = drop.level();
+        if (level.isClientSide) {
+            double turn = drop.tickCount * 0.25;
+            for (int arm = 0; arm < 2; arm++) {
+                double a = turn + arm * Math.PI, rise = (drop.tickCount + arm * 12) % 24 / 24.0;
+                level.addParticle(VIOLET, drop.getX() + Math.cos(a) * 0.75, drop.getY() + 0.1 + rise * 1.3,
+                        drop.getZ() + Math.sin(a) * 0.75, 0, 0, 0);
+            }
+            if (drop.tickCount % 4 == 0) {
+                level.addParticle(ParticleTypes.END_ROD, drop.getRandomX(2), drop.getY() + level.random.nextDouble(),
+                        drop.getRandomZ(2), 0, 0.03, 0);
+            }
+        }
+        return false;
+    }
+
+    private static final DustParticleOptions VIOLET = new DustParticleOptions(new Vector3f(0.75F, 0.3F, 1.0F), 1.2F);
 
     @Override
     public void appendHoverText(ItemStack s, Level l, List<Component> list, TooltipFlag f) {
