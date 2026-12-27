@@ -9,15 +9,86 @@ from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import armor_jagg  # noqa: E402
 from gen_models import face_rects, pack, render, jf  # noqa: E402
 from models import C, P  # noqa: E402
-from weapons import M, paint  # noqa: E402
+from pixelart import rgb, shift  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
-S = 4  # texels per model unit
+S = 2  # texels per model unit; everything is painted one block of S x S per unit, like the game's own armor
 PIVOT = {'head': (0, 24, 0), 'body': (0, 24, 0), 'right_arm': (-5, 22, 0), 'left_arm': (5, 22, 0),
          'right_leg': (-1.9, 12, 0), 'left_leg': (1.9, 12, 0)}
 SLOTS = ('helmet', 'chestplate', 'leggings', 'boots')
+
+
+def M(colour, style='plate', trim=None):
+    """A material: its colour, how it is painted, and the colour of its trim or second stripe."""
+    return colour, style, trim
+
+
+def ramp5(h):
+    """Darkest to lightest, shadows leaning violet and highlights leaning gold."""
+    c = rgb(h)
+    return np.stack([shift(c, 0.75, 0.22, 1.18, 0.42), shift(c, 0.75, 0.12, 1.1, 0.68), c,
+                     shift(c, 0.13, 0.12, 0.92, 1.2) + 8, shift(c, 0.13, 0.25, 0.66, 1.34) + 26]).clip(0, 255)
+
+
+def pixels(mat, w, h, rng):
+    """One face at one pixel per model unit: (h, w, 3) colours."""
+    colour, style, trim = mat
+    tones = ramp5(colour)
+    k = np.full((h, w), 2)
+    y, x = np.mgrid[0:h, 0:w]
+    if style == 'void':
+        return np.broadcast_to(tones[0] * 0.55, (h, w, 3)).copy()
+    if style == 'glow':
+        out = tones[k]
+        out[0, 0] = tones[4]  # one spark on an otherwise saturated light
+        if w > 2:
+            out[-1, -1] = tones[1]
+        return out
+    if style == 'stripes':
+        out = ramp5(trim)[k]
+        band = (y // 2) % 2 == 0
+        out[band] = tones[2]
+        out[:, -1] = out[:, -1] * 0.72
+        out[rng.random((h, w)) < 0.14] *= 0.84
+        return out
+    if style == 'cloth':
+        r = rng.random((h, w))
+        k[r < 0.2] = 1
+        k[r > 0.86] = 3
+        if h > 2:
+            k[-1] = 1
+        return tones[k]
+    # plates: lit from the top left, a few clusters of wear, a bevel all round
+    for _ in range(w * h // 7):
+        cy, cx = int(rng.integers(h)), int(rng.integers(w))
+        step = 1 if rng.random() < 0.55 else 3
+        k[cy, cx] = step
+        k[min(h - 1, cy + int(rng.integers(2))), min(w - 1, cx + 1)] = step
+    if style == 'metal':
+        k[(x + y) % 5 == 0] = 3
+        k[(x + y) % 5 == 2] = 1
+    if h > 1:
+        k[0], k[-1] = 3, 1
+    if w > 2:
+        k[1:-1, 0], k[1:-1, -1] = 3, 1
+    if w > 1 and h > 1:
+        k[0, 0], k[-1, -1] = 4, 0
+    out = tones[k]
+    if trim and w >= 3 and h >= 3:
+        edge = ramp5(trim)
+        ring = (x == 0) | (y == 0) | (x == w - 1) | (y == h - 1)
+        lit = (x == 0) | (y == 0)
+        out[ring & lit] = edge[3]
+        out[ring & ~lit] = edge[1]
+        out[0, 0], out[-1, -1] = edge[4], edge[0]
+        inner = ~ring & ((x == 1) | (y == 1))
+        out[inner] = out[inner] * 0.68  # the shadow the raised rim throws
+    elif trim:
+        out[-1] = ramp5(trim)[2]
+    return out
 
 
 class Set:
@@ -40,25 +111,33 @@ class Set:
         self.box(slot, part, x, y, z, w, h, d, mat, glow=glow)
         return self.box(slot, part, -x - w, y, z, w, h, d, mat, glow=glow)
 
-    def horn(self, slot, part, pts, mat, tip=None, glow=False):
-        """A chain of shrinking blocks along points (x, y, z, size)."""
-        cubes = []
+    def horn(self, slot, part, pts, mats, tip=None):
+        """A tapering chain of blocks through points (x, y, z, size), shading from mats[0] to mats[-1]."""
+        last = len(pts) - 2
         for i, ((ax, ay, az, asz), (bx, by, bz, bsz)) in enumerate(zip(pts, pts[1:])):
-            for k in range(6):
-                t = k / 6
+            steps = max(2, int(np.ceil(max(abs(bx - ax), abs(by - ay), abs(bz - az)) / max(asz, bsz, 1) * 1.6)))
+            for k in range(steps):
+                t = k / steps
                 sz = asz + (bsz - asz) * t
-                last = tip and i == len(pts) - 2 and k == 5
+                mat = mats[min(len(mats) - 1, int((i + t) / (last + 1) * len(mats)))]
+                end = tip and i == last and k == steps - 1
                 self.box(slot, part, ax + (bx - ax) * t - sz / 2, ay + (by - ay) * t - sz / 2,
-                         az + (bz - az) * t - sz / 2, sz, sz, sz, tip if last else mat, glow=glow or bool(last))
-        return cubes
+                         az + (bz - az) * t - sz / 2, sz, sz, sz, tip if end else mat, glow=bool(end))
+        return self
+
+    def spikes(self, slot, part, pts, mats, tip=None):
+        """The same horn on both sides; pts are given for the wearer's right (-x)."""
+        self.horn(slot, 'right_' + part, pts, mats, tip)
+        return self.horn(slot, 'left_' + part, [(-x, y, z, sz) for x, y, z, sz in pts], mats, tip)
 
 
-def base_helmet(a, mat, trim, brow=True):
-    a.box('helmet', 'head', -4.7, 31, -4.7, 9.4, 1.9, 9.4, mat)
-    a.box('helmet', 'head', -4.7, 25, 3.2, 9.4, 6, 1.5, mat)
-    a.mirror('helmet', 'head', -4.7, 25, -2.2, 1.5, 6, 5.4, mat)
-    if brow:
-        a.box('helmet', 'head', -4.8, 29.8, -4.9, 9.6, 1.5, 1.6, trim)
+def helm(a, shell, inner):
+    """A closed helmet: crown, back, cheeks and a dark opening where the face would be."""
+    a.box('helmet', 'head', -4.8, 30.6, -4.8, 9.6, 2.2, 9.6, shell)
+    a.box('helmet', 'head', -4.8, 24, 3.2, 9.6, 6.6, 1.6, shell)
+    a.mirror('helmet', 'head', -4.8, 24, -3.4, 1.6, 6.6, 6.6, shell)
+    a.box('helmet', 'head', -3.4, 24, -4.3, 6.8, 6.6, 0.4, inner)
+    a.mirror('helmet', 'head', -4.9, 24, -4.9, 1.8, 4, 1.6, shell)
 
 
 def base_chest(a, mat, sleeve=None):
@@ -68,249 +147,223 @@ def base_chest(a, mat, sleeve=None):
 
 def base_legs(a, mat, belt, buckle):
     a.box('leggings', 'body', -4.45, 11.6, -2.5, 8.9, 3.2, 5, belt)
-    a.box('leggings', 'body', -1.2, 11.8, -2.9, 2.4, 2.4, 0.5, buckle)
+    a.box('leggings', 'body', -1.5, 11.4, -3.1, 3, 3.4, 0.8, buckle)
     a.pair('leggings', 'leg', -4.35, 4.4, -2.4, 4.6, 7.6, 4.8, mat)
 
 
 def base_boots(a, mat, sole, cuff):
     a.pair('boots', 'leg', -4.45, 0.6, -2.6, 4.9, 4.4, 5.2, mat)
-    a.pair('boots', 'leg', -4.45, -0.2, -3.5, 4.9, 1, 6.2, sole)
-    a.pair('boots', 'leg', -4.6, 4.6, -2.75, 5.2, 1.2, 5.5, cuff)
+    a.pair('boots', 'leg', -4.45, -0.2, -3.6, 4.9, 1.4, 6.3, sole)
+    a.pair('boots', 'leg', -4.8, 4.4, -2.9, 5.6, 2, 5.8, cuff)
 
 
-# ------------------------------------------------------------------ Nico Cockroach
+# ------------------------------------------------------------------ Nico Cockroach: a horned insect carapace
 def roach():
     a = Set()
-    shell, dark, tan = M('8b4a20', 'chitin'), M('3a1a0a', 'chitin'), M('d8a060')
-    eye = M('3ae07a', 'glow')
-    base_helmet(a, shell, dark)
-    a.mirror('helmet', 'head', -3.8, 30, -5.2, 2.4, 1.4, 0.7, eye, glow=True)
-    a.mirror('helmet', 'head', -5.2, 24.6, -4.8, 1.3, 3.4, 1.8, tan)  # mandibles
-    a.mirror('helmet', 'head', -4.4, 24, -5.4, 1.4, 1.2, 1.4, tan)
-    for s in (-1, 1):
-        a.horn('helmet', 'head', [(s * 2, 33, -3, 1.3), (s * 5, 37, -3, 1.1), (s * 9, 39, -1, 0.9),
-                                  (s * 12, 36, 1, 0.8), (s * 13, 31, 2, 0.7)], shell, tip=eye)
+    shell = M('6e2c16', 'plate', 'd8842c')
+    plate, dark, amber = M('8a3c18'), M('2e1018'), M('e89a2c')
+    bright, eye = M('ffc850'), M('3affa0', 'glow')
+    helm(a, shell, M('1a0c10', 'void'))
+    a.mirror('helmet', 'head', -3.4, 27, -4.8, 2.4, 1.8, 0.6, eye, glow=True)
+    a.box('helmet', 'head', -1.2, 28.6, -5.2, 2.4, 3.4, 1, amber)          # the brow ridge
+    a.box('helmet', 'head', -4.9, 29.4, -5, 9.8, 1.4, 1.4, shell)
+    a.mirror('helmet', 'head', -3.8, 23.2, -5.4, 1.6, 2.8, 1.6, amber)      # mandibles
+    a.mirror('helmet', 'head', -2.4, 22.4, -5.4, 1.4, 1.4, 1.4, bright)
+    for s in (-1, 1):                                                       # antennae, thick and banded
+        a.horn('helmet', 'head', [(s * 2.4, 32.5, -3, 2.2), (s * 4.6, 36.5, -3.4, 1.9), (s * 7.6, 39, -2.4, 1.5),
+                                  (s * 10.6, 39.4, -0.6, 1.2)], [dark, plate, amber, bright], tip=eye)
+        a.horn('helmet', 'head', [(s * 5, 26.5, -1, 1.8), (s * 7.4, 27.4, -1.8, 1.2)], [amber, bright])
     base_chest(a, shell)
-    for i, y in enumerate((15.2, 17.8, 20.4)):
-        a.box('chestplate', 'body', -3.4 - i * 0.4, y, -3.4, 6.8 + i * 0.8, 2.2, 1, tan if i == 1 else dark)
-    a.box('chestplate', 'body', -1.2, 20.8, -3.8, 2.4, 2.4, 0.6, eye, glow=True)
-    a.mirror('chestplate', 'body', -4.2, 12, 2.6, 3.9, 12, 1.2, dark)   # folded wing cases
-    a.mirror('chestplate', 'body', -3.4, 9.6, 2.8, 2.4, 2.6, 0.9, shell)
-    a.pair('chestplate', 'arm', -9.6, 22.4, -3.2, 5.6, 2.8, 6.4, shell)
-    a.pair('chestplate', 'arm', -10.4, 21.6, -2.4, 2, 2, 4.8, dark)
-    a.pair('chestplate', 'arm', -10.8, 24, -0.6, 1.2, 2.6, 1.2, tan)
-    a.pair('chestplate', 'arm', -8.5, 12.6, -2.6, 4.9, 4.6, 5.2, shell)
-    for y in (13, 15.2):
-        a.pair('chestplate', 'arm', -10, y, -0.6, 1.6, 0.9, 1.2, tan)  # leg spines
-    base_legs(a, shell, dark, eye)
-    a.pair('leggings', 'leg', -4.7, 6, -3, 4.4, 2.6, 1, dark)
-    for y in (5, 7.4, 9.8):
-        a.pair('leggings', 'leg', -5.4, y, -0.5, 1.2, 0.9, 1, tan)
-    base_boots(a, shell, dark, tan)
-    a.pair('boots', 'leg', -4, -0.2, -4.6, 1.1, 1.1, 1.3, tan)
-    a.pair('boots', 'leg', -1.6, -0.2, -4.6, 1.1, 1.1, 1.3, tan)
+    a.box('chestplate', 'body', -5, 19.6, -3.6, 10, 4.8, 1.2, shell)
+    a.box('chestplate', 'body', -1.5, 20.6, -4.2, 3, 3, 0.8, amber)
+    a.box('chestplate', 'body', -0.8, 21.3, -4.6, 1.6, 1.6, 0.5, eye, glow=True)
+    a.box('chestplate', 'body', -3.8, 17.4, -3.3, 7.6, 2.2, 0.9, M('a85a1c', 'plate', '4a1810'))
+    a.box('chestplate', 'body', -3, 15, -3.1, 6, 2.2, 0.8, M('c87c24', 'plate', '4a1810'))
+    a.mirror('chestplate', 'body', -4.6, 11, 2.6, 4.4, 13, 1.4, shell)      # folded wing cases
+    a.mirror('chestplate', 'body', -3.6, 7.8, 3, 2.6, 3.4, 1, dark)
+    a.pair('chestplate', 'arm', -10.6, 21.6, -3.6, 6.8, 3.8, 7.2, shell)
+    a.pair('chestplate', 'arm', -11, 20.2, -2.8, 3, 2, 5.6, plate)
+    a.spikes('chestplate', 'arm', [(-9, 24.6, 0, 2.2), (-11.8, 27.4, 0.4, 1.5), (-13.4, 30.4, 1, 0.9)],
+             [plate, amber, bright])
+    a.pair('chestplate', 'arm', -8.9, 12.2, -2.9, 5.4, 5.4, 5.8, shell)
+    a.spikes('chestplate', 'arm', [(-8.8, 16, 1.4, 1.7), (-11.2, 17.2, 3, 1.1), (-13, 19.2, 4.4, 0.8)],
+             [amber, bright])
+    base_legs(a, plate, dark, amber)
+    a.box('leggings', 'body', -0.7, 12.4, -3.6, 1.4, 1.4, 0.5, eye, glow=True)
+    a.pair('leggings', 'leg', -4.8, 5.8, -3.2, 5, 3.4, 1.4, shell)
+    a.spikes('leggings', 'leg', [(-4.6, 7.4, -1, 1.4), (-6.6, 8.6, -1.4, 0.9)], [amber, bright])
+    base_boots(a, shell, dark, plate)
+    a.pair('boots', 'leg', -4.2, -0.2, -4.8, 1.4, 1.4, 1.6, bright)
+    a.pair('boots', 'leg', -1.6, -0.2, -4.8, 1.4, 1.4, 1.6, bright)
     return a
 
 
-# ------------------------------------------------------------------ Comedy Professor
-def buttons(d, w, h):
-    for y in range(int(h * 0.55), h - 4, max(1, int(h * 0.14))):
-        d.ellipse([w / 2 + 2, y, w / 2 + 7, y + 5], fill=(242, 200, 80, 255))
-
-
-def shirt_front(d, w, h):
-    d.polygon([(w * 0.24, 0), (w * 0.76, 0), (w * 0.5, h * 0.55)], fill=(232, 224, 208, 255))
-    d.line([(w * 0.24, 0), (w * 0.5, h * 0.55), (w * 0.76, 0)], fill=(154, 112, 80, 255), width=3)
-    d.rectangle([w * 0.12, h * 0.7, w * 0.34, h * 0.73], fill=(46, 28, 18, 255))
-    buttons(d, w, h)
+# ------------------------------------------------------------------ Comedy Professor: a war scholar
+def buttons(t, w, h):
+    for y in range(2, h - 1, 2):
+        t[y, w // 2 - 1:w // 2 + 1] = ramp5('f2c040')[3]
 
 
 def tweed():
     a = Set()
-    wool, lapel, board = M('6a4630', 'tweed'), M('815638', 'tweed'), M('2a2432', 'cloth')
-    gold, red, white = M('f2c040'), M('c0282c'), M('e8e0d0', 'cloth')
-    a.box('helmet', 'head', -4.6, 31, -4.6, 9.2, 2, 9.2, board)
-    a.box('helmet', 'head', -7, 33, -7, 14, 1, 14, board)
-    a.box('helmet', 'head', -1, 34, -1, 2, 0.8, 2, gold)
-    a.box('helmet', 'head', 0, 34, -0.4, 6.6, 0.4, 0.8, gold)
-    a.box('helmet', 'head', 6.4, 29, -0.6, 1, 5.4, 1, gold)
-    a.box('helmet', 'head', 6.1, 27, -0.9, 1.6, 2.2, 1.6, gold)
-    for x, y, w, h in ((0.6, 29.6, 3.2, 0.5), (0.6, 26.8, 3.2, 0.5), (0.6, 27.3, 0.5, 2.3), (3.3, 27.3, 0.5, 2.3)):
-        a.box('helmet', 'head', x, y, -4.8, w, h, 0.5, gold)  # the monocle
-    a.box('helmet', 'head', 3.6, 24, -4.8, 0.35, 3, 0.35, gold)
+    wool = M('6a3e28', 'plate', 'c89030')
+    cloth, board = M('5a3424', 'cloth'), M('241c34', 'plate', 'c89030')
+    gold, red, white = M('f2c040', 'metal'), M('b02028', 'plate', 'f2c040'), M('e8e0d0', 'cloth')
+    eye = M('ffd860', 'glow')
+    helm(a, M('34203a', 'plate', 'c89030'), M('120a14', 'void'))
+    a.mirror('helmet', 'head', -2.9, 27.2, -4.7, 1.6, 1.2, 0.4, eye, glow=True)
+    for x, y, w, h in ((0.6, 28.8, 3.4, 0.8), (0.6, 25.8, 3.4, 0.8), (0.6, 26.6, 0.8, 2.2), (3.2, 26.6, 0.8, 2.2)):
+        a.box('helmet', 'head', x, y, -5.1, w, h, 0.6, gold)                  # the monocle
+    a.box('helmet', 'head', 3.4, 22.6, -5, 0.6, 3.4, 0.5, gold)
+    a.box('helmet', 'head', -5, 32.4, -5, 10, 1.6, 10, board)
+    a.box('helmet', 'head', -8, 34, -8, 16, 1.4, 16, board)                   # the mortarboard
+    a.box('helmet', 'head', -1.2, 35.4, -1.2, 2.4, 1, 2.4, gold)
+    a.box('helmet', 'head', 0, 35.4, -0.5, 7.8, 0.6, 1, gold)
+    a.box('helmet', 'head', 7.4, 29.6, -0.7, 1.2, 6.4, 1.4, gold)
+    a.box('helmet', 'head', 6.9, 26.6, -1.2, 2.2, 3.2, 2.4, red)
     base_chest(a, wool)
-    a.box('chestplate', 'body', -4.65, 14.6, -2.85, 9.3, 9.9, 0.4, wool, decal=shirt_front)
-    a.mirror('chestplate', 'body', -3, 22.6, -3.5, 2.6, 2, 0.8, red)
-    a.box('chestplate', 'body', -0.8, 22.8, -3.7, 1.6, 1.6, 0.8, M('8a1418'))
-    a.mirror('chestplate', 'body', -4.8, 20, -3.1, 1.6, 4.4, 0.5, lapel)
-    a.box('chestplate', 'body', -3.6, 10.6, 2.2, 7.2, 4.2, 0.6, wool)  # coat tail
-    a.pair('chestplate', 'arm', -8.4, 14, -2.45, 4.8, 5.2, 4.9, wool)
-    a.pair('chestplate', 'arm', -8.55, 12.8, -2.6, 5.1, 1.3, 5.2, white)
-    a.pair('chestplate', 'arm', -8.9, 17, -1.2, 0.5, 2.4, 2.4, lapel)  # elbow patch
-    base_legs(a, M('5a3c2a', 'tweed'), M('2e1c12', 'leather'), gold)
-    base_boots(a, M('6a3018', 'leather'), M('2e1c12'), white)
-    a.pair('boots', 'leg', -3.2, 3, -2.85, 2.4, 0.6, 0.4, gold)
+    a.box('chestplate', 'body', -2.4, 14.8, -3.1, 4.8, 8, 0.5, M('3a2030', 'plate'), decal=buttons)
+    a.mirror('chestplate', 'body', -5, 18.4, -3.5, 3, 6.2, 1, M('8a5a34', 'plate', 'f2c040'))  # lapels
+    a.mirror('chestplate', 'body', -3, 22.6, -4.2, 2.6, 2.2, 0.9, red)        # the bow tie
+    a.box('chestplate', 'body', -0.9, 22.8, -4.5, 1.8, 1.8, 0.9, gold)
+    a.mirror('chestplate', 'body', -5.8, 23.6, -1.6, 1.4, 4, 4.6, red)        # the high collar
+    a.box('chestplate', 'body', -5, 23.6, 2.6, 10, 4.2, 1, red)
+    a.mirror('chestplate', 'body', -5.4, 5, 2.8, 4.8, 18.6, 0.9, M('2a1c3c', 'plate', 'c89030'))  # gown tails
+    a.pair('chestplate', 'arm', -10.4, 22, -3.5, 6.6, 3, 7, red)              # epaulettes
+    for z in (-3, -1, 1, 2.6):
+        a.pair('chestplate', 'arm', -10.6, 19.6, z, 0.8, 2.4, 0.9, gold)
+    a.spikes('chestplate', 'arm', [(-9.4, 24.6, 0.6, 1.4), (-11.6, 28.4, 1.4, 1.2), (-12.6, 31.6, 2.2, 0.8)],
+             [gold, white, white], tip=eye)                                   # quills
+    a.pair('chestplate', 'arm', -8.8, 12.4, -2.85, 5.3, 5.8, 5.7, wool)
+    a.pair('chestplate', 'arm', -9.1, 17, -3.1, 5.9, 1.6, 6.2, white)
+    base_legs(a, cloth, M('2e1c12', 'plate', 'c89030'), gold)
+    a.pair('leggings', 'leg', -4.8, 6, -3.1, 5, 3.6, 1.2, wool)
+    base_boots(a, M('4a2414', 'plate', 'c89030'), M('1e1210'), white)
+    a.pair('boots', 'leg', -3.4, 2.2, -3.1, 2.8, 2, 0.6, gold)
     return a
 
 
-# ------------------------------------------------------------------ Night Stalker
-def scratches(d, w, h):
-    for i in range(3):
-        d.line([(w * 0.55 + i * 8, h * 0.15), (w * 0.8 + i * 8, h * 0.6)], fill=(20, 6, 8, 255), width=3)
+# ------------------------------------------------------------------ Murphy Stalker: beanie, red lenses, claws
+def scratches(t, w, h):
+    for x0 in (w // 2 - 1, w // 2 + 2):  # two clean diagonal rips
+        for k in range(min(h - 2, 4)):
+            if x0 + k < w:
+                t[1 + k, x0 + k] = (18, 6, 10)
 
 
 def stalker():
     a = Set()
-    knit, band = M('23222c', 'wrap'), M('34323e', 'cloth')
-    sweater, black = M('a01c22', 'stripes'), M('15141a', 'leather')
-    lens, steel, brass = M('ff4050', 'glow'), M('dce2ee'), M('6a5030')
-    a.box('helmet', 'head', -4.6, 30.6, -4.6, 9.2, 3, 9.2, knit)
-    a.box('helmet', 'head', -4, 33.4, -3.6, 8, 2, 8, knit)
-    a.box('helmet', 'head', -2.6, 35.2, -1, 5.2, 1.6, 5.6, knit)
-    a.box('helmet', 'head', -4.9, 29.8, -4.9, 9.8, 2, 9.8, band)
-    a.box('helmet', 'head', -4.7, 26, 3.2, 9.4, 4, 1.5, M('16121a', 'cloth'))
-    for x in (-3.8, 0.6):  # square glasses
-        for dx, dy, w, h in ((0, 2.3, 3.2, 0.5), (0, 0, 3.2, 0.5), (0, 0.4, 0.5, 2), (2.7, 0.4, 0.5, 2)):
-            a.box('helmet', 'head', x + dx, 26.6 + dy, -4.75, w, h, 0.5, black)
-        a.box('helmet', 'head', x + 0.6, 27.2, -4.35, 2, 1.6, 0.2, lens, glow=True)
-    a.box('helmet', 'head', -0.7, 28.2, -4.75, 1.4, 0.4, 0.5, black)
-    a.mirror('helmet', 'head', -4.8, 28.2, -4.6, 0.5, 0.5, 5, black)
+    knit, band = M('262432', 'cloth'), M('3a3748', 'plate', '14121c')
+    sweater, black = M('b01c24', 'stripes', '1f6a38'), M('1c1a24', 'plate', '50485c')
+    lens, steel, brass = M('ff3040', 'glow'), M('dce2f0', 'metal'), M('7a5a30', 'plate', 'c8983c')
+    helm(a, M('1a1822', 'cloth'), M('0c080c', 'void'))
+    a.box('helmet', 'head', -4.9, 31.4, -4.9, 9.8, 2.4, 9.8, knit)
+    a.box('helmet', 'head', -4.2, 33.6, -3.8, 8.4, 2.2, 8.4, knit)
+    a.box('helmet', 'head', -2.8, 35.6, -0.6, 5.6, 1.8, 6, knit)
+    a.box('helmet', 'head', -5.1, 29.6, -5.1, 10.2, 2.2, 10.2, band)
+    for x in (-3.8, 0.6):  # square glasses round burning lenses
+        for dx, dy, w, h in ((0, 2.6, 3.2, 0.7), (0, 0, 3.2, 0.7), (0, 0.6, 0.7, 2), (2.5, 0.6, 0.7, 2)):
+            a.box('helmet', 'head', x + dx, 26 + dy, -5, w, h, 0.6, black)
+        a.box('helmet', 'head', x + 0.7, 26.7, -4.6, 1.8, 1.9, 0.3, lens, glow=True)
+    a.box('helmet', 'head', -0.8, 28, -5, 1.6, 0.6, 0.6, black)
+    a.box('helmet', 'head', -4.4, 23.4, -5, 8.8, 2.4, 1.4, M('6a1420', 'plate', '2a0810'))   # half mask
     base_chest(a, sweater)
-    a.box('chestplate', 'body', -4.65, 14.6, -2.8, 9.3, 9.9, 0.3, sweater, decal=scratches)
-    a.box('chestplate', 'body', -3, 23.4, -3, 6, 1.6, 6, band)
-    a.pair('chestplate', 'arm', -8.35, 16.4, -2.35, 4.7, 2.8, 4.7, sweater)
-    a.pair('chestplate', 'arm', -8.35, 12.8, -2.35, 4.7, 3.6, 4.7, M('6a2028', 'wrap'))
+    a.box('chestplate', 'body', -4.75, 17.4, -3.1, 9.5, 7.1, 0.4, sweater, decal=scratches)
+    a.box('chestplate', 'body', -3.4, 23.2, -3.4, 6.8, 2, 6.8, band)
+    a.box('chestplate', 'body', -4.9, 14.4, -3.2, 9.8, 2.2, 6.4, black)
+    a.mirror('chestplate', 'body', -5.2, 7, 2.8, 3, 16, 0.8, M('5a1018', 'cloth'))          # torn cape
+    a.box('chestplate', 'body', -2.2, 10.4, 2.9, 4.4, 12.6, 0.7, M('3c0c14', 'cloth'))
+    a.pair('chestplate', 'arm', -10, 22, -3.3, 6.2, 2.8, 6.6, black)
+    a.spikes('chestplate', 'arm', [(-8.6, 24.4, -1.4, 1.5), (-11.2, 27.2, -1.8, 1), (-12, 30.2, -1.8, 0.7)],
+             [steel])
+    a.spikes('chestplate', 'arm', [(-9.6, 23.6, 1.8, 1.4), (-12.6, 25, 2.4, 0.9), (-14.2, 27.2, 2.8, 0.7)],
+             [steel])
+    a.pair('chestplate', 'arm', -8.5, 16, -2.5, 4.9, 3.2, 5, sweater)
+    a.pair('chestplate', 'arm', -8.7, 12.6, -2.7, 5.2, 3.6, 5.4, black)
     # the bladed glove, right hand only
-    a.box('chestplate', 'right_arm', -8.6, 11.2, -2.6, 5.2, 3, 5.2, brass)
-    for z in (-2, -0.6, 0.8, 2):
-        a.box('chestplate', 'right_arm', -8, 8.6, z - 0.3, 0.7, 2.8, 0.7, brass)
-        a.box('chestplate', 'right_arm', -8, 3.6, z - 0.2, 0.5, 5, 0.5, steel)
-    base_legs(a, M('24232e', 'cloth'), black, steel)
-    a.pair('leggings', 'leg', -4.45, 6.6, -2.55, 4.8, 0.7, 5.1, M('a01c22'))
-    base_boots(a, M('2e2c38', 'leather'), M('c8ccd8'), black)
-    for y in (1.6, 3):
-        a.pair('boots', 'leg', -3.6, y, -2.85, 3.2, 0.5, 0.4, M('a01c22'))
+    a.box('chestplate', 'right_arm', -9, 10.8, -3, 5.8, 3.8, 6, brass)
+    for z in (-2.2, -0.7, 0.8, 2.3):
+        a.box('chestplate', 'right_arm', -8.6, 8, z - 0.4, 1, 3, 0.9, brass)
+        a.horn('chestplate', 'right_arm', [(-8.2, 8, z, 0.8), (-8.3, 4.6, z - 0.2, 0.7), (-8.4, 1.8, z - 1.6, 0.5)],
+               [steel])
+    base_legs(a, M('252330', 'cloth'), black, steel)
+    a.pair('leggings', 'leg', -4.6, 9, -2.7, 5, 1.2, 5.4, M('b01c24'))
+    a.pair('leggings', 'leg', -4.8, 5.6, -3.1, 5, 3, 1.2, black)
+    base_boots(a, M('2e2a38', 'plate', '50485c'), M('c8ccd8', 'metal'), M('6a1420', 'plate', '2a0810'))
+    a.spikes('boots', 'leg', [(-2, 1.6, -3.4, 1.1), (-2, 1.2, -5.6, 0.6)], [steel])
     return a
 
 
-# ------------------------------------------------------------------ MurphyQuest
-def drip(d, w, h):
-    ink = (22, 22, 29, 255)
-    d.ellipse([w * 0.3, h * 0.16, w * 0.7, h * 0.5], fill=ink)
-    for x, end in ((0.34, 0.74), (0.46, 0.86), (0.6, 0.66)):
-        d.rectangle([w * x, h * 0.36, w * (x + 0.06), h * end], fill=ink)
-        d.ellipse([w * x - 1, h * end - 3, w * (x + 0.06) + 1, h * end + 3], fill=ink)
+# ------------------------------------------------------------------ MurphyQuest: a rune-lit golem
+def drip(t, w, h):
+    ink = (16, 14, 22)
+    mid = w // 2
+    t[1:4, mid - 2:mid + 2] = ink
+    for x, end in ((mid - 2, h - 2), (mid, h - 1), (mid + 1, 5)):
+        t[3:min(h, end), x] = ink
 
 
 def quest():
     a = Set()
-    grey, dark, stone = M('8a8a94', 'stone'), M('34343e', 'stone'), M('65656f', 'stone')
-    gem, visor = M('48a0ff', 'glow'), M('f0f8ff', 'glow')
-    base_helmet(a, grey, dark)
-    a.box('helmet', 'head', -1.2, 30, -5.2, 2.4, 3.6, 10.2, dark)
-    a.box('helmet', 'head', -4.6, 26.8, -5, 9.2, 2.4, 0.8, M('16161e'))
-    a.mirror('helmet', 'head', -3.6, 27.4, -5.2, 2.8, 1.2, 0.4, visor, glow=True)
-    a.box('helmet', 'head', -2.6, 24, -5, 5.2, 2.6, 1.2, stone)
-    a.mirror('helmet', 'head', -5.4, 26.4, -1, 0.9, 3, 3, dark)
-    a.mirror('helmet', 'head', -5.8, 27.2, -0.2, 0.5, 1.4, 1.4, gem, glow=True)
+    grey = M('6a6a7c', 'plate', 'a8a8b8')
+    dark, stone = M('302e40'), M('7c7a8a', 'plate', '34323e')
+    gem = M('48b0ff', 'glow')
+    helm(a, grey, M('0a0a12', 'void'))
+    a.box('helmet', 'head', -3.4, 27, -4.8, 6.8, 1.2, 0.6, gem, glow=True)       # the visor slit
+    a.box('helmet', 'head', -0.6, 25.4, -5, 1.2, 1.6, 0.6, gem, glow=True)
+    a.box('helmet', 'head', -5, 28.6, -5.4, 10, 2.4, 1.8, stone)                 # heavy brow
+    a.box('helmet', 'head', -1.4, 29.4, -5.6, 2.8, 4.8, 10.6, dark)              # crest
+    a.box('helmet', 'head', -3.6, 22.8, -5.2, 7.2, 2.4, 1.6, stone)
+    for s in (-1, 1):
+        a.horn('helmet', 'head', [(s * 5, 28.4, -0.6, 3), (s * 8, 30, -0.8, 2.4), (s * 9, 33.6, -1.4, 1.6),
+                                  (s * 8.4, 36.2, -2, 1)], [dark, stone, grey], tip=gem)
     base_chest(a, grey)
-    a.box('chestplate', 'body', -4.7, 16, -3.3, 9.4, 8.6, 0.8, grey, decal=drip)
-    a.box('chestplate', 'body', -5, 14, -3.1, 10, 2, 6.2, dark)
-    a.box('chestplate', 'body', -3.6, 17, 2.6, 7.2, 6.4, 1.4, stone)
-    a.pair('chestplate', 'arm', -11.2, 20.6, -3.9, 7.6, 5.4, 7.8, stone)   # the pauldrons
-    a.pair('chestplate', 'arm', -11.6, 24.8, -3.2, 6.4, 1.8, 6.4, grey)
-    a.pair('chestplate', 'arm', -11.8, 22, -1.4, 0.7, 2.8, 2.8, gem, glow=True)
-    a.pair('chestplate', 'arm', -8.6, 12.4, -2.7, 5, 5, 5.4, dark)
-    a.box('chestplate', 'right_arm', -10, 10.6, -3.6, 6.4, 5.4, 7.2, stone)  # the gauntlet
-    a.box('chestplate', 'right_arm', -8.4, 12, -4, 3.2, 3.2, 0.5, gem, glow=True)
-    a.box('chestplate', 'right_arm', -10.4, 12, -1.6, 0.5, 3.2, 3.2, gem, glow=True)
-    base_legs(a, M('2a2a34', 'cloth'), dark, gem)
-    a.pair('leggings', 'leg', -4.9, 7, -3.2, 5, 4.4, 1.2, grey)
-    a.pair('leggings', 'leg', -5.1, 7.4, -2, 0.9, 4, 4, stone)
-    a.pair('leggings', 'leg', -3.2, 8.4, -3.5, 1.6, 1.6, 0.4, gem, glow=True)
-    base_boots(a, dark, M('23232b'), grey)
-    a.pair('boots', 'leg', -4.7, 0.2, -4, 5.4, 2.6, 2, stone)
-    a.pair('boots', 'leg', -3, 2.8, -3, 2, 2, 0.5, gem, glow=True)
+    a.box('chestplate', 'body', -5, 17, -3.6, 10, 7.6, 1.2, stone, decal=drip)
+    a.box('chestplate', 'body', -5.2, 14, -3.2, 10.4, 2.4, 6.4, dark)
+    a.box('chestplate', 'body', -3.8, 17, 2.6, 7.6, 7, 1.8, stone)
+    for x, y, h in ((-3.4, 22, 5), (-0.8, 23, 7), (2, 21, 5.4)):                 # crystals off the back
+        a.box('chestplate', 'body', x, y, 4.2, 1.6, h, 1.6, gem, glow=True)
+    a.pair('chestplate', 'arm', -12, 20.2, -4.2, 8.4, 5.8, 8.4, stone)           # boulder pauldrons
+    a.pair('chestplate', 'arm', -12.6, 25, -3.4, 7, 2.6, 6.8, grey)
+    a.spikes('chestplate', 'arm', [(-10.4, 27.4, 0, 2.4), (-12.4, 30.6, 0.4, 1.6), (-13, 33, 0.8, 1)],
+             [dark, stone], tip=gem)
+    a.pair('chestplate', 'arm', -12.3, 22, -1.6, 0.6, 3.2, 3.2, gem, glow=True)
+    a.pair('chestplate', 'arm', -8.6, 16, -2.7, 5, 3, 5.4, dark)
+    a.pair('chestplate', 'arm', -10, 11.2, -3.8, 6.6, 5.8, 7.6, grey)            # stone fists
+    a.pair('chestplate', 'arm', -10.4, 12.4, -1.6, 0.6, 3.2, 3.2, gem, glow=True)
+    base_legs(a, M('2a2838', 'cloth'), dark, stone)
+    a.box('leggings', 'body', -0.8, 12.2, -3.5, 1.6, 1.8, 0.5, gem, glow=True)
+    a.pair('leggings', 'leg', -5, 6.6, -3.4, 5.2, 4.8, 1.6, grey)
+    a.pair('leggings', 'leg', -3.3, 8, -3.8, 1.8, 2, 0.5, gem, glow=True)
+    base_boots(a, dark, M('23202c'), grey)
+    a.pair('boots', 'leg', -5, 0, -4.4, 5.8, 3.2, 2.4, stone)
+    a.pair('boots', 'leg', -3, 3.2, -3.2, 2, 1.8, 0.6, gem, glow=True)
     return a
 
 
-# ------------------------------------------------------------------ Jagg
-def sigil(d, w, h):
-    red = (176, 28, 20, 255)
-    cx = w / 2
-    d.arc([cx - w * 0.2, h * 0.06, cx + w * 0.2, h * 0.5], 0, 180, fill=red, width=5)
-    d.rectangle([cx - 3, h * 0.1, cx + 2, h * 0.62], fill=red)
-
-
-def regalia():
-    a = Set()
-    white, red, deep = M('e4e0d8'), M('b8241a', 'cloth'), M('8a100c', 'cloth')
-    gold, ruby, eye = M('e8c860'), M('ff3030', 'glow'), M('ff6040', 'glow')
-    base_helmet(a, white, gold)
-    for x, h in ((-4.6, 3.4), (-2.4, 2.2), (-0.8, 4.6), (1.2, 2.2), (3.4, 3.4)):
-        a.box('helmet', 'head', x, 32.4, -4.8, 1.3, h, 1.3, gold)
-    a.mirror('helmet', 'head', -4.9, 32.4, -1, 1.1, 3, 1.3, gold)
-    a.mirror('helmet', 'head', -4.9, 32.4, 3, 1.1, 2.4, 1.3, gold)
-    a.box('helmet', 'head', -1.1, 30.4, -5.3, 2.2, 2.2, 0.6, ruby, glow=True)
-    a.mirror('helmet', 'head', -4.8, 24.6, -4.8, 1.8, 4.6, 1.6, white)  # cheek guards
-    a.box('helmet', 'head', -0.6, 26.4, -5, 1.2, 3.6, 0.6, gold)
-    base_chest(a, red)
-    a.box('chestplate', 'body', -4.8, 18.4, -3.4, 9.6, 6.2, 0.9, white, decal=sigil)
-    a.box('chestplate', 'body', -5, 17.6, -3.6, 10, 0.9, 1, gold)
-    a.pair('chestplate', 'arm', -11, 21.4, -3.6, 7.4, 3.8, 7.2, white)
-    a.pair('chestplate', 'arm', -11.4, 20.8, -3.9, 7.8, 0.8, 7.8, gold)
-    a.pair('chestplate', 'arm', -10.2, 25, -2.6, 5.2, 1.6, 5.2, white)
-    a.pair('chestplate', 'arm', -8.5, 15.6, -2.55, 4.9, 3.6, 5.1, red)
-    a.pair('chestplate', 'arm', -8.7, 12.4, -2.8, 5.3, 3.4, 5.6, white)
-    a.box('chestplate', 'body', -6, 21.6, 2.8, 12, 2.6, 1.2, red)
-    a.box('chestplate', 'body', -6.4, 7, 3.2, 12.8, 14.8, 0.8, red)     # the cape
-    a.box('chestplate', 'body', -7, 3, 3.6, 14, 4.2, 0.8, deep)
-    base_legs(a, red, gold, ruby)
-    a.box('leggings', 'body', -2.4, 6, -3.2, 4.8, 6, 0.6, M('b8b0a0', 'wrap'))
-    a.pair('leggings', 'leg', -4.55, 4.4, -2.65, 4.9, 2.6, 5.3, white)
-    base_boots(a, white, M('8a8274'), red)
-    a.pair('boots', 'leg', -3.1, 2.2, -2.9, 2.2, 2.2, 0.4, ruby, glow=True)
-    return a
-
-
-SETS = {'pixel': roach, 'tweed': tweed, 'dreamweave': stalker, 'titan': quest, 'regalia': regalia}
+SETS = {'pixel': roach, 'tweed': tweed, 'dreamweave': stalker, 'titan': quest, 'regalia': None}  # regalia: armor_jagg.py
 
 
 # ------------------------------------------------------------------ atlas + java
-# the glowing inlay or trim each set carries on its larger plates
-ACCENT = {'pixel': (90, 255, 150), 'tweed': (222, 184, 110), 'dreamweave': (255, 70, 80), 'titan': (90, 176, 255),
-          'regalia': (238, 196, 84)}
+# the light that runs in veins through some sets' plates
+VEINS = {'pixel': '3affa0', 'dreamweave': 'ff3040', 'titan': '48b0ff'}
 
 
-def inlay(tile, name, mat, rng):
-    """Boss-themed ornament: chitin circuit veins, stitched seams, stone runes, gilt filigree."""
-    col = ACCENT[name]
-    h, w = tile.shape[:2]
-    if col is None or w < 14 or h < 14 or mat[1] in ('glow', 'stripes') or name == 'dreamweave' and w < 20:
-        return tile
-    im = Image.fromarray(tile.copy(), 'RGBA')
-    d = ImageDraw.Draw(im)
-    c = col + (255,)
-    if name == 'regalia':
-        d.rectangle([2, 2, w - 3, h - 3], outline=c)
-        for x, y, sx, sy in ((2, 2, 1, 1), (w - 3, 2, -1, 1), (2, h - 3, 1, -1), (w - 3, h - 3, -1, -1)):
-            d.line([(x, y + 4 * sy), (x + 4 * sx, y)], fill=c)
-            d.point((x + 3 * sx, y + 3 * sy), fill=c)
-    elif name == 'tweed':
-        for y in range(4, h - 4, 5):
-            d.line([(3, y), (3, y + 2)], fill=c)
-            d.line([(w - 4, y), (w - 4, y + 2)], fill=c)
-    else:  # runes and veins that run in right angles and end in a node
-        x, y = int(rng.integers(3, w // 2)), 2
-        pts = [(x, y)]
-        while y < h - 6:
-            y += int(rng.integers(3, 7))
-            pts.append((x, y))
-            x = int(np.clip(x + rng.integers(-5, 6), 3, w - 4))
-            pts.append((x, y))
-        d.line(pts, fill=c)
-        d.rectangle([x - 1, y - 1, x + 1, y + 1], fill=c)
-    return np.asarray(im)
+def vein(t, colour, rng):
+    """A short right-angled crack of light with a brighter node at its end; returns where it lies."""
+    h, w = t.shape[:2]
+    lit = np.zeros((h, w), bool)
+    x, y = int(rng.integers(1, w - 1)), 1
+    while y < h - 1:
+        lit[y, x] = True
+        if rng.random() < 0.35:
+            x = int(np.clip(x + rng.choice((-1, 1)), 1, w - 2))
+            lit[y, x] = True
+        y += 1
+    t[lit] = rgb(colour)
+    t[y - 1, x] = ramp5(colour)[4]
+    lit[y - 1, x] = True
+    return lit
 
 
 def occlusion(tile, cube, side, others):
@@ -348,6 +401,8 @@ def occlusion(tile, cube, side, others):
 
 
 def build(name):
+    if name == 'regalia':
+        return armor_jagg.build(name)
     a = SETS[name]()
     cubes = [c for s in SLOTS for p in PIVOT for c in a.parts[s][p]]
     width = 128
@@ -366,19 +421,22 @@ def build(name):
             w, h = int(round((fx + fw) * S)) - x0, int(round((fy + fh) * S)) - y0
             if w <= 0 or h <= 0:
                 continue
-            tile = paint(c.mat, w, h, rng)
-            if c.mat[1] != 'glow':
-                tile = occlusion(tile, c, side, home[id(c)])
-            tile = inlay(tile, name, c.mat, rng)
+            cw, ch = max(1, int(round(fw))), max(1, int(round(fh)))
+            art = np.asarray(pixels(c.mat, cw, ch, rng), np.float32).copy()
             if c.decal and side == 'front':
-                im = Image.fromarray(tile, 'RGBA')
-                c.decal(ImageDraw.Draw(im), w, h)
-                tile = np.asarray(im)
+                c.decal(art, cw, ch)
+            lit = None
+            if name in VEINS and c.mat[1] == 'plate' and cw >= 4 and ch >= 4 and rng.random() < 0.4:
+                lit = vein(art, VEINS[name], rng)
+            small = np.dstack([art.clip(0, 255).astype(np.uint8), np.full((ch, cw), 255, np.uint8)])
+            if c.mat[1] not in ('glow', 'void'):
+                small = occlusion(small, c, side, home[id(c)])
+            tile = np.asarray(Image.fromarray(small, 'RGBA').resize((w, h), Image.NEAREST))
             atlas[y0:y0 + h, x0:x0 + w] = tile
             if c.lit:
                 glow[y0:y0 + h, x0:x0 + w] = tile
-            elif name in ('pixel', 'titan', 'dreamweave'):  # the inlays themselves burn
-                m = (tile[..., :3] == ACCENT[name]).all(-1)
+            elif lit is not None:
+                m = np.asarray(Image.fromarray(lit).resize((w, h), Image.NEAREST))
                 glow[y0:y0 + h, x0:x0 + w][m] = tile[m]
     return a, width, height, Image.fromarray(atlas, 'RGBA'), Image.fromarray(glow, 'RGBA') if glow.any() else None
 

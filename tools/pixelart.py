@@ -28,6 +28,13 @@ def ramp(h):
     return (shift(c, 0.15, 0.22, 0.68, 1.28) + 14, c, shift(c, 0.72, 0.16, 1.18, 0.66))
 
 
+def tones(c):
+    """Seven steps from deep shadow to glint around a mid colour, hue shifting on the way."""
+    return (shift(c, 0.75, 0.34, 1.3, 0.34), shift(c, 0.75, 0.24, 1.22, 0.53), shift(c, 0.72, 0.13, 1.12, 0.75), c,
+            shift(c, 0.14, 0.12, 0.9, 1.18) + 12, shift(c, 0.14, 0.22, 0.68, 1.32) + 36,
+            shift(c, 0.14, 0.3, 0.4, 1.4) + 84)
+
+
 def icon(colours, rows, over=None, at=0):
     """colours: up to four hex colours, space separated; over: rows laid on top from row `at`."""
     grid = [list(r.ljust(N, '.')) for r in rows.split()]
@@ -47,32 +54,39 @@ def icon(colours, rows, over=None, at=0):
         for x in range(N):
             if grid[y][x] in pal:
                 a[y, x] = (*pal[grid[y][x]], 255)
-    # finer shading inside the flat tones: specks of glint along lit edges, a core shadow along the
-    # far ones, and small diagonal clusters so no surface is a single flat colour
+    # depth: every pixel picks one of seven tones from where it sits. Each letter sets the starting
+    # tone; rims facing the light step up, rims facing away step down, the whole sprite falls off
+    # towards the bottom right, and a different material above or left throws a shadow
     def paint_at(y, x):
         return 0 <= y < N and 0 <= x < N and grid[y][x] in pal
 
-    flat = a.copy()
-    for y in range(N):
-        for x in range(N):
-            ch = grid[y][x]
-            if ch not in 'abcdefghijkl' or ch not in pal:
-                continue
-            k = 'abcdefghijkl'.index(ch)
-            light, mid, dark = (pal['abcdefghijkl'[k - k % 3 + n]] for n in range(3))
-            lit = not paint_at(y - 1, x) or not paint_at(y, x - 1)
-            far = not paint_at(y + 1, x) or not paint_at(y, x + 1)
-            c = flat[y, x, :3]
-            if k % 3 == 0 and lit:
-                c = c + (255 - c) * 0.45
-            elif k % 3 == 2 and far:
-                c = dark * 0.76
-            elif k % 3 == 1 and not lit and not far:
-                if (x + 2 * y) % 7 in (0, 1) and (x // 2 + y) % 3 == 0:
-                    c = (mid + dark) / 2
-                elif (2 * x + y) % 9 == 0:
-                    c = (mid + light) / 2
-            a[y, x, :3] = c
+    def material(y, x):
+        return 'abcdefghijkl'.find(grid[y][x]) // 3 if paint_at(y, x) and grid[y][x] not in 'wx' else None
+
+    spots = [(y, x) for y in range(N) for x in range(N) if paint_at(y, x)]
+    diag = [x + y for y, x in spots]
+    lo, span = min(diag), max(1, max(diag) - min(diag))
+    for y, x in spots:
+        ch = grid[y][x]
+        if ch in 'wx':
+            continue
+        n = 'abcdefghijkl'.index(ch)
+        mid = pal['abcdefghijkl'[n - n % 3 + 1]]
+        k = (1.0, 0.0, -1.4)[n % 3]
+        top, left = not paint_at(y - 1, x), not paint_at(y, x - 1)
+        bottom, right = not paint_at(y + 1, x), not paint_at(y, x + 1)
+        k += 1.1 * top + 0.6 * left - 1.0 * bottom - 0.8 * right
+        t = (x + y - lo) / span
+        k += 0.9 - 2.0 * t
+        above = [material(y - 1, x), material(y, x - 1)]
+        if any(m is not None and m != n // 3 for m in above):
+            k -= 0.8
+        if not (top or left or bottom or right):
+            if (x + 2 * y) % 7 in (0, 1) and (x // 2 + y) % 3 == 0:
+                k -= 0.9
+            elif (2 * x + y) % 9 == 0:
+                k += 0.9
+        a[y, x, :3] = np.clip(tones(mid)[int(np.clip(round(k), -3, 3)) + 3], 0, 255)
     for y in range(N):
         for x in range(N):
             if grid[y][x] != '#':
