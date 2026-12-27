@@ -492,22 +492,23 @@ def stalker():
     head_c = [C(-4, 24, -4, 8, 9, 7, hair, front=pix(face, FACE_PPU), bottom=flesh,
                 left=pix(side_head, FACE_PPU), right=pix(side_head, FACE_PPU))]
     head_c += [C(sx, 26.0, -0.8, 0.75, 2.5, 1.5, pix(ear, FACE_PPU)) for sx in (-4.65, 3.9)]
-    frame, edge = leather('17161c', stitch=False), -4.75
-    head_c.append(C(-4.2, 28.9, edge, 8.4, 0.45, 0.5, frame))
+    frame, edge = leather('17161c', stitch=False), -4.3
+    head_c.append(C(-4.2, 28.9, edge, 8.4, 0.45, 0.35, frame))
     for x0 in (-4.2, 0.3):
-        head_c += [C(x0, 26.85, edge, 3.9, 0.45, 0.5, frame),
-                   C(x0, 27.3, edge, 0.45, 1.6, 0.5, frame), C(x0 + 3.45, 27.3, edge, 0.45, 1.6, 0.5, frame)]
-    head_c += [C(-0.3, 28.35, edge, 0.6, 0.55, 0.5, frame),
-               C(-4.45, 28.4, -4.6, 0.55, 0.34, 0.5, frame), C(3.9, 28.4, -4.6, 0.55, 0.34, 0.5, frame),
-               C(-4.45, 28.4, -4.3, 0.34, 0.34, 3.4, frame), C(4.11, 28.4, -4.3, 0.34, 0.34, 3.4, frame)]
+        head_c += [C(x0, 26.85, edge, 3.9, 0.45, 0.35, frame),
+                   C(x0, 27.2, edge + 0.02, 0.45, 1.85, 0.33, frame), C(x0 + 3.45, 27.2, edge + 0.02, 0.45, 1.85, 0.33, frame)]
+    head_c += [C(-0.3, 28.35, edge + 0.02, 0.6, 0.7, 0.33, frame),
+               C(-4.35, 28.4, -4.3, 0.45, 0.34, 0.35, frame), C(3.9, 28.4, -4.3, 0.45, 0.34, 0.35, frame),
+               C(-4.3, 28.4, -4.0, 0.32, 0.34, 3.3, frame), C(3.98, 28.4, -4.0, 0.32, 0.34, 3.3, frame)]
     head_c += [C(-5, 26, 0.6, 1, 4.7, 2.7, hair), C(4, 26, 0.6, 1, 4.7, 2.7, hair),
                C(-4.67, 28.67, -0.8, 0.67, 2, 1.67, hair), C(4.0, 28.67, -0.8, 0.67, 2, 1.67, hair),  # over the ears
                C(-4.6, 24.7, 3, 9.2, 6, 0.8, hair)]
+    head_c += [C(x, 23.3, 2.5, 1.67, 1.7, 1.2, hair) for x in (-2.55, 0.88)]   # nape curls over the collar
     # filler curls standing off the temples and above the ears
     for x, y, z, w, h, d in ((4.0, 29.67, -3.33, 0.67, 1.0, 1.33), (4.0, 29.33, -2.33, 0.85, 1.67, 1.33),
                              (4.0, 28.9, -1.33, 1.0, 2.0, 1.33), (4.0, 28.67, -0.33, 1.15, 2.33, 2.0),
                              (4.3, 28.33, 0.67, 1.0, 2.0, 1.33), (4.45, 30.0, -1.67, 0.67, 0.67, 0.67),
-                             (4.6, 29.33, 0.0, 0.67, 1.0, 1.0), (4.0, 27.67, -1.33, 0.67, 1.0, 0.85)):
+                             (4.6, 29.33, 0.0, 0.67, 1.0, 1.0)):
         z -= 0.5
         head_c += [C(x, y, z, w, h, d, hair), C(-x - w, y, z, w, h, d, hair)]
     for i, (x, y, z) in enumerate(((-5.9, 27.6, 1.4), (-5.6, 25.6, 1.8), (-5.8, 26.4, 2.8), (4.2, 27.9, 1.6),
@@ -534,13 +535,6 @@ def stalker():
             x, z = -4.6 + (u + 1) * 4.2, 3.5
         head_c.append(C(round(x * 3) / 3, round((24.3 + v * 5.8) * 3) / 3, round(z * 3) / 3, s, s, s, hair))
     # ribs knitted proud of the hat
-    ribs, folds = pix(beanie_knit), pix(beanie_brim)
-    for x in (-4.0, -2.33, -0.67, 1.0, 2.67):
-        head_c.append(C(x + 0.33, 30.67, 3.95, 0.67, 2, 0.3, folds))
-        head_c.append(C(x + 0.33, 32.67, 3.78, 0.67, 2.33, 0.3, ribs))
-    for z in (-3.33, -1.67, 0.0, 1.67, 3.0):
-        for bx, tx in ((-4.95, -4.75), (4.65, 4.45)):
-            head_c += [C(bx, 30.67, z, 0.3, 2, 0.67, folds), C(tx, 32.67, z, 0.3, 2.33, 0.67, ribs)]
     head_p = P('head', (0, 24, 0), head_c)
 
     # torso: sweater, collar, hem, armholes, lettering, belt
