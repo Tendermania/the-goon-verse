@@ -6,7 +6,7 @@ language the armour and weapons use.  Painters work in model coordinates, so str
 and seams run unbroken from one box to the next."""
 import os
 import numpy as np
-from PIL import Image, ImageDraw, ImageEnhance
+from PIL import Image, ImageEnhance
 from scipy import ndimage
 
 from models import C, P, slasher_claw
@@ -451,121 +451,6 @@ def brand(f):
 _SHEET = {}
 
 
-TATTOO_PPU = 12                     # the printed designs use every texel; skin and cloth keep their own grain
-
-
-def _spline(pts, n=14):
-    """A smooth run of points through pts (Catmull-Rom)."""
-    p = [pts[0]] + list(pts) + [pts[-1]]
-    out = []
-    for i in range(1, len(p) - 2):
-        a, b, c, d = (np.array(v, float) for v in p[i - 1:i + 3])
-        for t in np.linspace(0, 1, n):
-            out.append(tuple(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t
-                                    + (3 * b - a - 3 * c + d) * t ** 3)))
-    return out
-
-
-def _strokes(size, strokes):
-    """Pen strokes that swell through the middle and taper off at both ends."""
-    im = Image.new('L', size, 0)
-    d = ImageDraw.Draw(im)
-    for width, pts in strokes:
-        line = _spline(pts if len(pts) > 2 else [pts[0], tuple((a + b) / 2 for a, b in zip(*pts)), pts[1]], 40)
-        for n, (x, y) in enumerate(line):
-            r = width * (0.22 + 0.34 * np.sin(np.pi * n / (len(line) - 1)) ** 0.6)
-            d.ellipse([x - r, y - r, x + r, y + r], fill=255)
-    return im
-
-
-def _emblem(side):
-    """The ringed eye with hooked barbs, as printed on the sleeves: a different throw of barbs per arm."""
-    if side == 'right':
-        cx, cy = 208, 192
-        barbs = ((-165, 195, 30), (-112, 140, -24), (-40, 178, 28), (14, 135, -20), (55, 190, 30), (135, 165, -28))
-    else:
-        cx, cy = 190, 208
-        barbs = ((-142, 145, -26), (-70, 192, 30), (-12, 160, -22), (42, 125, 24), (108, 195, -30), (170, 175, 26))
-    strokes = []
-    for deg, length, bend in barbs:
-        t = np.radians(deg)
-        u, n = np.array((np.cos(t), np.sin(t))), np.array((-np.sin(t), np.cos(t)))
-        c = np.array((cx, cy), float)
-        root, mid, tip = c + u * 66, c + u * (66 + length) / 2 + n * bend, c + u * length
-        strokes.append((34, [tuple(root), tuple(mid), tuple(tip)]))
-        strokes.append((18, [tuple(mid), tuple(mid + u * 6 - n * bend * 1.5)]))        # the hook
-    im = _strokes((400, 400), strokes)
-    d = ImageDraw.Draw(im)
-    d.ellipse([cx - 80, cy - 80, cx + 80, cy + 80], outline=255, width=24)
-    d.ellipse([cx - 27, cy - 27, cx + 27, cy + 27], fill=255)
-    return im
-
-
-def _wing_script():
-    """Forearm piece traced from the reference: a wing over a run of flowing letters and a tail."""
-    w = [(19, [(225, 260), (232, 150), (300, 92), (445, 48)]), (17, [(445, 48), (428, 130), (370, 215), (290, 268), (238, 252)]),
-         (13, [(258, 148), (330, 130), (418, 72)]), (13, [(262, 188), (340, 170), (422, 108)]), (13, [(270, 224), (325, 214), (385, 168)]),
-         (15, [(232, 290), (210, 330), (250, 345), (262, 305)]),
-         (21, [(215, 330), (300, 395), (330, 440)]), (19, [(245, 300), (318, 385), (322, 470), (300, 560)]),
-         (17, [(190, 420), (262, 452), (300, 520)]), (19, [(172, 480), (150, 560), (232, 548), (250, 478)]),
-         (17, [(160, 540), (262, 600), (290, 560)]), (19, [(130, 610), (118, 668), (215, 660), (228, 590)]),
-         (15, [(240, 612), (298, 640), (262, 700)]),
-         (24, [(175, 690), (78, 700), (60, 790), (130, 835), (175, 775), (105, 735)]),
-         (24, [(190, 700), (282, 706), (292, 790), (222, 818), (195, 760), (248, 746)]),
-         (17, [(120, 830), (170, 872), (230, 880), (282, 925)]), (15, [(172, 840), (152, 900), (160, 968)])]
-    return _strokes((480, 1000), w)
-
-
-def _letter_script():
-    """The second piece: a big looped capital and the lettering that climbs away from it."""
-    w = [(32, [(572, 250), (640, 196), (705, 250), (702, 390), (640, 500), (565, 520), (548, 470), (600, 452)]),
-         (32, [(580, 232), (622, 330), (612, 430), (575, 515)]), (18, [(566, 262), (548, 300), (566, 346), (602, 330)]),
-         (18, [(505, 420), (545, 470), (512, 545), (500, 600)]),
-         (22, [(702, 280), (748, 236), (736, 204), (708, 232), (722, 284), (765, 270)]),
-         (26, [(790, 40), (772, 120), (778, 205), (815, 222)]), (17, [(740, 112), (810, 92), (878, 70)]),
-         (22, [(815, 222), (828, 150), (866, 122), (892, 140)]), (20, [(866, 130), (882, 190), (930, 160), (922, 100), (940, 40)])]
-    im = _strokes((1000, 700), w).rotate(50, Image.BICUBIC, expand=True)    # stand the line of text up
-    return im.crop(im.point(lambda v: 255 if v > 90 else 0).getbbox())
-
-
-SLEEVE = 'c8997a'                      # light tan, a step paler than the skin
-
-
-def bare(f):
-    return tone(SKIN, skin_base(f))
-
-
-def sleeve_cloth(f):
-    """Thin tan jersey: fine grain, a few slanting folds, shaded toward the hem."""
-    across = f.x if f.side in ('front', 'back') else f.z
-    level = lit(f, 2.7, 0.7) + speckle(f, 0.22)
-    if f.wall:
-        fold = np.sin((across * 1.1 + f.y * 2.0) * 1.7)
-        level = level + np.where(fold > 0.82, 0.45, 0.0) - np.where(fold < -0.86, 0.5, 0.0)
-    return tone(SLEEVE, rim(f, level, 0.35, 0.6))
-
-
-def decal(mask, u0, u1, y0, y1, ground=bare):
-    """A surface with a drawing on it: across the face from u0 to u1, up the model from y0 to y1."""
-    def fn(f):
-        coarse = Face(f.side, f.cube, 4, f.rng)      # skin and cloth look just as they do without the drawing
-        base = ground(coarse)
-        rows = (np.arange(f.h) * coarse.h) // f.h
-        cols = (np.arange(f.w) * coarse.w) // f.w
-        out = base[rows][:, cols]
-        arr = np.asarray(mask, np.float32) / 255
-        k = max(1, int(arr.shape[0] / ((y1 - y0) * TATTOO_PPU)))
-        soft = ndimage.uniform_filter(arr, k)        # average over each pixel, so edges come out smooth
-        mx = (((f.i + 0.5) / f.w - u0) / (u1 - u0) * arr.shape[1]).astype(int)
-        my = ((y1 - f.y) / (y1 - y0) * arr.shape[0]).astype(int)
-        inside = (mx >= 0) & (mx < arr.shape[1]) & (my >= 0) & (my < arr.shape[0])
-        amount = np.where(inside, soft[np.clip(my, 0, arr.shape[0] - 1), np.clip(mx, 0, arr.shape[1] - 1)], 0.0)
-        alpha = np.clip((amount - 0.08) / 0.6, 0, 1)[..., None] * 0.94
-        out = out * (1 - alpha) + np.array((44, 30, 34), np.float32) * alpha
-        return rgba(out)
-    return pix(fn, ppu=TATTOO_PPU)
-
-
 def inked(box, span=(11.0, 24.0)):
     """Skin with the sheet's tattoo redrawn pixel by pixel; box covers the arm from span top to bottom."""
     def fn(f):
@@ -591,6 +476,12 @@ def inked(box, span=(11.0, 24.0)):
         out[soft] = out[soft] * 0.55 + ink * 0.45
         return rgba(out)
     return pix(fn, ppu=4)
+
+
+def sleeve_cloth(f):
+    """Plain tan jersey, a step paler than the skin: fine grain, lit from above."""
+    level = lit(f, 2.7, 0.7) + speckle(f, 0.22)
+    return rgba(tone('c8997a', rim(f, level, 0.35, 0.6)))
 
 
 # ------------------------------------------------------------------ the model
@@ -717,21 +608,15 @@ def stalker():
         cx = x0 + 2.5
         rb = (89, 314, 226, 640) if sx < 0 else (1220, 314, 1337, 640)
         bk = (1391, 314, 1498, 640) if sx < 0 else (857, 314, 959, 640)
-        upper_ink = dict(front=inked(bk), back=inked(bk), left=inked(bk), right=inked(bk))
-        script = (decal(_letter_script(), 0.2, 0.8, 14.4, 18.0) if sx < 0       # the gauntlet covers the rest
-                  else decal(_wing_script(), 0.06, 0.94, 12.1, 18.0))
-        fore_ink = dict(upper_ink, front=script)
+        upper_ink = dict(front=inked(rb), back=inked(bk), left=inked(bk), right=inked(bk))
         ax = x0 + 0.2 if sx < 0 else x0          # one width from shoulder to wrist: no ring at the elbow
         upper = [C(ax, 18, -2.4, 4.8, 6, 4.8, flesh, **upper_ink),
                  C(ax + 0.25, 23.9, -2.15, 4.3, 0.43, 4.3, flesh)]
         lo = 14 if sx < 0 else 11.67                  # the bare arm is one piece from elbow to knuckles
-        fore = [C(ax, lo, -2.4, 4.8, 18 - lo, 4.8, flesh, **fore_ink)]
-        # short sleeves: thin tan jersey with the ringed eye printed on the front and the outer side
-        plain = pix(lambda f: rgba(sleeve_cloth(f)), ppu=4)
-        print_ = decal(_emblem(side), 0.06, 0.94, 19.9, 23.9, sleeve_cloth)
-        outer = 'right' if sx < 0 else 'left'
-        upper += [C(ax - 0.15, 20.0, -2.55, 5.1, 4.45, 5.1, plain, front=print_, **{outer: print_}),
-                  C(ax - 0.22, 19.55, -2.62, 5.24, 0.55, 5.24, pix(lambda f: rgba(tone(SLEEVE, rim(f, lit(f, 1.6, 0.4))))))]
+        fore = [C(ax, lo, -2.4, 4.8, 18 - lo, 4.8, flesh, **upper_ink)]
+        # short sleeves: plain tan jersey over the shoulder, with a slightly deeper hem
+        upper += [C(ax - 0.15, 21.5, -2.55, 5.1, 2.95, 5.1, pix(sleeve_cloth)),
+                  C(ax - 0.22, 21.05, -2.62, 5.24, 0.55, 5.24, ribbing('a87c62', 2.2))]
         digits = []
         if sx < 0:
             cubes, digits = slasher_claw(-7.5)
