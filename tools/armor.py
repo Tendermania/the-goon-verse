@@ -39,6 +39,8 @@ def pixels(mat, w, h, rng, plain=False, smooth=False):
     y, x = np.mgrid[0:h, 0:w]
     if style == 'void':
         return np.broadcast_to(tones[0] * 0.55, (h, w, 3)).copy()
+    if style == 'flat':  # one even colour, no shaded lower lip
+        return np.broadcast_to(tones[2], (h, w, 3)).copy()
     if style == 'glow':
         out = tones[np.full((h, w), 2)]
         core = (x >= w // 3) & (x <= (2 * w - 1) // 3) & (y >= h // 3) & (y <= (2 * h - 1) // 3)
@@ -186,16 +188,18 @@ def base_chest(a, mat, sleeve=None):
     a.pair('chestplate', 'arm', -8.6, 19, -2.7, 5, 5.4, 5.4, sleeve or mat)
 
 
-def base_legs(a, mat, belt, buckle):
+def base_legs(a, mat, belt, buckle, clasp=(11.4, 3.4, 0.8)):
+    y, h, d = clasp
     a.box('leggings', 'body', -4.45, 11.6, -2.5, 8.9, 3.2, 5, belt)
-    a.box('leggings', 'body', -1.5, 11.4, -3.1, 3, 3.4, 0.8, buckle)
+    a.box('leggings', 'body', -1.5, y, -3.1, 3, h, d, buckle)
     a.pair('leggings', 'leg', -4.35, 4.4, -2.4, 4.6, 7.6, 4.8, mat)
 
 
-def base_boots(a, mat, sole, cuff):
+def base_boots(a, mat, sole, cuff, band=(-4.8, -2.9, 5.6, 5.8)):
+    x, z, w, d = band
     a.pair('boots', 'leg', -4.45, 0.6, -2.6, 4.9, 4.4, 5.2, mat)
     a.pair('boots', 'leg', -4.45, -0.2, -3.6, 4.9, 1.4, 6.3, sole)
-    a.pair('boots', 'leg', -4.8, 4.4, -2.9, 5.6, 2, 5.8, cuff)
+    a.pair('boots', 'leg', x, 4.4, z, w, 2, d, cuff)
 
 
 # ------------------------------------------------------------------ Nico Cockroach: a horned insect carapace
@@ -296,11 +300,12 @@ def stalker():
     a.pair('chestplate', 'arm', -10, 20.6, -3.1, 5.4, 1.6, 6.2, black)                     # closes the shoulder gap
     a.pair('chestplate', 'arm', -8.5, 16, -2.5, 4.9, 3.2, 5, sweater)
     a.pair('chestplate', 'arm', -8.7, 12.6, -2.7, 5.2, 3.6, 5.4, black)
-    base_legs(a, M('252330', 'cloth'), black, steel)
-    a.box('leggings', 'body', -4.7, 12, -2.85, 9.4, 2.7, 5.7, M('605d74', 'plate'))                         # belt behind the buckle
-    a.pair('leggings', 'leg', -4.6, 9, -2.7, 5, 1.2, 5.4, M('b01c24'))
+    base_legs(a, M('252330', 'cloth'), black, M('dce2f0', 'flat'), clasp=(11.65, 3.05, 0.3))   # buckle centred on the belt
+    a.box('leggings', 'body', -4.7, 11.6, -2.85, 9.4, 3.1, 5.7, M('605d74', 'plate'))                         # belt behind the buckle
+    a.pair('leggings', 'leg', -4.45, 9, -2.6, 5, 1.2, 5.2, M('b01c24'))
     a.pair('leggings', 'leg', -4.4, 5.6, -3.1, 4.4, 3, 1.2, black)         # centred on the leg
-    base_boots(a, M('2e2a38', 'plate', '50485c'), M('c8ccd8', 'metal'), M('6a1420', 'plate', '2a0810'))
+    base_boots(a, M('2e2a38', 'plate', '50485c'), M('c8ccd8', 'metal'), M('6a1420', 'plate', '2a0810'),
+               band=(-4.5, -2.65, 5.2, 5.3))   # snug, so its top does not show as ledges
     return a
 
 
