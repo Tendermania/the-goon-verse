@@ -287,11 +287,11 @@ def stalker():
     a.box('helmet', 'head', -4.2, 33.6, -3.8, 8.4, 2.2, 8.4, knit)
     a.box('helmet', 'head', -2.8, 35.6, -0.6, 5.6, 1.8, 6, knit)
     a.box('helmet', 'head', -5.1, 29.6, -5.1, 10.2, 2.2, 10.2, band)
-    for x in (-3.2, 0.6):  # square glasses: one solid frame a side, the burning lens set on it
-        a.box('helmet', 'head', x, 26, -4.9, 2.6, 3.3, 0.5, black)
-        a.box('helmet', 'head', x + 0.4, 26.65, -5.05, 1.8, 2, 0.3, lens, glow=True)
-    a.box('helmet', 'head', -0.8, 28.2, -4.9, 1.6, 0.8, 0.5, black)                              # bridge
-    a.mirror('helmet', 'head', -4.6, 28.3, -4.9, 1.5, 0.6, 1.7, black)                       # thin arms back to the hood
+    a.mirror('helmet', 'head', -4.9, 24, -4.9, 1.8, 6, 1.6, M('1a1822', 'cloth'))            # black strips, up into the beanie
+    for x in (-3.15, 0.55):  # square glasses, strip to strip: one solid frame a side, the burning lens set on it
+        a.box('helmet', 'head', x, 26.2, -4.85, 2.6, 2.8, 0.5, black)
+        a.box('helmet', 'head', x + 0.45, 26.65, -5, 1.7, 1.9, 0.3, lens, glow=True)
+    a.box('helmet', 'head', -0.8, 27.9, -4.85, 1.6, 0.7, 0.5, black)                          # bridge
     a.box('helmet', 'head', -4.4, 23.4, -5, 8.8, 2.4, 1.4, M('6a1420', 'plate', '2a0810'))   # half mask
     base_chest(a, sweater)
     a.box('chestplate', 'body', -4.75, 17.4, -3.1, 9.5, 7.1, 0.4, sweater)
