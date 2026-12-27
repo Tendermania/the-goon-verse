@@ -530,6 +530,24 @@ def occlusion(tile, cube, side, others):
 PLAIN = ('pixel', 'tweed', 'dreamweave')  # calmer sets: no added layers, flat plates
 
 
+def grain(art, style, rng):
+    """Surface texture only: soft mottling, speckle and hammered pits. Draws no lines or trim."""
+    h, w = art.shape[:2]
+    soft = rng.choice((-0.11, -0.05, 0.0, 0.05, 0.1), ((h + 2) // 3 + 1, (w + 2) // 3 + 1))
+    oy, ox = rng.integers(3, size=2)
+    k = 1 + soft.repeat(3, 0).repeat(3, 1)[oy:oy + h, ox:ox + w]
+    k += rng.choice((-0.09, 0.0, 0.08), (h, w), p=(0.2, 0.62, 0.18))
+    if style in ('plate', 'metal'):
+        for _ in range(w * h // 26):  # a dent: dark pixel, its lower lip catching the light
+            y, x = int(rng.integers(h)), int(rng.integers(w))
+            k[y, x] -= 0.2
+            if y + 1 < h:
+                k[y + 1, x] += 0.16
+    elif style in ('cloth', 'stripes'):
+        k += np.where((np.indices((h, w)).sum(0) % 2) == 0, 0.05, -0.05)
+    return art * k[..., None]
+
+
 def build(name):
     a = SETS[name]()
     detail(a, light=name in PLAIN, **DETAIL[name]())
@@ -561,6 +579,8 @@ def build(name):
                                            .resize((cw, ch), Image.NEAREST)) for i in range(3)], -1)
                 art[big] = col[big]
                 art[big & ~np.roll(big, 1, 0)] = np.minimum(255, art[big & ~np.roll(big, 1, 0)] * 1.35)
+            if c.mat[1] not in ('glow', 'void'):
+                art = grain(art, c.mat[1], np.random.default_rng(zlib.crc32(f'{name}{u},{v}{side}'.encode())))
             lit = None
             if name in VEINS and c.mat[1] == 'plate' and cw >= 7 and ch >= 7 and rng.random() < (0.2 if name in PLAIN else 0.4):
                 lit = vein(art, VEINS[name], rng)
