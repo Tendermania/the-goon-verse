@@ -31,6 +31,7 @@ public class ScytheItem extends SwordItem {
                     KiBolt.CRESCENT, 12);
             level.playSound(null, player.blockPosition(), SoundEvents.TRIDENT_RIPTIDE_1, SoundSource.PLAYERS, 1, 1.5F);
             player.getCooldowns().addCooldown(this, 30);
+            com.nicoverse.net.Net.weapon(player, WeaponMove.SCYTHE_REAP);
         }
         player.swing(hand);
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);

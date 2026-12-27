@@ -112,8 +112,8 @@ def item_textures():
         polish(v).save(path(A, 'textures/item', k + '.png'))
         dump(os.path.join(A, 'models/item', k + '.json'), {'parent': 'minecraft:item/generated',
                                                           'textures': {'layer0': n('item/' + k)}})
-    for name, build_weapon in weapons.WEAPONS.items():
-        weapons.write(build_weapon(), name, A)
+    for name in weapons.WEAPONS:
+        weapons.write(weapons.build(name), name, A)
     for mob in MODELS:
         dump(os.path.join(A, 'models/item', mob + '_spawn_egg.json'), {'parent': 'minecraft:item/template_spawn_egg'})
 

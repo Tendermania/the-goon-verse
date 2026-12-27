@@ -39,31 +39,43 @@ public class JackBlackRenderer extends NicoRenderer<JackBlack> {
         });
     }
 
-    /** In the forearm's space: y runs down the arm, -z is forward. */
+    /** In the forearm's space: y runs down the arm, -z is forward.  Pure light: no solid part anywhere. */
     private static void scythe(VertexConsumer vc, Matrix4f m, float age, boolean powered) {
-        double pulse = 1 + Math.sin(age * 0.7) * 0.12;
-        Vec3 hand = new Vec3(0, 0.47, 0);
-        Vec3 butt = hand.add(0, 0, 0.8), head = hand.add(0, 0, -1.7);
-        Glow.beam(vc, m, butt, head, 0.035, 0.035, 0xFFE8F8, 240);
-        Glow.beam(vc, m, butt, head, 0.085 * pulse, 0.085 * pulse, 0xFF38A8, 130);
-        Glow.gem(vc, m, head, 0.17 * pulse, age * 0.3, 0xFF60C0, 220);
-        Glow.gem(vc, m, butt, 0.09 * pulse, -age * 0.3, 0xFF60C0, 220);
+        double pulse = 1 + Math.sin(age * 0.7) * 0.1;
         double size = powered ? 1.3 : 1.0;
+        Vec3 hand = new Vec3(0, 0.47, 0);
+        Vec3 butt = hand.add(0, 0, 0.85), head = hand.add(0, 0, -1.7);
+        Glow.beam(vc, m, butt, head, 0.028, 0.034, 0xFFF0FA, 250);
+        Glow.beam(vc, m, butt, head, 0.06 * pulse, 0.072 * pulse, 0xFF60C4, 170);
+        Glow.beam(vc, m, butt, head, 0.12 * pulse, 0.15 * pulse, 0xFF28A0, 60);
+        Glow.orb(vc, m, head, 0.15 * pulse, age * 0.4, 0xFF48BC);
+        Glow.orb(vc, m, butt, 0.07 * pulse, -age * 0.4, 0xFF48BC);
         Vec3 lastOuter = null, lastInner = null;
-        int steps = 12;
+        int steps = 24;
         for (int i = 0; i <= steps; i++) {
             double t = i / (double) steps;
-            // sweeps out from the head and hooks back toward the hand
-            Vec3 outer = head.add(0, t * 1.35 * size, (t * t * 0.95 - Math.sin(t * Math.PI) * 0.12) * size);
-            double width = 0.46 * (1 - t) * size + 0.01;
-            Vec3 inner = outer.add(0, -width * 0.25, width);
+            // sweeps out from the head and hooks back toward the hand, the edge licking like flame
+            double lick = Math.sin(t * 17 - age * 1.3) * 0.035 * Math.sin(t * Math.PI);
+            Vec3 outer = head.add(0, (t * 1.5 + lick) * size, (t * t * 1.0 - Math.sin(t * Math.PI) * 0.2 - lick) * size);
+            double width = 0.5 * Math.pow(1 - t, 0.8) * size + 0.008;
+            Vec3 inner = outer.add(0, -width * 0.3, width);
             if (lastOuter != null) {
-                Glow.quad(vc, m, lastOuter, outer, inner, lastInner, 0xFF30A8, 180);
-                Glow.beam(vc, m, lastOuter, outer, 0.045, 0.045, 0xFFFFFF, 230);
-                Glow.beam(vc, m, lastOuter, outer, 0.12 * pulse, 0.12 * pulse, 0xFF50B8, 70);
+                Vec3 lastMid = lastOuter.lerp(lastInner, 0.45), mid = outer.lerp(inner, 0.45);
+                Glow.quad(vc, m, lastOuter, outer, mid, lastMid, 0xFF8CD8, 230);
+                Glow.quad(vc, m, lastMid, mid, inner, lastInner, 0xFF2AA4, 140);
+                double thin = (1 - t * 0.7);
+                Glow.beam(vc, m, lastOuter, outer, 0.035 * thin, 0.035 * thin, 0xFFFFFF, 250);
+                Glow.beam(vc, m, lastOuter, outer, 0.11 * pulse * thin, 0.11 * pulse * thin, 0xFF50B8, 70);
+                Glow.beam(vc, m, lastInner, inner, 0.05 * thin, 0.05 * thin, 0xFF28A0, 80);
             }
             lastOuter = outer;
             lastInner = inner;
+        }
+        for (int i = 0; i < 7; i++) { // embers peeling off the blade and drifting back
+            double life = (age * 0.07 + i * 0.37) % 1.0, t = (i * 0.618) % 1.0;
+            Vec3 at = head.add(Math.sin(i * 7.3 + age * 0.2) * 0.12, t * 1.5 * size - life * 0.15,
+                    (t * t - Math.sin(t * Math.PI) * 0.2) * size - life * 0.3);
+            Glow.gem(vc, m, at, 0.035 * (1 - life) + 0.008, age * 0.5 + i, 0xFFB8E8, (int) (230 * (1 - life)));
         }
     }
 

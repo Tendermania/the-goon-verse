@@ -52,6 +52,22 @@ public final class Net {
         }
     }
 
+    /** Server to everyone who can see them: a player used a weapon's power. */
+    public record WeaponMsg(int entity, com.nicoverse.item.WeaponMove move) {
+        void encode(FriendlyByteBuf buf) {
+            buf.writeVarInt(entity);
+            buf.writeEnum(move);
+        }
+
+        static WeaponMsg decode(FriendlyByteBuf buf) {
+            return new WeaponMsg(buf.readVarInt(), buf.readEnum(com.nicoverse.item.WeaponMove.class));
+        }
+    }
+
+    public static void weapon(Entity user, com.nicoverse.item.WeaponMove move) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> user), new WeaponMsg(user.getId(), move));
+    }
+
     public static void geek(ServerPlayer player, int entity, CompoundTag state) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new GeekMsg(entity, state));
     }
@@ -64,6 +80,11 @@ public final class Net {
             Nicoverse.id("main"), () -> "1", "1"::equals, "1"::equals);
 
     public static void init() {
+        CHANNEL.registerMessage(3, WeaponMsg.class, WeaponMsg::encode, WeaponMsg::decode, (msg, ctx) -> {
+            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> com.nicoverse.client.WeaponFx.play(msg.entity(), msg.move())));
+            ctx.get().setPacketHandled(true);
+        });
         CHANNEL.registerMessage(1, GeekMsg.class, GeekMsg::encode, GeekMsg::decode, (msg, ctx) -> {
             ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                     () -> () -> com.nicoverse.client.GeekScreen.show(msg)));

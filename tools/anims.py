@@ -4,6 +4,9 @@ A pose is a dict of part rotations in degrees.  Shorthands: arms / fore / legs /
 (mirrored), `drop` sinks the hips, `lift` and `push` move the whole upper body up / forward."""
 
 
+import math
+
+
 def P(t, **kw):
     return (t, kw)
 
@@ -458,3 +461,36 @@ TAKEOFF = anim(P(0, **hover()),
                P(0.7, lift=5, body=(-4, 0, 0), head=(-12, 0, 0), arms=(2, 0, 26), fore=(-20, 0, 0),
                  rl=(-48, 0, 4), rs=(70, 0, 0), ll=(18, 0, -3), ls=(16, 0, 0)),
                P(1.0, **hover()))
+
+
+# ---- hands: gauntlet and claw fingers, layered over the body choreography
+def hands(base, *keys, lag=0.035):
+    """keys are (time, curl in degrees); positive curl closes towards the palm.  Each finger trails the last."""
+    length, loop, tracks = base
+    tracks = dict(tracks)
+    for i in range(5):
+        root, tip = ('thumb', 'thumbb') if i == 4 else (f'finger{i}', f'finger{i}b')
+        out, outb = [], []
+        for t, curl in keys:
+            at = t if t in (0, length) or keys[-1][0] == t else min(length, round(t + i * lag, 3))
+            if out and at <= out[-1][0]:
+                continue
+            side = -curl * 0.45 if i == 4 else 0
+            out.append((at, 'rot', curl * (0.55 if i == 4 else 1), 0, side))
+            outb.append((at, 'rot', curl * (0.7 if i == 4 else 1.15), 0, 0))
+        tracks[root], tracks[tip] = out, outb
+    return (length, loop, tracks)
+
+
+def flex(base, amount, rest):
+    """A slow ripple through the fingers for idling hands."""
+    length, loop, tracks = base
+    tracks = dict(tracks)
+    for i in range(4):
+        keys = []
+        for q in range(9):
+            t = length * q / 8
+            keys.append((t, rest + amount * math.sin(q / 8 * math.tau - i * 0.9)))
+        tracks[f'finger{i}'] = [(t, 'rot', v, 0, 0) for t, v in keys]
+        tracks[f'finger{i}b'] = [(t, 'rot', v * 1.2, 0, 0) for t, v in keys]
+    return (length, loop, tracks)

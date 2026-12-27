@@ -11,8 +11,35 @@ import net.minecraftforge.fml.common.Mod;
 public final class GameEvents {
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent e) {
-        if (e.phase == TickEvent.Phase.END) ClientFx.tick();
+        if (e.phase == TickEvent.Phase.END) {
+            ClientFx.tick();
+            WeaponFx.tick();
+        }
     }
+
+    /** Add the weapon move to the main hand, and take it back off before the other hand is drawn. */
+    @SubscribeEvent
+    public static void hand(net.minecraftforge.client.event.RenderHandEvent e) {
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        if (player == null) return;
+        var pose = e.getPoseStack();
+        if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) {
+            mainHand.identity();
+            var before = new org.joml.Matrix4f(pose.last().pose());
+            var beforeNormal = new org.joml.Matrix3f(pose.last().normal());
+            WeaponFx.firstPerson(pose, player, e.getPartialTick());
+            mainHand.set(before.invert().mul(pose.last().pose()));
+            mainNormal.set(beforeNormal.invert().mul(pose.last().normal()));
+        } else {
+            pose.last().pose().mul(new org.joml.Matrix4f(mainHand).invert());
+            pose.last().normal().mul(new org.joml.Matrix3f(mainNormal).invert());
+            mainHand.identity();
+            mainNormal.identity();
+        }
+    }
+
+    private static final org.joml.Matrix4f mainHand = new org.joml.Matrix4f();
+    private static final org.joml.Matrix3f mainNormal = new org.joml.Matrix3f();
 
     @SubscribeEvent
     public static void camera(ViewportEvent.ComputeCameraAngles e) {

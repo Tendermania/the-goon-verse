@@ -1,5 +1,6 @@
 package com.nicoverse.item;
 
+import com.nicoverse.net.Net;
 import com.nicoverse.Reg;
 import com.nicoverse.entity.GeekSquad;
 import com.nicoverse.event.Throws;
@@ -63,7 +64,7 @@ public final class Relic {
                 for (int i = 2; i < 48; i++) {
                     Vec3 p = from.add(player.getLookAngle().scale(i * 0.5));
                     if (!level.getBlockState(BlockPos.containing(p)).getCollisionShape(level, BlockPos.containing(p)).isEmpty()) break;
-                    server.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+                    server.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 2, 0.05, 0.05, 0.05, 0);
                     if (target != null && target.getBoundingBox().inflate(0.3).contains(p)) break;
                 }
                 if (target != null) {
@@ -71,6 +72,7 @@ public final class Relic {
                     target.setSecondsOnFire(3);
                 }
                 level.playSound(null, player.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1, 2);
+                Net.weapon(player, WeaponMove.ANTENNA_BEAM);
                 player.getCooldowns().addCooldown(this, 50);
             }
             return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
@@ -102,6 +104,7 @@ public final class Relic {
                 }
                 target.hurt(player.damageSources().lightningBolt(), 16);
                 player.getCooldowns().addCooldown(this, 60);
+                Net.weapon(player, WeaponMove.STAFF_CAST);
                 stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand));
             }
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
@@ -133,6 +136,7 @@ public final class Relic {
                         player.resetFallDistance();
                         level.playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1, 0.5F);
                         player.getCooldowns().addCooldown(this, 60);
+                        Net.weapon(player, WeaponMove.CLAW_BLINK);
                         break;
                     }
                 }
@@ -166,6 +170,7 @@ public final class Relic {
                         Throws.launch(e, new Vec3(out.x, 0.7, out.z));
                     }
                     player.getCooldowns().addCooldown(this, 100);
+                    Net.weapon(player, WeaponMove.GAUNTLET_SLAM);
                 } else {
                     LivingEntity target = lookedAt(player, 8);
                     if (target == null) return InteractionResultHolder.pass(stack);
@@ -173,6 +178,7 @@ public final class Relic {
                     Throws.launch(target, player.getLookAngle().scale(2.2).add(0, 0.5, 0));
                     level.playSound(null, player.blockPosition(), SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 1.5F, 0.5F);
                     player.getCooldowns().addCooldown(this, 40);
+                    Net.weapon(player, WeaponMove.GAUNTLET_HURL);
                 }
             }
             player.swing(hand);

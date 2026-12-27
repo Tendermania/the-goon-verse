@@ -9,6 +9,8 @@ from PIL import Image
 
 S = 3  # texels per model unit
 ATLAS = 128
+FRAMES = 8  # energy textures are animated
+TAU = 2 * np.pi
 
 
 def hexc(h):
@@ -25,6 +27,25 @@ class Model:
                              mat=mat, rot=rot, glow=glow))
         return self
 
+    def orb(self, x, y, size, colour, z=0, depth=None):
+        return self.box(x, y - size / 2, z, size, size, depth or size, M(colour, 'glow'), glow=True)
+
+    def halo(self, x, y, z, w, h, d, colour):
+        self.els.append(dict(lo=(8 + x - w / 2, y, 8 + z - d / 2), hi=(8 + x + w / 2, y + h, 8 + z + d / 2),
+                             mat=(colour, 'halo'), rot=None, glow=True))
+        return self
+
+    def shells(self, pad=0.55):
+        """Give every sizeable glowing box its own soft shell of light (drawn last, so it blends)."""
+        out = []
+        for e in self.els:
+            size = [e['hi'][i] - e['lo'][i] for i in range(3)]
+            if e['mat'][1] == 'glow' and size[0] * size[1] * size[2] > 1.6:
+                out.append(dict(lo=tuple(v - pad for v in e['lo']), hi=tuple(v + pad for v in e['hi']),
+                                mat=(e['mat'][0], 'halo'), rot=e['rot'], glow=True))
+        self.els += out
+        return self
+
     def tilt(self, x, y, w, h, d, mat, angle, axis='z', glow=False, z=0, pivot=None):
         px, py = pivot if pivot else (x, y + h / 2)
         return self.box(x, y, z, w, h, d, mat, rot=(axis, angle, (8 + px, py, 8 + z)), glow=glow)
@@ -32,6 +53,99 @@ class Model:
 
 def M(colour, style='metal'):
     return (colour, style)
+
+
+def waves(p, ph, k):
+    """Looping 3D turbulence in -1..1, sampled in model space so it flows across neighbouring boxes."""
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    x2 = x + 0.9 * np.sin(y * 0.8 * k + ph) + 0.4 * np.sin(z * 1.7 * k - ph)
+    y2 = y + 0.9 * np.sin(x * 0.9 * k - ph) + 0.5 * np.sin(z * 1.3 * k + ph)
+    return (np.sin(y2 * 1.25 * k + x2 * 0.55 * k - ph) + np.sin(x2 * 1.5 * k - y2 * 0.7 * k + z * k + 2 * ph)
+            + np.sin((y2 + z) * 2.3 * k - x2 * 1.1 * k - 2 * ph)) / 3
+
+
+def plasma(c, p, ph, edge):
+    """Smooth blazing light with a slow shimmer: no veins or bands, for things made of nothing but energy."""
+    swell = waves(p, ph, 0.45)
+    hot = c + (255 - c) * 0.85
+    lift = np.clip(0.3 * swell + 0.34 * (1 - edge) + np.clip(waves(p, -ph, 1.6) - 0.62, 0, 1) * 1.6, 0, 1)
+    return c + (hot - c) * lift[..., None]
+
+
+def energy(c, p, ph, edge, halo=False):
+    """Plasma: a deep body, rolling bright cells and white-hot filaments that crawl every frame."""
+    v = waves(p, ph, 1.0)
+    fine = waves(p, -ph, 2.3)
+    filament = np.clip(1 - np.abs(v) * 4.2, 0, 1)[..., None]
+    spark = np.clip((fine - 0.72) * 5, 0, 1)[..., None]
+    hot = c + (255 - c) * 0.82
+    if halo:  # a soft, ragged shell of light around the solid core
+        wisp = np.clip(waves(p, ph, 0.9) * 0.9 + fine * 0.5 + 0.2, 0, 1)
+        rgb = c + (hot - c) * filament * 0.7
+        return rgb, 14 + 96 * wisp * (1 - 0.45 * edge)
+    deep = c * np.array([0.5, 0.36, 0.55], np.float32)
+    t = np.clip(v * 0.9 + 0.55, 0, 1)[..., None]
+    rgb = deep + (c - deep) * t
+    rgb = rgb + (hot - rgb) * np.maximum(filament * 0.85, spark)
+    rgb = rgb + (hot - rgb) * np.clip(1 - edge * 1.7, 0, 1)[..., None] * 0.28  # hot heart
+    return rgb, None
+
+
+def cells(p, size):
+    """3D Voronoi: (distance to the nearest seed, gap to the second, a random number per cell)."""
+    q = p / size
+    base = np.floor(q)
+    d1 = np.full(q.shape[:-1], 9.0)
+    d2 = d1.copy()
+    pick = d1.copy()
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                n = base + (dx, dy, dz)
+                h = np.modf(np.abs(np.sin(n @ np.array([[127.1, 269.5, 113.5], [311.7, 183.3, 271.9],
+                                                          [74.7, 246.1, 124.6]])) * 43758.5453))[0]
+                d = np.linalg.norm(q - (n + h), axis=-1)
+                near = d < d1
+                d2 = np.where(near, d1, np.minimum(d2, d))
+                pick = np.where(near, h[..., 0], pick)
+                d1 = np.where(near, d, d1)
+    return d1, d2 - d1, pick
+
+
+def positional(mat, p, rng):
+    """Materials drawn from model-space position: handles and pick heads, with no seams between boxes."""
+    colour, style = mat
+    c = hexc(colour)
+    h, w = p.shape[:2]
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    grain = (rng.random((h, w)) - 0.5) * 14
+    if style == 'grip':  # leather straps wound round the handle, each lit on top and stitched
+        t = np.mod(y * 0.62 + (x + z) * 0.34, 1.0)
+        k = np.where(t < 0.14, 0.42, np.where(t < 0.34, 1.5, np.where(t < 0.72, 1.04, 0.74)))
+        k = np.where((np.abs(t - 0.52) < 0.09) & (np.mod((x - z) * 2.2, 2) < 0.8), 1.55, k)
+        a = c * k[..., None]
+    elif style == 'shaft':  # polished wood: long grain and the odd knot
+        g = np.sin((x * 3.1 + z * 2.3) * 1.9 + np.sin(y * 0.55) * 2.4) + 0.5 * np.sin(y * 1.7 + x * 5)
+        _, _, pick = cells(p * (1, 0.35, 1), 1.3)
+        a = c * (1 + 0.17 * g + (pick - 0.5) * 0.24)[..., None]
+    else:  # 'facet' cut crystal plates or 'rock' hewn stone
+        d1, gap, pick = cells(p * ((1, 0.55, 1) if style == 'facet' else 1), 2.7 if style == 'facet' else 2.0)
+        tone = 0.72 + pick * 0.62 if style == 'facet' else 0.8 + pick * 0.42
+        a = c * (tone + np.clip(0.55 - d1, 0, 1) * 0.55)[..., None]
+        a = np.where((gap < 0.09)[..., None], c * (0.4 if style == 'facet' else 0.6), a)
+        lit = (gap >= 0.09) & (gap < 0.2)
+        a = np.where(lit[..., None], a + (255 - a) * (0.34 if style == 'facet' else 0.16), a)
+        if style == 'facet':  # fine traces running inside the plates
+            trace = ((np.abs(np.mod(x + z * 0.5, 3.1) - 1.5) < 0.18) & (pick > 0.5)) | \
+                    ((np.abs(np.mod(y, 3.7) - 1.8) < 0.18) & (pick < 0.3))
+            a = np.where(trace[..., None], c + (255 - c) * 0.66, a)
+        else:
+            a = np.where((np.sin(x * 4.1 + y * 2.9) * np.sin(y * 3.7 - z * 5.3) > 0.62)[..., None], a * 0.68, a)
+    return a + grain[..., None]
+
+
+POSITIONAL = {'grip', 'shaft', 'facet', 'rock'}
+ALIASES = {'wrap': 'grip', 'wood': 'shaft', 'circuit': 'facet'}
 
 
 def paint(mat, w, h, rng):
@@ -155,6 +269,19 @@ def depth(a, style):
     return a
 
 
+def face_quad(e, face):
+    """Top-left, top-right and bottom-left corners of a face, in the order its texture is read."""
+    (x0, y0, z0), (x1, y1, z1) = e['lo'], e['hi']
+    pts = {'south': [(x0, y1, z1), (x1, y1, z1), (x0, y0, z1)], 'north': [(x1, y1, z0), (x0, y1, z0), (x1, y0, z0)],
+           'east': [(x1, y1, z1), (x1, y1, z0), (x1, y0, z1)], 'west': [(x0, y1, z0), (x0, y1, z1), (x0, y0, z0)],
+           'up': [(x0, y1, z0), (x1, y1, z0), (x0, y1, z1)], 'down': [(x0, y0, z1), (x1, y0, z1), (x0, y0, z0)]}[face]
+    p = np.array(pts, float)
+    if e['rot']:
+        axis, angle, origin = e['rot']
+        p = (p - origin) @ rot(axis, angle).T + origin
+    return p
+
+
 def faces_of(lo, hi):
     w, h, d = (hi[i] - lo[i] for i in range(3))
     return {'north': (w, h), 'south': (w, h), 'east': (d, h), 'west': (d, h), 'up': (w, d), 'down': (w, d)}
@@ -179,9 +306,33 @@ def build_atlas(model, name):
         if y + row <= size:
             break
         size *= 2
-    atlas = np.zeros((size, size, 4), np.uint8)
+    atlas = np.zeros((size * FRAMES, size, 4), np.uint8)
     for (i, face), (x, y, w, h) in pos.items():
-        atlas[y:y + h, x:x + w] = paint(model.els[i]['mat'], w, h, rng)
+        e = model.els[i]
+        colour, style = e['mat']
+        style = ALIASES.get(style, style)
+        tl, tr, bl = face_quad(e, face)
+        u = ((np.arange(w) + 0.5) / w)[None, :, None]
+        v = ((np.arange(h) + 0.5) / h)[:, None, None]
+        p = tl + (tr - tl) * u + (bl - tl) * v
+        edge = np.maximum(np.abs(u[..., 0] * 2 - 1), np.abs(v[..., 0] * 2 - 1))
+        if style in ('glow', 'halo', 'plasma'):
+            for f in range(FRAMES):
+                ph = TAU * f / FRAMES
+                rgb, alpha = (plasma(hexc(colour), p, ph, edge), None) if style == 'plasma' else \
+                    energy(hexc(colour), p, ph, edge, style == 'halo')
+                tile = atlas[f * size + y:f * size + y + h, x:x + w]
+                tile[..., :3] = np.clip(rgb, 0, 255)
+                tile[..., 3] = 255 if alpha is None else np.clip(alpha, 0, 255)
+            continue
+        if style in POSITIONAL:
+            tile = np.zeros((h, w, 4), np.uint8)
+            tile[..., :3] = np.clip(positional((colour, style), p, rng), 0, 255)
+            tile[..., 3] = 255
+        else:
+            tile = paint((colour, style), w, h, rng)
+        for f in range(FRAMES):
+            atlas[f * size + y:f * size + y + h, x:x + w] = tile
     return Image.fromarray(atlas, 'RGBA'), pos
 
 
@@ -256,23 +407,37 @@ def write(model, name, assets):
                 f['forge_data'] = {'block_light': 15, 'sky_light': 15}
         elements.append(el)
     atlas.save(os.path.join(assets, 'textures/item', name + '.png'))
+    with open(os.path.join(assets, 'textures/item', name + '.png.mcmeta'), 'w') as f:
+        json.dump({'animation': {'frametime': 2, 'interpolate': True}}, f)
     with open(os.path.join(assets, 'models/item', name + '.json'), 'w') as f:
-        json.dump({'gui_light': 'front', 'textures': {'t': 'nicoverse:item/' + name, 'particle': 'nicoverse:item/' + name},
+        json.dump({'render_type': 'minecraft:translucent', 'gui_light': 'front', 'textures': {'t': 'nicoverse:item/' + name, 'particle': 'nicoverse:item/' + name},
                    'elements': elements, 'display': display(model)}, f, separators=(',', ':'))
 
 
 # ------------------------------------------------------------------ the weapons
 def pixel_sword():
     m = Model()
-    hilt, neon, pink, dark = M('22242e', 'wrap'), M('2ee878', 'circuit'), M('ff48c8', 'glow'), M('123a2a', 'metal')
-    m.box(0, -3, 0, 2.6, 2.4, 2.6, pink, glow=True).box(0, -0.6, 0, 1.6, 5.6, 1.6, hilt)
-    m.box(0, 5, 0, 8, 1.6, 2.4, dark).box(-4.6, 4.6, 0, 1.6, 2.4, 2.6, pink, glow=True)
-    m.box(4.6, 4.6, 0, 1.6, 2.4, 2.6, pink, glow=True).box(0, 5.2, 0, 2, 1.4, 3, M('e8fff4', 'glow'), glow=True)
-    m.box(0, 6.6, 0, 3.6, 15, 1, neon).box(0, 6.6, 0, 1.2, 14, 1.6, dark)
-    for i, (x, y, w) in enumerate(((-2.2, 8, 1), (2.2, 11, 1), (-2.2, 14, 1), (2.2, 17, 1), (-2.2, 19.6, 1))):
-        m.box(x, y, 0, w, 2, 0.8, neon, glow=True)
-    m.box(0, 21.6, 0, 2.6, 2, 1, neon).box(0, 23.6, 0, 1.4, 1.6, 1, neon, glow=True)
-    m.box(4, 20, 0, 1.2, 1.2, 1.2, neon, glow=True).box(-3.8, 23, 0, 0.9, 0.9, 0.9, pink, glow=True)
+    steel, gold, leather = M('b9c4d4'), M('d8a840'), M('5a3426', 'grip')
+    neon, deep = M('27c46a', 'facet'), M('1c7a52', 'facet')
+    # pommel: a steel cup holding a pink energy stone
+    m.box(0, -1.5, 0, 2.4, 0.9, 2.4, steel).orb(0, -2.6, 2.2, 'ff48c8')
+    m.box(-1.35, -2.8, 0, 0.6, 2.2, 1, steel).box(1.35, -2.8, 0, 0.6, 2.2, 1, steel)
+    m.box(0, -0.6, 0, 1.6, 5.6, 1.6, leather)
+    m.box(0, -0.5, 0, 2.1, 0.6, 2.1, gold).box(0, 4.4, 0, 2.1, 0.6, 2.1, gold)
+    # crossguard: forged steel with gold trim and claws gripping the end stones
+    m.box(0, 5, 0, 7.6, 1.8, 2.2, steel).box(0, 6.8, 0, 6.4, 0.5, 2.5, gold).box(0, 4.5, 0, 5, 0.5, 2.5, gold)
+    for s in (-1, 1):
+        m.box(s * 4.3, 5.2, 0, 1, 1.4, 2.6, gold).orb(s * 5.8, 5.9, 2.1, 'ff48c8')
+        m.box(s * 5.7, 7.0, 0, 2.2, 0.6, 1.2, steel).box(s * 5.7, 4.2, 0, 2.2, 0.6, 1.2, steel)
+    m.orb(0, 5.9, 1.6, 'e8fff4', depth=3.2)
+    # blade: layered crystal plates round a fuller of light
+    m.box(0, 7.3, 0, 3.6, 14.3, 1, neon).box(0, 7.3, 0, 1.6, 13.2, 1.4, deep)
+    m.box(0, 8.4, 0, 0.5, 11, 1.7, M('b8ffd8', 'glow'), glow=True)
+    for x, y in ((-2.2, 8), (2.2, 11), (-2.2, 14), (2.2, 17), (-2.2, 19.6)):
+        m.box(x, y, 0, 1, 2, 0.8, neon)
+    m.box(0, 21.6, 0, 2.6, 2, 1, neon).box(0, 23.6, 0, 1.4, 1.6, 1, M('b8ffd8', 'glow'), glow=True)
+    m.box(4, 20, 0, 1.2, 1.2, 1.2, M('2ee878', 'glow'), glow=True)
+    m.box(-3.8, 23, 0, 0.9, 0.9, 0.9, M('ff48c8', 'glow'), glow=True)
     return m
 
 
@@ -305,7 +470,7 @@ def joker_dagger():
 
 def antenna_blade():
     m = Model()
-    chitin, dark, tan, eye = M('9a4e20', 'chitin'), M('3a1a0a', 'chitin'), M('d8a060'), M('3ae07a', 'glow')
+    chitin, dark, tan, eye = M('9a4e20', 'chitin'), M('3a1a0a', 'chitin'), M('d8a060'), M('28d8ff', 'glow')
     m.box(0, -2.4, 0, 2.6, 2.4, 2.6, dark).box(0, 0, 0, 1.6, 5, 1.6, M('2a1208', 'wrap'))
     m.box(0, 5, 0, 5, 2.6, 2.8, chitin).box(0, 5.6, 0, 1.6, 1.4, 3.4, eye, glow=True)
     for s in (-1, 1):
@@ -380,58 +545,101 @@ def titan_hammer():
     return m
 
 
+def mix(colour, k):
+    """Lighten (k > 0) or darken (k < 0) a hex colour."""
+    c = hexc(colour)
+    c = c + ((255 - c) * k if k > 0 else c * k)
+    return ''.join('%02x' % int(v) for v in np.clip(c, 0, 255))
+
+
 def pickaxe(head, edge, gem, style):
+    """One continuous, mirrored arc built column by column, so no piece of the head ever floats."""
     def build():
         m = Model()
-        main, lit, core = M(head, style), M(edge), M(gem, 'glow')
-        m.box(0, -3, 0, 2, 2, 2, main).box(0, -1.2, 0, 1.4, 19, 1.4, M('4a2e1a', 'wood'))
-        m.box(0, 0, 0, 1.9, 4.6, 1.9, M('26202c', 'wrap'))
-        m.box(0, 16.4, 0, 5, 4, 2.6, main).box(0, 17.4, 0, 2, 2, 3.4, core, glow=True)
-        for s in (-1, 1):
-            m.box(s * 4.2, 17.4, 0, 3.8, 2.8, 2, main).tilt(s * 7.6, 15.6, 4, 2.4, 1.6, main, -s * 22.5)
-            m.tilt(s * 9.8, 12.4, 1.6, 3.6, 1.2, lit, s * 22.5)
-            m.box(s * 3.4, 20, 0, 2.4, 0.8, 1.4, lit)
+        body, rim, under = M(head, style), M(mix(head, 0.38), style), M(mix(head, -0.42), style)
+        tip, metal_, dark = M(edge, style), M('9aa0ac'), M(mix(head, -0.55), 'rock')
+        # handle: capped, banded, leather-wound
+        m.box(0, -1.6, 0, 1.5, 20, 1.5, M('6a4428', 'shaft')).box(0, -0.4, 0, 2.0, 5.6, 2.0, M('4a2a2c', 'grip'))
+        m.box(0, -2.8, 0, 2.3, 1.4, 2.3, metal_).orb(0, -3.3, 1.1, gem)
+        for y in (-0.9, 5.2, 13.6):
+            m.box(0, y, 0, 2.3, 0.7, 2.3, metal_)
+        for side in (-1, 1):
+            # three straight runs, each turned further than the last: a smooth, overlapping arc
+            at_x, at_y = 0.0, 20.6
+            for angle, length, tall, depth, last in ((0, 4.2, 4.2, 2.8, False), (22.5, 4.6, 3.4, 2.4, False),
+                                                     (45, 4.4, 2.6, 2.0, False), (45, 2.6, 1.4, 1.4, True)):
+                pivot = (at_x, at_y)
+                x = at_x + side * (length / 2 - 0.15)
+                turn = -side * angle
+
+                def bar(dy, h, d, mat):
+                    m.tilt(x, at_y + dy, length + 0.3, h, d, mat, turn, pivot=pivot) if angle else \
+                        m.box(x, at_y + dy, 0, length + 0.3, h, d, mat)
+                if last:
+                    bar(-tall / 2, tall, depth, tip)
+                else:
+                    bar(-tall / 2, 0.7, depth * 0.8, under)
+                    bar(-tall / 2 + 0.7, tall - 1.4, depth, body)
+                    bar(tall / 2 - 0.7, 0.75, depth + 0.25, rim)
+                at_x += side * length * np.cos(np.radians(angle))
+                at_y -= length * np.sin(np.radians(angle))
+        # the eye: a forged socket with a stone set in each face
+        m.box(0, 17.2, 0, 3.8, 5.4, 3.4, dark).box(0, 16.6, 0, 2.8, 0.7, 3.0, metal_)
+        m.box(0, 22.5, 0, 2.8, 0.7, 3.0, metal_).box(0, 23.1, 0, 1.4, 1.3, 1.6, rim)
+        m.orb(0, 19.9, 2.2, gem, depth=4.2)
         return m
     return build
 
 
 def energy_scythe():
-    """Pure energy: every part burns at full brightness."""
+    """Nothing solid: a white-hot core, a pink body and a ragged shell of light."""
     m = Model()
-    core, pink, deep = M('ffe0f4', 'glow'), M('ff48b8', 'glow'), M('c8187c', 'glow')
+    white, pink, deep = 'ffe4f7', 'ff48bc', 'ee1c9c'
 
-    def b(x, y, w, h, d, mat, z=0):
-        m.box(x, y, z, w, h, d, mat, glow=True)
-    b(0, -10, 2.4, 2.4, 2.4, pink)
-    b(0, -7.6, 1.1, 31, 1.1, core)
-    for y in range(-6, 22, 4):
-        b(0, y, 1.8, 1.4, 1.8, pink)
-    b(0, 22, 4, 4.6, 2.2, deep)
-    b(0, 23.2, 2, 2, 3, core)
-    # crescent blade sweeping out and down: (x, y, width, height)
-    for x, y, w, h in ((-3.6, 24.6, 4, 4), (-7, 23.8, 3.6, 4.2), (-10, 22, 3.2, 4.4), (-12.4, 19.4, 2.6, 4.4),
-                       (-14, 16.4, 2, 4.2), (-14.9, 13.4, 1.2, 3.8)):
-        b(x, y, w, h * 0.55, 0.9, pink)
-        b(x, y + h * 0.55, w, h * 0.45, 0.7, core)
-        b(x + 0.8, y - 1, w * 0.7, 1.2, 0.5, deep)
-    b(3.4, 24, 3, 2.4, 1.2, pink)
-    b(5.8, 25, 2, 1.4, 0.9, core)
+    def core(x, y, w, h, d, colour):
+        m.box(x, y, 0, w, h, d, M(colour, 'plasma'), glow=True)
+    core(0, -8, 0.8, 32, 0.8, white)
+    core(0, -8, 1.4, 31, 0.5, pink)
+    m.halo(0, -9, 0, 2.6, 34, 2.0, pink)
+    core(0, -10, 2.0, 2.0, 2.0, pink)
+    core(0, 22.9, 3.4, 3.4, 2.6, white)
+    steps = 30
+    for i in range(steps):  # the crescent, thinning to a needle as it hooks down
+        u = i / (steps - 1)
+        x = -0.8 - i * 0.5
+        top = 27.6 + 1.8 * np.sin(u * np.pi * 0.75) - 14.5 * u ** 2.2
+        tall = 5.6 * (1 - u) ** 0.8 + 0.6
+        y0, y1 = round((top - tall) * 4) / 4, round(top * 4) / 4
+        core(x, y1 - 0.7, 0.56, 0.7, 0.9, white)
+        core(x, y0 + tall * 0.3, 0.56, max(0.2, y1 - 0.7 - y0 - tall * 0.3), 0.7, pink)
+        core(x, y0, 0.56, max(0.2, tall * 0.3), 0.4, deep)
+        if i % 2 == 0:
+            m.halo(x - 0.3, y0 - 1.0, 0, 1.2, y1 - y0 + 2.0 + (i % 6) * 0.25, 1.8, pink)
+    for i in range(4):  # the back spike
+        core(1.4 + i * 0.8, 24.0 + i * 0.45, 0.85, 2.2 - i * 0.5, 0.7, white if i > 1 else pink)
+    for x, y, s in ((-4, 30.8, 0.8), (-9, 29.2, 0.6), (-13.6, 23.4, 0.7), (-15.6, 14.6, 0.5), (2.6, 28, 0.6), (1.8, -6, 0.6)):
+        core(x, y, s, s, s, white)
     return m
 
 
 WEAPONS = {'pixel_sword': pixel_sword, 'dream_blade': dream_blade, 'joker_dagger': joker_dagger,
            'antenna_blade': antenna_blade, 'punchline_staff': punchline_staff, 'nightmare_claw': nightmare_claw,
            'murphy_gauntlet': murphy_gauntlet, 'titan_hammer': titan_hammer,
-           'pixel_pickaxe': pickaxe('2ec46a', 'b0ffd0', 'ff48c8', 'circuit'),
-           'dream_pickaxe': pickaxe('7a58e8', 'e0d8ff', '48e0e8', 'crystal'),
-           'titan_pickaxe': pickaxe('55565f', 'b8bcc8', 'ff5030', 'stone'), 'energy_scythe': energy_scythe}
+           'pixel_pickaxe': pickaxe('26b466', 'b8ffd4', 'ff48c8', 'facet'),
+           'dream_pickaxe': pickaxe('7350e0', 'ded4ff', '40e0f0', 'facet'),
+           'titan_pickaxe': pickaxe('5c5e68', 'cfd4e0', 'ff5424', 'rock'), 'energy_scythe': energy_scythe}
+
+
+def build(name):
+    model = WEAPONS[name]()
+    return model if name == 'energy_scythe' else model.shells()
 
 
 # ------------------------------------------------------------------ preview
 def preview(path, cell=220):
     sheet = Image.new('RGBA', (cell * 4, cell * ((len(WEAPONS) + 3) // 4)), (139, 139, 139, 255))
     for n, (name, fn) in enumerate(WEAPONS.items()):
-        sheet.alpha_composite(render(fn(), name, cell), (n % 4 * cell, n // 4 * cell))
+        sheet.alpha_composite(render(build(name), name, cell), (n % 4 * cell, n // 4 * cell))
     sheet.save(path)
 
 
@@ -474,10 +682,20 @@ def render(model, name, cell):
             light = 1.0 if e['glow'] else {'south': 0.95, 'north': 0.95, 'east': 0.7, 'west': 0.7, 'up': 1.1, 'down': 0.55}[face]
             sub = zbuf[ay:by + 1, ax:bx + 1]
             vis = inside & (z > sub)
-            sub[vis] = z[vis]
             out = col.astype(float)
             out[..., :3] = np.clip(out[..., :3] * light, 0, 255)
-            img[ay:by + 1, ax:bx + 1][vis] = out[vis].astype(np.uint8)
+            dest = img[ay:by + 1, ax:bx + 1]
+            if e['mat'][1] == 'halo':  # blend over what is there, without hiding anything
+                al = out[..., 3:4] / 255
+                under = dest.astype(float)
+                out = np.concatenate([out[..., :3] * al + under[..., :3] * (1 - al),
+                                      255 * al + under[..., 3:4] * (1 - al)], -1)
+                fresh = dest[..., 3] == 0
+                out[fresh, :3] = col[fresh][:, :3]
+                out[fresh, 3] = col[fresh][:, 3]
+            else:
+                sub[vis] = z[vis]
+            dest[vis] = out[vis].astype(np.uint8)
     return Image.fromarray(img, 'RGBA')
 
 

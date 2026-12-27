@@ -136,7 +136,8 @@ def head(face_mat, hair_m, skin_m, y=24, curls=0, glasses=None, short_hair=True,
     return P('head', (0, y, z), cubes, children)
 
 
-def humanoid(head_part, k, bulk=0, torso_extra=(), arm_r_extra=(), arm_l_extra=(), body_children=(), shoe=None):
+def humanoid(head_part, k, bulk=0, torso_extra=(), arm_r_extra=(), arm_l_extra=(), body_children=(), shoe=None,
+             hand_r=None):
     """Proportions: legs 12, torso 12, head 9. bulk widens torso and limbs.  k holds sheet boxes."""
     b = bulk
     s = k['sheet']
@@ -165,8 +166,12 @@ def humanoid(head_part, k, bulk=0, torso_extra=(), arm_r_extra=(), arm_l_extra=(
             hkw.update(left=k['skin'], right=k['skin'], back=k['skin'])
         fore = [C(x0 + 0.25, 14, -aw / 2 + 0.25, aw - 0.5, 4, aw - 0.5, torso, **akw),
                 C(x0, 11, -aw / 2, aw, 3, aw, k['skin'], **hkw)] + list(extra)
+        digits = []
+        if side == 'right' and hand_r:  # a weapon takes the place of the hand
+            cubes, digits = hand_r
+            fore = fore[:1] + list(cubes)
         kids.append(P(f'{side}_arm', (sx * (tw / 2 + 1), 22, 0), upper,
-                      [P(f'{side}_forearm', (cx, 18, 0), fore)]))
+                      [P(f'{side}_forearm', (cx, 18, 0), fore, digits)]))
     kids += list(body_children)
     parts = [P('body', (0, 12, 0), body, kids)]
     for side, x0 in (('right', -lw - 0.1), ('left', 0.1)):
@@ -477,13 +482,7 @@ def stalker():
     bk = dict(front=bf, back=bf)
     hd = head(face_m, hair_m, skin_m, curls=1, curl_top=30.5, glasses=((240, 158, 414, 212), '0c0c0e'), short_hair=False,
               extra=[C(-4.5, 30.5, -4.5, 9, 4.5, 9, beanie, **bk), C(-3.5, 35, -3.5, 7, 1.5, 7, beanie, **bk)])
-    needles = []
-    for i in range(4):
-        x = -9.6 + i * 1.15
-        needles += [C(x, 8, -2.4 + i * 0.2, 0.7, 3.2, 0.7, brass),
-                    C(x + 0.1, 1.5 + abs(i - 1.5), -2.3 + i * 0.2, 0.45, 6.5 - abs(i - 1.5), 0.45, steel)]
     glove = D(s, (89, 568, 226, 640))
-    needles += [C(-9.4, 10.8, -2.8, 4.6, 2.4, 5.6, brass, front=glove)]
     k = dict(sheet=s, torso_front=(449, 316, 634, 640), torso_back=(978, 316, 1199, 640), torso_side=jersey,
              skin=skin_m, pants=pants,
              arm_right=(87, 314, 227, 640), arm_left=(1220, 314, 1337, 640), arm_right_back=(1391, 314, 1498, 640),
@@ -492,7 +491,7 @@ def stalker():
              leg_right=(281, 675, 416, 995), leg_left=(649, 675, 782, 995), leg_right_back=(869, 675, 1046, 995),
              leg_left_back=(1070, 675, 1194, 995), leg_right_side=(449, 675, 617, 995),
              leg_left_side=(449, 675, 617, 995))
-    return humanoid(hd, k, bulk=1, arm_r_extra=needles)
+    return humanoid(hd, k, bulk=1, hand_r=slasher_claw(-7.5, Tl(s, (95, 575, 220, 630), 24), brass, steel, glove))
 
 
 # ------------------------------------------------------------------ 8. headphone pup
@@ -584,7 +583,7 @@ def bong():
 
 
 # ------------------------------------------------------------------ 10. murphyquest
-def muscle_boss(hd, k, chest_extra, arm_r_extra=(), arm_l_extra=(), body_children=()):
+def muscle_boss(hd, k, chest_extra, arm_r_extra=(), arm_l_extra=(), body_children=(), hand_r=None):
     """Shared broad-shouldered frame for the two heavyweight bosses."""
     s = k['sheet']
     torso = k['torso_side']
@@ -611,10 +610,13 @@ def muscle_boss(hd, k, chest_extra, arm_r_extra=(), arm_l_extra=(), body_childre
         fs = D(s, fore, region=(-3.5, 3.5, 7, 19))
         uk = dict(front=uf, back=uf, left=us, right=us, top=torso)
         fk = dict(front=ff, back=ff, left=fs, right=fs, top=torso, bottom=k['skin'])
+        lower = [C(m(10, 7), 12, -3.5, 7, 7, 7, torso, **fk), C(m(10.5, 6), 7, -3, 6, 5, 6, k['skin'], **fk)] + list(ex)
+        digits = []
+        if sx < 0 and hand_r:  # the gauntlet replaces the forearm and hand outright
+            lower, digits = hand_r
         arms.append(P(f'{side}_arm', (sx * 11, 28, 0), [C(m(9.5, 8), 23, -4.5, 8, 8, 9, torso, inflate=0.4, **uk),
                                                        C(m(10.5, 6), 18, -3, 6, 6, 6, torso, **uk)], [
-            P(f'{side}_forearm', (sx * 13.5, 19, 0), [C(m(10, 7), 12, -3.5, 7, 7, 7, torso, **fk),
-                                                     C(m(10.5, 6), 7, -3, 6, 5, 6, k['skin'], **fk)] + list(ex))]))
+            P(f'{side}_forearm', (sx * 13.5, 19, 0), list(lower), digits)]))
     body = P('body', (0, 13, 0), body_c, [hd] + arms + list(body_children))
     out = [body]
     for side, sx in (('right', -1), ('left', 1)):
@@ -627,6 +629,54 @@ def muscle_boss(hd, k, chest_extra, arm_r_extra=(), arm_l_extra=(), body_childre
             P(f'{side}_shin', (sx * 4, 7, 0), [C(m(1, 6), 2, -3, 6, 5, 6, k['pants'], **lk),
                                                C(m(0.6, 7), 0, -4.5, 7, 3, 8, k['pants'], **lk)])]))
     return out
+
+
+def quest_gauntlet(cx):
+    """MurphyQuest's own gauntlet as a forearm: hewn stone, blue energy and four jointed fingers."""
+    stone, dark, trim = plate('8c8c9a', gloss=True), plate('3a3a46'), metal('b4b8c6')
+    blue, pale = 'bfe6ff', '48a0ff'
+
+    def gem(x, y, z, w, h, d):
+        return [C(x, y, z, w, h, d, flat(pale), glow=rgb(pale)),
+                C(x + w * 0.28, y + h * 0.28, z - 0.12, w * 0.44, h * 0.44, d + 0.24, flat(blue), glow=rgb(blue))]
+    cubes = [C(cx - 3.8, 16, -3.8, 7.6, 3.6, 7.6, dark), C(cx - 4.4, 15, -4.4, 8.8, 1.3, 8.8, trim),
+             C(cx - 4.2, 10, -4, 8.4, 5.2, 8, stone), C(cx - 3, 10.6, -4.6, 6, 4, 0.7, dark),
+             C(cx - 4.7, 8.6, -3.7, 9.4, 1.8, 7.4, dark), C(cx - 5, 11.4, -2, 0.9, 3.4, 4, dark)]
+    cubes += gem(cx - 1.7, 11, -5, 3.4, 3.2, 0.6) + gem(cx - 1.7, 11, 3.8, 3.4, 3.2, 0.6)
+    cubes += gem(cx - 5.4, 12, -1, 0.6, 2.2, 2)
+    for x, y in ((-4.35, 16.6), (4.05, 16.6), (-4.6, 11), (4.3, 11)):  # seams of light down the plates
+        cubes.append(C(cx + x, y - 0.6, -3.2, 0.3, 2.6, 0.5, flat(pale), glow=rgb(pale)))
+    digits = []
+    for i, off in enumerate((-3.45, -1.15, 1.15, 3.45)):
+        x = cx + off
+        tip = P(f'finger{i}b', (x, 5, -0.4), [C(x - 0.95, 2.2, -2.1, 1.9, 2.9, 3.4, dark),
+                                             C(x - 0.6, 1.3, -1.9, 1.2, 1.0, 1.6, trim)])
+        digits.append(P(f'finger{i}', (x, 8.6, -0.4),
+                        [C(x - 1.05, 5, -2.3, 2.1, 3.7, 3.8, stone),
+                         C(x - 0.55, 6.6, -2.75, 1.1, 1.1, 0.5, flat(pale), glow=rgb(pale))], [tip]))
+    tx = cx + 4.6
+    digits.append(P('thumb', (tx, 12.4, -1.6), [C(tx - 0.6, 8.6, -3.4, 2.2, 4, 2.8, stone)],
+                    [P('thumbb', (tx + 0.5, 8.6, -2), [C(tx - 0.4, 6.2, -3.1, 1.8, 2.6, 2.4, dark)])]))
+    return cubes, digits
+
+
+def slasher_claw(cx, leather, brass, steel, wrist):
+    """The stalker's glove: brass knuckles and four long jointed blades in place of the hand."""
+    cubes = [C(cx - 2.8, 10.8, -2.8, 5.6, 3.4, 5.6, leather, front=wrist), C(cx - 3.1, 13.4, -3.1, 6.2, 1, 6.2, brass),
+             C(cx - 3, 10.6, -3, 6, 0.9, 6, brass)]
+    digits = []
+    for i, off in enumerate((-2.15, -0.72, 0.72, 2.15)):
+        x = cx + off
+        long = (0, 1.0, 1.2, 0.3)[i]
+        blade = [C(x - 0.3, 3.4 - long, -1.5, 0.6, 5.4 + long, 1.1, steel),
+                 C(x - 0.2, 1.8 - long, -1.9, 0.4, 1.8, 0.9, steel),
+                 C(x - 0.12, 0.6 - long, -2.3, 0.24, 1.4, 0.7, flat('ffffff'), glow=rgb('ffffff'))]
+        digits.append(P(f'finger{i}', (x, 10.8, -0.8), [C(x - 0.55, 8.5, -1.6, 1.1, 2.4, 1.5, brass)],
+                        [P(f'finger{i}b', (x, 8.7, -0.9), blade)]))
+    tx = cx + 3.1
+    digits.append(P('thumb', (tx, 12.2, -1.8), [C(tx - 0.5, 9.8, -2.6, 1.1, 2.6, 1.4, brass)],
+                    [P('thumbb', (tx + 0.05, 9.9, -1.9), [C(tx - 0.2, 5.4, -2.4, 0.5, 4.6, 1, steel)])]))
+    return cubes, digits
 
 
 def murphy():
@@ -653,7 +703,7 @@ def murphy():
              upper_right=(1325, 310, 1401, 560), upper_left=(1427, 310, 1503, 560),
              fore_right=(27, 425, 146, 645), fore_left=(495, 425, 614, 645),
              leg_right=(54, 674, 232, 985), leg_left=(261, 674, 458, 985))
-    return muscle_boss(hd, k, chest, arm_r_extra=gaunt, arm_l_extra=band)
+    return muscle_boss(hd, k, chest, arm_l_extra=band, hand_r=quest_gauntlet(-13.5))
 
 
 # ------------------------------------------------------------------ 11. jagg
@@ -1062,6 +1112,7 @@ def jack_black():
 
 
 # ------------------------------------------------------------------ animations
+from anims import flex, hands  # noqa: E402
 from anims import CLAWS, SOULS, CHARGE, CURL, DIVE, DRAG, EAT, LAND, MISSILE, QUAKE, SPIN, THROW, UPPERCUT  # noqa: E402
 from anims import (BARRAGE, BEAM_CHARGE, GOD_IDLE, POWER, TAKEOFF, REAP, SLASH, SPHERE, SPIKE, STRIKE)  # noqa: E402
 from anims import (CAST, DEATH, FLY, GRAB, HAMMER, HEADBUTT, IDLE, INTRO, LASER, LEAP, POUND, PRANK, PUNCH,  # noqa: E402
@@ -1123,13 +1174,28 @@ MODELS = {
     'joker': (jester, 12, {'idle': IDLE, 'attack': STAB, 'prank': PRANK}),
     'golden_king': (goldking, 12, {'idle': SIT, 'wave': WAVE}),
     'geek_squad': (geek, 12, {'idle': IDLE, 'attack': PUNCH, 'cast': CAST, 'fly': FLY}),
-    'night_stalker': (stalker, 12, {'idle': IDLE, 'attack': SWIPE, 'slash': CLAWS, 'souls': SOULS, 'stagger': STAGGER, 'emerge': EMERGE, 'slam': HAMMER, 'cast': CAST, 'prank': PRANK, **STAGED}),
+    'night_stalker': (stalker, 12, {
+        'idle': flex(IDLE, 9, 10), 'attack': hands(SWIPE, (0, 0), (0.2, -38), (0.34, -46), (0.44, 62), (0.7, 48), (0.9, 0)),
+        'slash': hands(CLAWS, (0, 0), (0.4, -48), (0.6, 66), (0.85, -48), (1.1, 66), (1.35, 44), (1.7, 0)),
+        'souls': hands(SOULS, (0, 0), (0.6, -30), (1.0, 34), (1.4, -34), (1.9, 36), (2.4, -36), (2.9, 40), (3.4, -40),
+                       (4.0, 46), (4.6, -50), (5.0, 74), (5.4, 60), (6.0, 0)),
+        'stagger': hands(STAGGER, (0, 0), (0.1, -55), (0.45, 30), (1.0, 18), (1.5, 0)),
+        'emerge': EMERGE, 'slam': hands(HAMMER, (0, 0), (0.45, -40), (0.8, -50), (0.95, 70), (1.35, 50), (1.6, 0)),
+        'cast': hands(CAST, (0, 0), (0.3, 55), (0.55, -45), (0.78, -55), (1.05, -30), (1.4, 0)),
+        'prank': PRANK, **STAGED}),
     'chill_pup': (pup, 12, {'idle': (2.4, True, {'head': R((0, 0, 0, 0), (0.6, 6, 0, 7), (1.2, 0, 0, 0), (1.8, 6, 0, -7), (2.4, 0, 0, 0)),
                                              'tail': R((0, 0, -25, 0), (0.3, 0, 25, 0), (0.6, 0, -25, 0), (0.9, 0, 25, 0), (1.2, 0, -25, 0), (2.4, 0, -25, 0))})}),
     'bong_walker': (bong, 12, {'idle': (3.0, True, {'body': T((0, 0, 0, 0), (1.5, 0, -1, 0), (3, 0, 0, 0)),
                                                   'head': R((0, 0, 0, 0), (1, 4, 0, 6), (2, -3, 0, -6), (3, 0, 0, 0))})}),
-    'murphyquest': (murphy, 12, {'idle': IDLE, 'attack': PUNCH, 'uppercut': UPPERCUT, 'dive': DIVE, 'charge': CHARGE, 'drag': DRAG,
-                                 'fly': FLY, 'laser': LASER, 'stagger': STAGGER, **STAGED}),
+    'murphyquest': (murphy, 12, {
+        'idle': flex(IDLE, 7, 14), 'attack': hands(PUNCH, (0, 0), (0.12, -28), (0.25, 82), (0.55, 88), (0.8, 0)),
+        'uppercut': hands(UPPERCUT, (0, 20), (0.55, 86), (0.7, 88), (0.95, -36), (1.3, 0)),
+        'dive': hands(DIVE, (0, 10), (0.3, -40), (0.55, 84), (0.65, 90), (1.15, 40), (1.7, 0)),
+        'charge': hands(CHARGE, (0, 0), (0.45, 70), (0.7, -34), (1.4, -44), (2.1, -48), (2.3, 78)),
+        'drag': hands(DRAG, (0, 62), (0.25, 70), (0.6, 58), (1.0, 72), (1.4, 60), (1.8, -40), (2.2, 0)),
+        'fly': hands(FLY, (0, 24), (0.2, 34), (0.4, 24), lag=0.0),
+        'laser': hands(LASER, (0, 0), (0.35, 75), (0.6, 80), (0.7, -38), (2.3, -30), (2.6, 0)),
+        'stagger': hands(STAGGER, (0, 0), (0.1, -45), (0.45, 34), (1.0, 16), (1.5, 0)), **STAGED}),
     'jagg': (jagg, 12, {'idle': IDLE, 'attack': PUNCH, 'uppercut': UPPERCUT, 'dive': DIVE, 'charge': CHARGE, 'drag': DRAG,
                        'throw': THROW, 'cast': CAST, 'curl': CURL, 'stagger': STAGGER,
                        'fly': FLY, 'laser': LASER, 'summon': SUMMON, **STAGED}),
