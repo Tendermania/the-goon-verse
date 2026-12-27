@@ -451,7 +451,7 @@ def brand(f):
 _SHEET = {}
 
 
-TATTOO_PPU = 8                      # the arm ink is drawn finer than the cloth, so lines stay lines
+TATTOO_PPU = 12                     # the printed designs use every texel; skin and cloth keep their own grain
 
 
 def _spline(pts, n=14):
@@ -467,37 +467,37 @@ def _spline(pts, n=14):
 
 
 def _strokes(size, strokes):
+    """Pen strokes that swell through the middle and taper off at both ends."""
     im = Image.new('L', size, 0)
     d = ImageDraw.Draw(im)
     for width, pts in strokes:
-        line = _spline(pts) if len(pts) > 2 else pts
-        d.line(line, fill=255, width=width, joint='curve')
-        for x, y in (line[0], line[-1]):
-            d.ellipse([x - width / 3, y - width / 3, x + width / 3, y + width / 3], fill=255)
+        line = _spline(pts if len(pts) > 2 else [pts[0], tuple((a + b) / 2 for a, b in zip(*pts)), pts[1]], 40)
+        for n, (x, y) in enumerate(line):
+            r = width * (0.22 + 0.34 * np.sin(np.pi * n / (len(line) - 1)) ** 0.6)
+            d.ellipse([x - r, y - r, x + r, y + r], fill=255)
     return im
 
 
 def _emblem(side):
-    """The ringed, barbed eye on each upper arm, drawn differently per arm rather than mirrored."""
-    im = Image.new('L', (400, 400), 0)
-    d = ImageDraw.Draw(im)
+    """The ringed eye with hooked barbs, as printed on the sleeves: a different throw of barbs per arm."""
     if side == 'right':
-        centre = (205, 195)
-        spikes = ((-168, 190, 22), (-118, 150, 17), (-38, 172, 20), (8, 130, 14), (52, 186, 21), (128, 160, 18))
+        cx, cy = 208, 192
+        barbs = ((-165, 195, 30), (-112, 140, -24), (-40, 178, 28), (14, 135, -20), (55, 190, 30), (135, 165, -28))
     else:
-        centre = (190, 208)
-        spikes = ((-150, 140, 17), (-72, 188, 21), (-18, 156, 18), (38, 120, 14), (112, 192, 22), (168, 168, 19))
-    cx, cy = centre
-    for deg, length, half in spikes:
+        cx, cy = 190, 208
+        barbs = ((-142, 145, -26), (-70, 192, 30), (-12, 160, -22), (42, 125, 24), (108, 195, -30), (170, 175, 26))
+    strokes = []
+    for deg, length, bend in barbs:
         t = np.radians(deg)
-        ux, uy = np.cos(t), np.sin(t)
-        d.polygon([(cx + ux * 62 - uy * half, cy + uy * 62 + ux * half), (cx + ux * length, cy + uy * length),
-                   (cx + ux * 62 + uy * half, cy + uy * 62 - ux * half)], fill=255)
-        mid = (cx + ux * length * 0.68, cy + uy * length * 0.68)          # a barb hooking off each spike
-        d.line([mid, (mid[0] + np.cos(t + 2.2) * 40, mid[1] + np.sin(t + 2.2) * 40)], fill=255, width=13)
-    d.ellipse([cx - 82, cy - 82, cx + 82, cy + 82], outline=255, width=20)
-    d.ellipse([cx - 48, cy - 48, cx + 48, cy + 48], outline=255, width=13)
-    d.ellipse([cx - 25, cy - 25, cx + 25, cy + 25], fill=255)
+        u, n = np.array((np.cos(t), np.sin(t))), np.array((-np.sin(t), np.cos(t)))
+        c = np.array((cx, cy), float)
+        root, mid, tip = c + u * 66, c + u * (66 + length) / 2 + n * bend, c + u * length
+        strokes.append((34, [tuple(root), tuple(mid), tuple(tip)]))
+        strokes.append((18, [tuple(mid), tuple(mid + u * 6 - n * bend * 1.5)]))        # the hook
+    im = _strokes((400, 400), strokes)
+    d = ImageDraw.Draw(im)
+    d.ellipse([cx - 80, cy - 80, cx + 80, cy + 80], outline=255, width=24)
+    d.ellipse([cx - 27, cy - 27, cx + 27, cy + 27], fill=255)
     return im
 
 
@@ -528,19 +528,40 @@ def _letter_script():
     return im.crop(im.point(lambda v: 255 if v > 90 else 0).getbbox())
 
 
-def decal(mask, u0, u1, y0, y1):
-    """Skin with a drawing on it: across the face from u0 to u1, up the arm from y0 to y1."""
+SLEEVE = 'c8997a'                      # light tan, a step paler than the skin
+
+
+def bare(f):
+    return tone(SKIN, skin_base(f))
+
+
+def sleeve_cloth(f):
+    """Thin tan jersey: fine grain, a few slanting folds, shaded toward the hem."""
+    across = f.x if f.side in ('front', 'back') else f.z
+    level = lit(f, 2.7, 0.7) + speckle(f, 0.22)
+    if f.wall:
+        fold = np.sin((across * 1.1 + f.y * 2.0) * 1.7)
+        level = level + np.where(fold > 0.82, 0.45, 0.0) - np.where(fold < -0.86, 0.5, 0.0)
+    return tone(SLEEVE, rim(f, level, 0.35, 0.6))
+
+
+def decal(mask, u0, u1, y0, y1, ground=bare):
+    """A surface with a drawing on it: across the face from u0 to u1, up the model from y0 to y1."""
     def fn(f):
-        out = tone(SKIN, skin_base(f))
+        coarse = Face(f.side, f.cube, 4, f.rng)      # skin and cloth look just as they do without the drawing
+        base = ground(coarse)
+        rows = (np.arange(f.h) * coarse.h) // f.h
+        cols = (np.arange(f.w) * coarse.w) // f.w
+        out = base[rows][:, cols]
         arr = np.asarray(mask, np.float32) / 255
         k = max(1, int(arr.shape[0] / ((y1 - y0) * TATTOO_PPU)))
-        soft = ndimage.uniform_filter(arr, k)        # average over each pixel, so thin strokes survive
-        cols = (((f.i + 0.5) / f.w - u0) / (u1 - u0) * arr.shape[1]).astype(int)
-        rows = ((y1 - f.y) / (y1 - y0) * arr.shape[0]).astype(int)
-        inside = (cols >= 0) & (cols < arr.shape[1]) & (rows >= 0) & (rows < arr.shape[0])
-        amount = np.where(inside, soft[np.clip(rows, 0, arr.shape[0] - 1), np.clip(cols, 0, arr.shape[1] - 1)], 0.0)
-        alpha = np.clip((amount - 0.14) / 0.36, 0, 1)[..., None]
-        out = out * (1 - alpha) + np.array((52, 36, 42), np.float32) * alpha
+        soft = ndimage.uniform_filter(arr, k)        # average over each pixel, so edges come out smooth
+        mx = (((f.i + 0.5) / f.w - u0) / (u1 - u0) * arr.shape[1]).astype(int)
+        my = ((y1 - f.y) / (y1 - y0) * arr.shape[0]).astype(int)
+        inside = (mx >= 0) & (mx < arr.shape[1]) & (my >= 0) & (my < arr.shape[0])
+        amount = np.where(inside, soft[np.clip(my, 0, arr.shape[0] - 1), np.clip(mx, 0, arr.shape[1] - 1)], 0.0)
+        alpha = np.clip((amount - 0.08) / 0.6, 0, 1)[..., None] * 0.94
+        out = out * (1 - alpha) + np.array((44, 30, 34), np.float32) * alpha
         return rgba(out)
     return pix(fn, ppu=TATTOO_PPU)
 
@@ -569,7 +590,7 @@ def inked(box, span=(11.0, 24.0)):
         soft = (amount > 0.22) & (amount <= 0.5)
         out[soft] = out[soft] * 0.55 + ink * 0.45
         return rgba(out)
-    return pix(fn, ppu=TATTOO_PPU)
+    return pix(fn, ppu=4)
 
 
 # ------------------------------------------------------------------ the model
@@ -696,7 +717,7 @@ def stalker():
         cx = x0 + 2.5
         rb = (89, 314, 226, 640) if sx < 0 else (1220, 314, 1337, 640)
         bk = (1391, 314, 1498, 640) if sx < 0 else (857, 314, 959, 640)
-        upper_ink = dict(front=decal(_emblem(side), 0.08, 0.92, 17.9, 21.4), back=inked(bk), left=inked(bk), right=inked(bk))
+        upper_ink = dict(front=inked(bk), back=inked(bk), left=inked(bk), right=inked(bk))
         script = (decal(_letter_script(), 0.2, 0.8, 14.4, 18.0) if sx < 0       # the gauntlet covers the rest
                   else decal(_wing_script(), 0.06, 0.94, 12.1, 18.0))
         fore_ink = dict(upper_ink, front=script)
@@ -705,9 +726,12 @@ def stalker():
                  C(ax + 0.25, 23.9, -2.15, 4.3, 0.43, 4.3, flesh)]
         lo = 14 if sx < 0 else 11.67                  # the bare arm is one piece from elbow to knuckles
         fore = [C(ax, lo, -2.4, 4.8, 18 - lo, 4.8, flesh, **fore_ink)]
-        # short sleeves: plain black knit over the shoulder, ending in a ribbed hem
-        upper += [C(ax - 0.15, 21.5, -2.55, 5.1, 2.95, 5.1, ribbing(BLACK, 2.3)),
-                  C(ax - 0.22, 21.05, -2.62, 5.24, 0.55, 5.24, ribbing(BLACK, 2.2))]
+        # short sleeves: thin tan jersey with the ringed eye printed on the front and the outer side
+        plain = pix(lambda f: rgba(sleeve_cloth(f)), ppu=4)
+        print_ = decal(_emblem(side), 0.06, 0.94, 19.9, 23.9, sleeve_cloth)
+        outer = 'right' if sx < 0 else 'left'
+        upper += [C(ax - 0.15, 20.0, -2.55, 5.1, 4.45, 5.1, plain, front=print_, **{outer: print_}),
+                  C(ax - 0.22, 19.55, -2.62, 5.24, 0.55, 5.24, pix(lambda f: rgba(tone(SLEEVE, rim(f, lit(f, 1.6, 0.4))))))]
         digits = []
         if sx < 0:
             cubes, digits = slasher_claw(-7.5)
