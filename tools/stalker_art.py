@@ -361,7 +361,7 @@ def side_head(f):
     out = tone(SKIN, level)
     # thick through the temple, dropping further the nearer it gets to the ear
     hairline = f.y > 29.7 - np.clip(f.z + 3.2, 0, 3.2) * 0.34 - 0.25 * np.sin(f.z * 3.4)
-    behind = f.z > 0.2 + 0.35 * np.sin(f.y * 2.7)
+    behind = f.z > np.where(f.y < 26.2, 1.2, 0.2 + 0.35 * np.sin(f.y * 2.7))     # straight below the ear
     covered = hairline | behind
     out[covered] = hair[covered]
     return rgba(out)
@@ -535,6 +535,10 @@ def stalker():
             x, z = -4.6 + (u + 1) * 4.2, 3.5
         head_c.append(C(round(x * 3) / 3, round((24.3 + v * 5.8) * 3) / 3, round(z * 3) / 3, s, s, s, hair))
     # ribs knitted proud of the hat
+    for c in head_c:                             # no curls bulging forward under the ears
+        (bx, by, bz), (bw, bh, bd) = c.o, c.s
+        if (bx < -4.01 or bx + bw > 4.01) and by < 26.2 and bz < 1.2 < bz + bd:
+            c.o, c.s = (bx, by, 1.2), (bw, bh, bz + bd - 1.2)
     head_p = P('head', (0, 24, 0), head_c)
 
     # torso: sweater, collar, hem, armholes, lettering, belt
