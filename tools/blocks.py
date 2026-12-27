@@ -123,26 +123,37 @@ def circuit_top():
 
 
 def gym_top():
-    t = Tex(['2e2f35', '34353c', '3a3b43', '42434b'], 24)
-    for i in range(N):  # the seam between mats
-        t.put(i, 0, '27282d')
-        t.put(0, i, '27282d')
-        t.put(i, 1, '474850')
-        t.put(1, i, '474850')
-    t.put(1, 1, '55565e')
-    t.scatter(11, 'b8443a')
-    t.scatter(8, '9a9ba4')
+    """Crumb-rubber flooring: no seams, so it runs on unbroken from block to block."""
+    t = Tex(['202126', '292a30', '31323a', '3a3b43', '45464f', '53545e'], 24, shares=[1, 2, 3, 3, 2, 1])
+    for x, y in ((1, 2), (8, 1), (13, 5), (4, 7), (10, 9), (2, 12), (7, 14), (14, 13)):  # raised crumbs
+        t.stamp(x, y, ['ll.', 'lmd', '.dd'], {'l': '5e606b', 'm': '42434c', 'd': '18191d'})
+    for x, y in ((5, 3), (11, 2), (1, 8), (8, 6), (13, 10), (4, 13), (11, 14)):  # red rubber chips
+        t.put(x, y, 'd8584a')
+        t.put(x + 1, y, 'a8342c')
+        t.put(x, y + 1, '6e201c')
+    for x, y in ((3, 0), (10, 4), (15, 8), (6, 10), (12, 12), (0, 15)):  # pale chips
+        t.put(x, y, 'b8bac4')
+        t.put(x + 1, y + 1, '6c6e78')
+    t.scatter(14, '16171b', '5e606b')
     return t
 
 
 def nightmare_top():
-    t = Tex(['221733', '2a1d3e', '33244a', '40305a'], 25)
-    for x, y in ((2, 3), (10, 12)):
-        t.stamp(x, y, ['.ll', 'll.', 'd..'], {'l': '7a54a0', 'd': '1a1028'})
-    t.stamp(9, 3, ['w.b', '.bb', 'b.d'], {'w': 'd8cfba', 'b': 'b0a692', 'd': '6a6256'})
-    for x, y in ((5, 9), (14, 7), (3, 14)):
-        t.put(x, y, 'd8a8ff')
-        t.put(x + 1, y, '8a58c0')
+    t = Tex(['1a1028', '221733', '2a1d3e', '33244a', '3e2d59', '4a3668'], 25, shares=[1, 2, 3, 3, 2, 1])
+    for x, y in ((1, 1), (9, 6), (4, 11), (13, 13), (12, 0)):  # lumps of soil, lit from the top left
+        t.stamp(x, y, ['.lm', 'lmd', 'md.'], {'l': '58427a', 'm': '3e2d59', 'd': '130b1e'})
+    for x, y in ((0, 6), (1, 7), (2, 7), (3, 8), (4, 8), (5, 7), (6, 6), (10, 11), (11, 10), (12, 10), (13, 9),
+                 (14, 9), (15, 8), (7, 2), (8, 3), (8, 4)):  # root veins
+        t.put(x, y, '6a3c8c')
+        t.put(x, y + 1, '150c22')
+    for x, y in ((6, 13), (11, 3), (2, 3)):  # hollows
+        t.stamp(x, y, ['dd.', 'ddl'], {'d': '0f0819', 'l': '4a3668'})
+    t.stamp(9, 13, ['wb..', '.bbw', '..d.'], {'w': 'd8cfba', 'b': 'a89e8a', 'd': '5a5248'})
+    for x, y in ((5, 4), (14, 6), (2, 14)):
+        t.put(x, y, 'e8c0ff')
+        t.put(x + 1, y, '9a5ccc')
+        t.put(x, y + 1, '6a3c8c')
+    t.scatter(9, '6e5492', '120a1c')
     return t
 
 
@@ -180,20 +191,48 @@ def neon():
 
 
 def crystal():
-    t = Tex(['1c7a92', '2290a8', '28a4bc'], 33)
-    for x, y in ((1, 1), (8, 0), (4, 7), (11, 6), (0, 10), (9, 11)):
-        t.stamp(x, y, ['..wl..', '.wlmm.', 'wllmmd', '.llmdd', '..mdd.'][:5],
-                {'w': 'd8fcff', 'l': '7ae8f4', 'm': '3cc4dc', 'd': '146078'})
+    t = Tex(['0d3f52', '11506a', '17647e'], 33)
+    tones = {'w': 'eaffff', 'h': 'a4f4fa', 'l': '5cdcec', 'm': '34bcd6', 'd': '2090b0', 's': '146886', 'k': '0a3346'}
+    big = ['..wk..', '.whlk.', '.hlmdk', 'whlmdk', 'hllmdk', 'hlmmsk', 'llmdsk', '.mdsk.', '..kk..']
+    mid = ['.wk..', 'whlk.', 'hlmdk', 'llmsk', 'mmdsk', '.dsk.']
+    small = ['.wk', 'hlk', 'mdk', '.k.']
+    for x, y, shape in ((0, 9, mid), (6, 11, mid), (12, 8, big), (8, 2, mid), (1, 1, big), (6, 5, big),
+                        (13, 0, small), (4, 13, small), (11, 14, small), (14, 6, small)):
+        t.stamp(x, y, shape, tones)
+    for x, y in ((3, 3), (9, 7), (14, 10)):  # glints
+        t.put(x, y, 'ffffff')
     return t.image()
 
 
 def scales():
-    t = Tex(['6e3416', '6e3416'], 34)
-    plate = ['dmllmmmd', 'dmlmmmmd', 'dmmmmmsd', '.dmmmsd.', '..dddd..']
+    t = Tex(['2a1006', '3a180a'], 34)
+    tones = {'h': 'e09a4e', 'l': 'c0732f', 'm': '9c541f', 'n': '844216', 's': '663010', 'd': '3c1808', 'k': '230c04'}
+    plate = ['klhhllnk', 'klhmlmnk', 'kmlmnmsk', 'kmnmsnsk', '.knssdk.', '..kddk..']
     for row in range(4):
         for col in range(2):
-            t.stamp(col * 8 + (row % 2) * 4, row * 4, plate,
-                    {'d': '3c1a0a', 's': '6e3416', 'm': '96511f', 'l': 'c27a36'})
+            x, y = col * 8 + (row % 2) * 4, row * 4
+            t.stamp(x, y, plate, tones)
+            t.put(x + 3, y + 1, 'f4bc70' if (row + col) % 2 == 0 else 'e09a4e')   # the ridge glint
+    for _ in range(22):  # pits and wear
+        x, y = t.rng.integers(N, size=2)
+        t.a[y, x] = (t.a[y, x] * (0.76 if t.rng.random() < 0.6 else 1.18)).clip(0, 255).astype(np.uint8)
+    return t.image()
+
+
+def void_black():
+    t = Tex(['050509', '08080f', '0c0a16', '100d1e'], 36, shares=[2, 3, 2, 1])
+    for x, y in ((1, 3), (2, 2), (3, 2), (4, 3), (5, 4), (6, 4), (3, 3), (9, 10), (10, 9), (11, 9), (12, 10), (13, 11),
+                 (10, 10), (11, 10), (14, 12)):  # wisps
+        t.put(x, y, '1a1232')
+    for x, y in ((3, 2), (11, 9), (12, 10)):
+        t.put(x, y, '2a1a4a')
+    for x, y in ((12, 3), (4, 11)):  # near stars, with a halo
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            t.put(x + dx, y + dy, '3a2a68')
+        t.put(x, y, 'e4dcff')
+    for x, y in ((7, 1), (1, 8), (14, 7), (8, 14)):
+        t.put(x, y, '8a76c8')
+    t.scatter(9, '2e2650', '453a70')
     return t.image()
 
 
@@ -205,20 +244,43 @@ def void(ramp, speck, seed, n):
 
 # ------------------------------------------------------------------ props: sides use the top-left w x h
 def arcade():
-    t = Tex(['1c1c28', '222230', '272736'], 41)
-    bevel(t, '3c3c52', '101018')
-    t.rect(2, 1, 12, 3, 'c82458')
-    for x in (3, 6, 9, 12):
-        t.put(x, 2, 'ffe860')
-    t.rect(2, 5, 12, 6, '6a6a7c')
-    t.rect(3, 6, 10, 4, '0c2448')
-    for x, y, c in ((4, 7, 'ffe040'), (9, 8, 'ff5a5a'), (7, 8, '5cff78'), (11, 7, '5ac8ff')):
+    t = Tex(['16161f', '1c1c28', '222231', '29293a'], 41)
+    bevel(t, '46466a', '0c0c14')
+    for y in range(1, 15):  # side rails with pin stripes
+        t.put(1, y, '7a2ab8' if y % 4 else 'b05ae8')
+        t.put(14, y, '1c8ab0' if y % 4 else '4ac8ec')
+    t.rect(2, 1, 12, 3, 'c82458')  # marquee
+    t.rect(2, 1, 12, 1, 'ee4a7c')
+    t.rect(2, 3, 12, 1, '8a123a')
+    for x, c in zip((3, 5, 7, 9, 11), ('fff6a0', 'ffd83a', 'fff6a0', 'ffd83a', 'fff6a0')):
+        t.put(x, 2, c)
+        t.put(x + 1, 2, 'e07820')
+    t.rect(2, 4, 12, 7, '5c5c70')  # bezel
+    t.rect(2, 4, 12, 1, '8a8aa0')
+    t.rect(3, 5, 10, 5, '0a1c3c')  # screen, scanlined
+    for y in (6, 8):
+        t.rect(3, y, 10, 1, '10284e')
+    for x, y, c in ((4, 5, '5cff78'), (6, 5, '5cff78'), (8, 5, '5cff78'), (10, 5, '5cff78'), (5, 6, 'ff5aa0'),
+                    (9, 6, 'ff5aa0'), (8, 7, 'ffffff'), (7, 9, '5ac8ff'), (6, 9, '3a8ac8'), (8, 9, '3a8ac8'), (7, 8, '9ae0ff')):
         t.put(x, y, c)
-    t.rect(2, 12, 12, 3, '3a3a52')
-    t.rect(3, 12, 2, 2, 'e83a3a')
-    t.put(3, 12, 'ff9a9a')
-    for x, c in ((8, 'ffe040'), (10, '5ac8ff'), (12, '5cff78')):
-        t.put(x, 13, c)
+    t.put(3, 5, '2a4a80')
+    t.put(4, 5, '8aff9e')
+    t.rect(2, 11, 12, 2, '4a4a66')  # control deck
+    t.rect(2, 11, 12, 1, '6c6c8c')
+    t.put(4, 10, 'ff7a6a')
+    t.put(4, 11, 'b0b0c0')
+    t.put(4, 12, '2a2a38')
+    for x, c, d in ((8, 'ffe040', 'a88a10'), (10, '5ac8ff', '1a6a9a'), (12, '5cff78', '1a8a34')):
+        t.put(x, 11, c)
+        t.put(x, 12, d)
+    t.rect(2, 13, 5, 2, '101018')  # speaker grille
+    for x in (2, 4, 6):
+        t.put(x, 13, '3a3a50')
+        t.put(x, 14, '26263a')
+    t.rect(9, 13, 4, 2, '8a8e9c')  # coin door
+    t.put(10, 13, '1a1a22')
+    t.put(11, 13, 'ffb030')
+    t.rect(9, 14, 4, 1, '5a5e6c')
     return t.image()
 
 
@@ -300,7 +362,7 @@ def textures():
     T.update(fools_gold=fools_gold(), neon_block=neon(), rgb_crystal=crystal(), roach_scale_block=scales(),
              arcade_cabinet=arcade(),
              void_white=void(['e6e6ee', 'ededf4', 'f2f2f8'], 'ffffff', 35, 8),
-             void_black=void(['07070c', '0a0a11', '0d0d16'], '6a5a9a', 36, 7))
+             void_black=void_black())
     for name, fn in (('energy_can', can), ('protein_tub', tub), ('hotel_bed', mattress)):
         T[name], T[name + '_top'] = fn()
     return T
