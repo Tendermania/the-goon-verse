@@ -494,6 +494,9 @@ def _sheet_y(row, span=(11.0, 24.0)):
     return span[1] - (row - 314) / 326 * (span[1] - span[0])
 
 
+TATTOO_SIZE = 0.87                  # a little bare skin around every design
+
+
 def inked(box, pieces):
     """Skin with the sheet's tattoos over it.  Each piece is (first row, last row, top height, bottom height,
     width): that band of the panel, drawn between those heights and inset to that share of the face."""
@@ -506,19 +509,33 @@ def inked(box, pieces):
         x0, _, x1, _ = box
         art = ndimage.gaussian_filter(np.asarray(_ink_map(), np.float32) / 255, 1.3)      # fine detail eased off
         (_, cy, _), (_, ch, _) = f.cube.o, f.cube.s
+        ink = np.asarray(_ink_map())[:, x0 + 4:x1 - 4] > 128
+        split = 455 - 314 + int(np.argmin(ink[455 - 314:496 - 314].sum(1))) + 314    # part the two where least is drawn
+        placed = []
+        for n, (first, last, top, foot, wide) in enumerate(pieces):
+            lo, hi = (first, split) if n == 0 else (split, last)    # the rows of ink this piece owns
+            rows, cols = np.nonzero(ink[lo - 314:hi - 314])
+            mid_row = lo + (rows.min() + rows.max()) / 2
+            mid_u = 0.5 + ((cols.min() + cols.max()) / 2 / ink.shape[1] - 0.5) * wide
+            mid_y = top - (mid_row - first) / (last - first) * (top - foot)
+            placed.append((first, last, top, foot, wide, lo, hi, mid_u, mid_y))
         amount = np.zeros((f.h, f.w))
         for sy in (0.17, 0.5, 0.83):                                   # average over each pixel's footprint
             for sx in (0.17, 0.5, 0.83):
                 u = (f.i + sx) / f.w
                 y = cy + ch - (f.j + sy) / f.h * ch
-                for first, last, top, foot, wide in pieces:
-                    row = first + (top - y) / (top - foot) * (last - first)
-                    across = 0.5 + (u - 0.5) / wide
-                    inside = (row >= first) & (row < last) & (across >= 0) & (across <= 1)
+                for first, last, top, foot, wide, lo, hi, mid_u, mid_y in placed:
+                    # each design is drawn smaller about its own middle, so it stays where it was
+                    row = first + (top - (mid_y + (y - mid_y) / TATTOO_SIZE)) / (top - foot) * (last - first)
+                    across = 0.5 + (mid_u + (u - mid_u) / TATTOO_SIZE - 0.5) / wide
+                    inside = (row >= lo) & (row < hi) & (across >= 0) & (across <= 1)
                     col = x0 + 4 + np.clip(across, 0, 1) * (x1 - x0 - 9)
                     fade = np.clip(np.minimum(across, 1 - across) / 0.07, 0, 1)    # ends taper, never chop
+                    fade = fade * np.clip(((hi - row) if lo == first else (row - lo)) / 9.0, 0, 1)
                     got = art[np.clip(row, 0, art.shape[0] - 1).astype(int), col.astype(int)] * fade
                     amount += np.where(inside, got, 0.0) / 9
+        lab, _ = ndimage.label(amount > 0.17, np.ones((3, 3)))     # no stray dots left on their own
+        amount[np.bincount(lab.ravel())[lab] < 7] = 0
         alpha = np.clip((amount - 0.17) / 0.34, 0, 1)[..., None] * 0.93
         return rgba(out * (1 - alpha) + np.array((54, 37, 42), np.float32) * alpha)
     return pix(fn, ppu=9)
