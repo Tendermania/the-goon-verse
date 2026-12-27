@@ -103,18 +103,18 @@ def electric(c, p, frame):
     """Bare lightning, clear everywhere else: a thick main bolt with thinner forks, coming to a point."""
     x, y, z = p[..., 0] - 8, p[..., 1], p[..., 2]
     u = x + (z - 8) * 0.7  # so the narrow sides carry the current too
-    taper = np.clip((25.4 - y) / 7.0, 0.04, 1.0)
+    taper = np.clip((30.8 - y) / 9.0, 0.04, 1.0)
     hot = c + (255 - c) * 0.82
     rgb = np.zeros(p.shape[:2] + (3,), np.float32) + c
     alpha = np.zeros(p.shape[:2], np.float32)
-    for k, (step, reach, width) in enumerate(((1.8, 0.8, 0.5), (1.3, 1.9, 0.19), (0.9, 1.5, 0.15))):
+    for k, (step, reach, width) in enumerate(((2.2, 1.2, 0.8), (1.6, 3.0, 0.3), (1.1, 2.4, 0.24))):
         d = np.abs(u - bolt(y, 91 * frame + k + 1, step, reach) * taper)
         wide = width * (0.45 + 0.55 * taper)
         glow_ = np.clip(1 - d / (wide * 2.6), 0, 1)
         core = np.clip(1.7 - d / wide, 0, 1)
         rgb = rgb + (hot - rgb) * np.clip(1.15 - d / wide, 0, 1)[..., None]  # white only at the very heart
         alpha = np.maximum(alpha, np.maximum(glow_ * 185, core * 255))
-    return rgb, np.where(y < 25.4, alpha, 0)
+    return rgb, np.where(y < 30.8, alpha, 0)
 
 
 def energy(c, p, ph, edge, halo=False):
@@ -490,7 +490,7 @@ def pixel_sword():
     steel, gold, leather = M('b9c4d4'), M('d8a840'), M('5a3426', 'grip')
     neon = M('2fe08a', 'electric')
     m.interpolate = False  # lightning snaps, it does not fade
-    for i, (x, y, side) in enumerate(((-2.4, 9.5, -1), (2.4, 13, 1), (-2.4, 17, -1), (1.8, 21, 1))):
+    for i, (x, y, side) in enumerate(((-3.9, 9.5, -1), (3.9, 14, 1), (-3.7, 19.5, -1), (2.8, 25, 1))):
         m.arc(x, y, side, i)
     # pommel: a steel cup holding a pink energy stone
     m.box(0, -1.5, 0, 2.4, 0.9, 2.4, steel).orb(0, -2.6, 2.2, 'ff48c8')
@@ -503,7 +503,7 @@ def pixel_sword():
         m.box(s * 4.3, 5.2, 0, 1, 1.4, 2.6, gold).orb(s * 5.8, 5.9, 2.1, 'ff48c8')
         m.box(s * 5.7, 7.0, 0, 2.2, 0.6, 1.2, steel).box(s * 5.7, 4.2, 0, 2.2, 0.6, 1.2, steel)
     m.orb(0, 5.9, 1.6, 'e8fff4', depth=3.2)
-    m.box(0, 7.3, 0, 4.4, 18.2, 0.8, neon, glow=True)  # the blade: lightning and nothing else
+    m.box(0, 7.3, 0, 7.2, 23.5, 0.8, neon, glow=True)  # the blade: lightning and nothing else
     return m
 
 

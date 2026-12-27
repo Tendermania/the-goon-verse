@@ -260,7 +260,7 @@ def lang():
         'nicoverse.geek.help_import': 'Put structure .nbt files in config/nicoverse/builds, or use /goon copy <name> <from> <to>.',
         'nicoverse.jack.charging': '%s is charging: hit him hard to interrupt!',
         'nicoverse.router.saved': 'Warp point saved', 'nicoverse.router.none': 'No warp point in this dimension',
-        'item.nicoverse.energy_scythe.tip': 'Right-click: throw a crescent slash',
+        'item.nicoverse.energy_scythe.tip': 'Right-click: crescent slash. Sneak + right-click: Rift Reap',
         'item.nicoverse.antenna_blade.tip': 'Right-click: fire an eye beam',
         'item.nicoverse.punchline_staff.tip': 'Right-click: drop lightning on your target',
         'item.nicoverse.nightmare_claw.tip': 'Right-click: blink forward',

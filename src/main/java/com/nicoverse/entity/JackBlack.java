@@ -33,6 +33,14 @@ public class JackBlack extends NicoBoss {
     /** Which charge is building: 0 none, 1 barrage, 2 beam, 3 sphere, 4 spikes. */
     private static final EntityDataAccessor<Integer> CHARGE = SynchedEntityData.defineId(JackBlack.class, EntityDataSerializers.INT);
 
+    private static final EntityDataAccessor<Boolean> CLONE = SynchedEntityData.defineId(JackBlack.class, EntityDataSerializers.BOOLEAN);
+    /** The tear in time: where it hangs, and how long it has been open (0 = none). */
+    private static final EntityDataAccessor<Vector3f> RIFT = SynchedEntityData.defineId(JackBlack.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Integer> RIFT_AGE = SynchedEntityData.defineId(JackBlack.class, EntityDataSerializers.INT);
+    public static final int RIFT_LIFE = 130;
+    private static final DustParticleOptions VOID = new DustParticleOptions(new Vector3f(0.45F, 0.08F, 0.75F), 1.6F);
+    private JackBlack maker;
+
     private static final DustParticleOptions BLAZE = new DustParticleOptions(new Vector3f(1.0F, 0.62F, 0.86F), 1.8F);
     private static final DustParticleOptions PINK = new DustParticleOptions(new Vector3f(0.85F, 0.12F, 0.55F), 1.4F);
 
@@ -56,6 +64,49 @@ public class JackBlack extends NicoBoss {
         super.defineSynchedData();
         entityData.define(POWERED, false);
         entityData.define(CHARGE, 0);
+        entityData.define(CLONE, false);
+        entityData.define(RIFT, new Vector3f());
+        entityData.define(RIFT_AGE, 0);
+    }
+
+    /** A weaker echo of him, pulled out of the tear: one solid hit sends it back. */
+    public boolean echo() {
+        return entityData.get(CLONE);
+    }
+
+    public int riftAge() {
+        return entityData.get(RIFT_AGE);
+    }
+
+    public Vector3f rift() {
+        return entityData.get(RIFT);
+    }
+
+    @Override
+    protected boolean hasIntro() {
+        return !echo();
+    }
+
+    @Override
+    public void startSeenByPlayer(net.minecraft.server.level.ServerPlayer player) {
+        if (!echo()) super.startSeenByPlayer(player);
+    }
+
+    @Override
+    public boolean shouldBeSaved() {
+        return !echo();
+    }
+
+    @Override
+    protected boolean shouldDropLoot() {
+        return !echo() && super.shouldDropLoot();
+    }
+
+    private void vanish() {
+        particles(VOID, position().add(0, 1.4, 0), 40, 0.5, 0);
+        particles(ParticleTypes.REVERSE_PORTAL, position().add(0, 1.4, 0), 40, 0.3, 0.1);
+        sound(SoundEvents.ENDERMAN_TELEPORT, 1.2F, 0.6F);
+        discard();
     }
 
     public boolean powered() {
@@ -141,6 +192,11 @@ public class JackBlack extends NicoBoss {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (echo()) {
+            if (level().isClientSide || source.getEntity() == null || source.getEntity() instanceof JackBlack) return false;
+            vanish();
+            return true;
+        }
         // transformed, he trades his guard for fury
         if (powered()) amount *= 1.35F;
         boolean down = busy() && actionName().equals("downed");
@@ -181,6 +237,7 @@ public class JackBlack extends NicoBoss {
 
     @Override
     protected void roar() {
+        if (echo()) return;
         endCharge();
         perform("powerup", 36, 20, () -> {
             Net.fxNear(this, 32, Net.Fx.IMPACT, 8);
@@ -199,6 +256,15 @@ public class JackBlack extends NicoBoss {
     // ------------------------------------------------------------ choosing
     @Override
     protected void think(LivingEntity target, double distance) {
+        if (echo()) { // echoes only dash in and cut
+            if (distance > 5) blinkStrike(target);
+            else {
+                face(target.position());
+                perform("attack", 18, 8, () -> melee(2.8, 4, 0.8));
+                cooldown = 36;
+            }
+            return;
+        }
         if (onGround() && !isFlyingPose() && random.nextFloat() < (powered() ? 0.4F : 0.28F)) {
             takeOff(powered() ? 180 : 130);
             return;
@@ -218,7 +284,7 @@ public class JackBlack extends NicoBoss {
             case 3 -> barrage();
             case 4 -> kiBeam(target);
             case 5 -> sphere(target);
-            case 7 -> callBombs();
+            case 7 -> tearTime(target);
             default -> spikes();
         }
     }
@@ -246,19 +312,56 @@ public class JackBlack extends NicoBoss {
         cooldown = 24;
     }
 
-    /** Calls up a few walking bombs, then takes to the air while they close in. */
-    private void callBombs() {
-        if (level().getEntitiesOfClass(FuseFiend.class, getBoundingBox().inflate(24)).size() >= 3) {
+    private int echoes() {
+        return level().getEntitiesOfClass(JackBlack.class, getBoundingBox().inflate(48), e -> e.maker == this && e.isAlive()).size();
+    }
+
+    /** Rips a purple tear in time beside him; echoes of himself step out of it before it seals. */
+    private void tearTime(LivingEntity target) {
+        if (riftAge() > 0 || echoes() > 0) {
             takeOff(100);
             cooldown = 20;
             return;
         }
+        Vec3 ahead = target.position().subtract(position()).multiply(1, 0, 1).normalize();
+        Vec3 at = position().add(-ahead.z * 3.5, 0.2, ahead.x * 3.5);
         sound(SoundEvents.EVOKER_PREPARE_SUMMON, 3.0F, 0.6F);
         perform("summon", 30, 18, () -> {
-            summon(Reg.FUSE_FIEND.get(), powered() ? 3 : 2, 3);
-            then(() -> takeOff(110));
+            entityData.set(RIFT, at.toVector3f());
+            entityData.set(RIFT_AGE, 1);
+            sound(SoundEvents.END_PORTAL_SPAWN, 1.0F, 1.6F);
+            sound(SoundEvents.GLASS_BREAK, 2.5F, 0.5F);
+            Net.shake(this, 24, 12);
         });
         cooldown = recovery(70);
+    }
+
+    private void tickRift() {
+        int age = riftAge();
+        if (age == 0) return;
+        Vec3 at = new Vec3(rift());
+        if (age % 2 == 0) {
+            particles(ParticleTypes.REVERSE_PORTAL, at.add(0, 2, 0), 6, 0.3, 0.06);
+            particles(VOID, at.add(0, 0.5 + random.nextDouble() * 3, 0), 3, 0.5, 0);
+        }
+        int most = powered() ? 3 : 2;
+        if (age >= 24 && age < RIFT_LIFE - 30 && (age - 24) % 24 == 0 && (age - 24) / 24 < most) stepOut(at);
+        if (age % 20 == 0 && age < RIFT_LIFE - 20) sound(SoundEvents.PORTAL_AMBIENT, 0.8F, 1.7F);
+        if (age == RIFT_LIFE - 16) sound(SoundEvents.BEACON_DEACTIVATE, 2.0F, 1.8F);
+        entityData.set(RIFT_AGE, age >= RIFT_LIFE ? 0 : age + 1);
+    }
+
+    private void stepOut(Vec3 at) {
+        JackBlack echo = Reg.JACK_BLACK.get().create(level());
+        if (echo == null) return;
+        echo.entityData.set(CLONE, true);
+        echo.entityData.set(POWERED, powered());
+        echo.maker = this;
+        echo.moveTo(at.x, at.y, at.z, getYRot(), 0);
+        echo.setTarget(getTarget());
+        level().addFreshEntity(echo);
+        particles(VOID, at.add(0, 1.4, 0), 30, 0.4, 0);
+        sound(SoundEvents.ENDERMAN_TELEPORT, 1.6F, 0.7F);
     }
 
     /** Vanish, reappear behind the target already swinging. */
@@ -272,9 +375,9 @@ public class JackBlack extends NicoBoss {
         afterimage();
         perform("attack", 18, 8, () -> {
             sound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 2.0F, 0.6F);
-            melee(2.8, 10, 2.0);
+            melee(2.8, echo() ? 4 : 10, echo() ? 0.8 : 2.0);
         });
-        cooldown = recovery(28);
+        cooldown = echo() ? 50 : recovery(28);
     }
 
     /** Three sweeps of the scythe; the last throws a crescent. */
@@ -470,6 +573,11 @@ public class JackBlack extends NicoBoss {
             }
             return;
         }
+        if (echo() && (maker == null || !maker.isAlive() || tickCount > 500)) {
+            vanish();
+            return;
+        }
+        tickRift();
         if (charge() != 0 && !busy()) endCharge();
         if (powered() && !enraged() && getHealth() >= getMaxHealth()) entityData.set(POWERED, false);
         if (!powered() && getAttribute(Attributes.MOVEMENT_SPEED).getBaseValue() > 0.33) fury(false);

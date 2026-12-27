@@ -50,6 +50,7 @@ public class NicoRenderer<T extends Mob & Animated> extends MobRenderer<T, NicoM
     @Override
     protected RenderType getRenderType(T entity, boolean visible, boolean translucent, boolean glowing) {
         if (entity instanceof com.nicoverse.entity.NightStalker s && s.ghost()) return RenderType.entityTranslucent(texture);
+        if (entity instanceof com.nicoverse.entity.JackBlack j && j.echo()) return RenderType.entityTranslucent(texture);
         return super.getRenderType(entity, visible, translucent, glowing);
     }
 

@@ -32,7 +32,7 @@ def ramp5(h):
                      shift(c, 0.13, 0.12, 0.92, 1.2) + 8, shift(c, 0.13, 0.25, 0.66, 1.34) + 26]).clip(0, 255)
 
 
-def pixels(mat, w, h, rng):
+def pixels(mat, w, h, rng, plain=False):
     """One face, a pixel to each half unit: (h, w, 3) colours."""
     colour, style, trim = mat
     tones = ramp5(colour)
@@ -66,6 +66,20 @@ def pixels(mat, w, h, rng):
         out[rng.random((h, w)) < 0.16] *= 0.86
         out[:, -1] = out[:, -1] * 0.72
         return out
+    if plain and style in ('plate', 'metal'):
+        level = np.round(2.5 - 0.8 * (y / max(1, h - 1)))
+        if h > 2:
+            level[0] += 1
+            level[-1] -= 1
+        if w > 3:
+            level[:, 0] += 0.5
+            level[:, -1] -= 0.5
+        out = blend(level)
+        if trim and w >= 7 and h >= 7:  # trim only on the big plates, a clean single line
+            edge = ramp5(trim)
+            out[0], out[:, 0] = edge[3], edge[3]
+            out[-1], out[:, -1] = edge[1], edge[1]
+        return out
     if style == 'cloth':
         weave = np.where((x + y) % 2 == 0, 0.22, -0.22)
         fold = np.sin(x * 1.3 + rng.random() * 6) * 0.35
@@ -73,7 +87,7 @@ def pixels(mat, w, h, rng):
         if h > 3:
             level[-1] -= 0.8
         return blend(level)
-    for _ in range(w * h // 14):  # nicks and glints
+    for _ in range(w * h // 30):  # a few nicks and glints
         cy, cx = int(rng.integers(h)), int(rng.integers(w))
         d = -1.0 if rng.random() < 0.6 else 0.9
         level[cy, cx] += d
@@ -89,10 +103,8 @@ def pixels(mat, w, h, rng):
         level[:, 0] += 0.7
         level[:, -1] -= 0.9
     if h > 5 and w > 5:
-        level[1, 1:-1] += 0.45
-        level[-2, 1:-1] -= 0.55
-        level[2:-2, 1] += 0.3
-        level[2:-2, -2] -= 0.4
+        level[1, 1:-1] += 0.3
+        level[-2, 1:-1] -= 0.35
     out = blend(level)
     if trim and w >= 5 and h >= 5:
         edge = ramp5(trim)
@@ -103,11 +115,7 @@ def pixels(mat, w, h, rng):
         second = ~ring & ((x == 1) | (y == 1) | (x == w - 2) | (y == h - 2))
         under = (x == 1) | (y == 1)
         out[second & under] = out[second & under] * 0.62   # the shadow the raised rim throws
-        out[second & ~under] = edge[2]
         out[0, 0], out[-1, -1] = edge[4], edge[0]
-        if w >= 9 and h >= 9:  # rivets in the corners
-            for ry, rx in ((3, 3), (3, w - 4), (h - 4, 3), (h - 4, w - 4)):
-                out[ry, rx], out[ry + 1, rx + 1] = edge[4], out[ry + 1, rx + 1] * 0.5
     elif trim:
         out[-1] = ramp5(trim)[2]
         out[0] = ramp5(trim)[3]
@@ -209,12 +217,9 @@ def roach():
     a.spikes('chestplate', 'arm', [(-9, 24.6, 0, 2.2), (-11.8, 27.4, 0.4, 1.5), (-13.4, 30.4, 1, 0.9)],
              [plate, amber, bright])
     a.pair('chestplate', 'arm', -8.9, 12.2, -2.9, 5.4, 5.4, 5.8, shell)
-    a.spikes('chestplate', 'arm', [(-8.8, 16, 1.4, 1.7), (-11.2, 17.2, 3, 1.1), (-13, 19.2, 4.4, 0.8)],
-             [amber, bright])
     base_legs(a, plate, dark, amber)
     a.box('leggings', 'body', -0.7, 12.4, -3.6, 1.4, 1.4, 0.5, eye, glow=True)
     a.pair('leggings', 'leg', -4.8, 5.8, -3.2, 5, 3.4, 1.4, shell)
-    a.spikes('leggings', 'leg', [(-4.6, 7.4, -1, 1.4), (-6.6, 8.6, -1.4, 0.9)], [amber, bright])
     base_boots(a, shell, dark, plate)
     a.pair('boots', 'leg', -4.2, -0.2, -4.8, 1.4, 1.4, 1.6, bright)
     a.pair('boots', 'leg', -1.6, -0.2, -4.8, 1.4, 1.4, 1.6, bright)
@@ -253,8 +258,6 @@ def tweed():
     a.box('chestplate', 'body', -5, 23.6, 2.6, 10, 4.2, 1, red)
     a.mirror('chestplate', 'body', -5.4, 5, 2.8, 4.8, 18.6, 0.9, M('2a1c3c', 'plate', 'c89030'))  # gown tails
     a.pair('chestplate', 'arm', -10.4, 22, -3.5, 6.6, 3, 7, red)              # epaulettes
-    for z in (-3, -1, 1, 2.6):
-        a.pair('chestplate', 'arm', -10.6, 19.6, z, 0.8, 2.4, 0.9, gold)
     a.spikes('chestplate', 'arm', [(-9.4, 24.6, 0.6, 1.4), (-11.6, 28.4, 1.4, 1.2), (-12.6, 31.6, 2.2, 0.8)],
              [gold, white, white], tip=eye)                                   # quills
     a.pair('chestplate', 'arm', -8.8, 12.4, -2.85, 5.3, 5.8, 5.7, wool)
@@ -299,21 +302,12 @@ def stalker():
     a.pair('chestplate', 'arm', -10, 22, -3.3, 6.2, 2.8, 6.6, black)
     a.spikes('chestplate', 'arm', [(-8.6, 24.4, -1.4, 1.5), (-11.2, 27.2, -1.8, 1), (-12, 30.2, -1.8, 0.7)],
              [steel])
-    a.spikes('chestplate', 'arm', [(-9.6, 23.6, 1.8, 1.4), (-12.6, 25, 2.4, 0.9), (-14.2, 27.2, 2.8, 0.7)],
-             [steel])
     a.pair('chestplate', 'arm', -8.5, 16, -2.5, 4.9, 3.2, 5, sweater)
     a.pair('chestplate', 'arm', -8.7, 12.6, -2.7, 5.2, 3.6, 5.4, black)
-    # the bladed glove, right hand only
-    a.box('chestplate', 'right_arm', -9, 10.8, -3, 5.8, 3.8, 6, brass)
-    for z in (-2.2, -0.7, 0.8, 2.3):
-        a.box('chestplate', 'right_arm', -8.6, 8, z - 0.4, 1, 3, 0.9, brass)
-        a.horn('chestplate', 'right_arm', [(-8.2, 8, z, 0.8), (-8.3, 4.6, z - 0.2, 0.7), (-8.4, 1.8, z - 1.6, 0.5)],
-               [steel])
     base_legs(a, M('252330', 'cloth'), black, steel)
     a.pair('leggings', 'leg', -4.6, 9, -2.7, 5, 1.2, 5.4, M('b01c24'))
     a.pair('leggings', 'leg', -4.8, 5.6, -3.1, 5, 3, 1.2, black)
     base_boots(a, M('2e2a38', 'plate', '50485c'), M('c8ccd8', 'metal'), M('6a1420', 'plate', '2a0810'))
-    a.spikes('boots', 'leg', [(-2, 1.6, -3.4, 1.1), (-2, 1.2, -5.6, 0.6)], [steel])
     return a
 
 
@@ -418,48 +412,40 @@ def detail(a, plate, rim, stud, crest=True, lames=True):
     """Layered armour over a set: collar, stacked plates, joint cops, hip plates and rivets."""
     if crest:  # a ridge over the crown and a layered guard over each ear
         a.box('helmet', 'head', -1, 32.8, -4.4, 2, 0.8, 9, rim)
-        a.box('helmet', 'head', -0.5, 33.6, -3.2, 1, 0.6, 6.6, stud)
         a.mirror('helmet', 'head', -5.4, 26.2, -1.6, 0.7, 3.4, 3.4, plate)
-        a.mirror('helmet', 'head', -5.9, 27, -0.8, 0.6, 1.8, 1.8, rim)
     # the gorget: a collar in two steps
     a.box('chestplate', 'body', -4.2, 23.6, -3.5, 8.4, 1.4, 1.2, plate)
     a.box('chestplate', 'body', -2.8, 22.6, -4, 5.6, 1.2, 0.8, rim)
     a.mirror('chestplate', 'body', -4.9, 23.6, -2.4, 1.2, 1.8, 5, rim)
     if lames:  # overlapping bands down the belly, each a little proud of the one below
-        for i, (w, y) in enumerate(((8.4, 16.4), (7.4, 15.1), (6.4, 13.8))):
-            a.box('chestplate', 'body', -w / 2, y, -3.5 + i * 0.25, w, 1.5, 1, plate)
+        for i, (w, y) in enumerate(((8.2, 16), (6.8, 14.2))):
+            a.box('chestplate', 'body', -w / 2, y, -3.45 + i * 0.3, w, 1.9, 1, plate)
     for i, y in enumerate((14.6, 17.4, 20.2)):  # the spine
         a.box('chestplate', 'body', -1, y, 2.5 + i * 0.3, 2, 2.2, 1, rim)
     # shoulders: two more plates stepping down under the pauldron, with a stud
     a.pair('chestplate', 'arm', -10.2, 19.4, -3.1, 5.6, 1.4, 6.2, plate)
-    a.pair('chestplate', 'arm', -9.6, 18.2, -2.8, 4.6, 1.3, 5.6, rim)
     a.pair('chestplate', 'arm', -8.2, 22.4, -4.1, 1.4, 1.4, 1, stud)
     a.pair('chestplate', 'arm', -9.4, 15.4, -1.2, 1, 2.2, 2.4, rim)          # elbow
-    a.pair('chestplate', 'arm', -9, 14.6, -3.1, 5.6, 0.8, 6.2, rim)          # bracer bands
     a.pair('chestplate', 'arm', -9, 12.6, -3.1, 5.6, 0.8, 6.2, rim)
     # hips and knees
     a.pair('leggings', 'leg', -5.2, 8.6, -2.2, 1, 3.8, 4.4, plate)
-    a.pair('leggings', 'leg', -5.6, 9.6, -1.6, 0.7, 2.8, 3.2, rim)
     a.pair('leggings', 'leg', -4.4, 8.6, -3, 4.4, 3, 0.8, plate)
     a.pair('leggings', 'leg', -3.8, 5.6, -3.4, 3.6, 2.6, 1.2, rim)
     a.pair('leggings', 'leg', -3, 6, -3.9, 2, 1.8, 0.6, plate)
-    a.pair('leggings', 'leg', -2.5, 6.4, -4.3, 1, 1, 0.5, stud)
     # boots: a shin ridge, a layered toe and a heel spur
     a.pair('boots', 'leg', -2.7, 1.8, -3.1, 1.4, 3.2, 0.7, rim)
     a.pair('boots', 'leg', -4.2, 1.2, -3.9, 4.4, 1.2, 1.4, plate)
-    a.pair('boots', 'leg', -3.4, 2.4, -3.5, 2.8, 0.8, 0.8, rim)
-    a.pair('boots', 'leg', -2.8, 1.6, 2.6, 1.6, 1.6, 1, stud)
 
 
 DETAIL = {
-    'pixel': lambda: dict(plate=M('7a3014', 'plate', 'd8842c'), rim=M('d8842c'), stud=M('ffc850', 'metal')),
-    'tweed': lambda: dict(plate=M('6a3e28', 'plate', 'c89030'), rim=M('c89030', 'metal'), stud=M('f2c040', 'metal'),
+    'pixel': lambda: dict(plate=M('7a3014'), rim=M('d8842c'), stud=M('ffc850', 'metal')),
+    'tweed': lambda: dict(plate=M('6a3e28'), rim=M('c89030', 'metal'), stud=M('f2c040', 'metal'),
                           crest=False),
-    'dreamweave': lambda: dict(plate=M('2a2834', 'plate', '6a6078'), rim=M('6a1420'), stud=M('c8d0e0', 'metal'),
+    'dreamweave': lambda: dict(plate=M('2a2834'), rim=M('6a1420'), stud=M('c8d0e0', 'metal'),
                                crest=False, lames=False),
-    'titan': lambda: dict(plate=M('6a6a7c', 'plate', 'a8a8b8'), rim=M('3a3848'), stud=M('b8b8c8', 'metal'),
+    'titan': lambda: dict(plate=M('6a6a7c'), rim=M('3a3848'), stud=M('b8b8c8', 'metal'),
                           crest=False),
-    'regalia': lambda: dict(plate=M('dcd6e0', 'plate', 'e0a830'), rim=M('e0a830', 'metal'), stud=M('c02028'),
+    'regalia': lambda: dict(plate=M('dcd6e0'), rim=M('e0a830', 'metal'), stud=M('c02028'),
                             crest=False),
 }
 
@@ -523,9 +509,13 @@ def occlusion(tile, cube, side, others):
     return out.astype(np.uint8)
 
 
+PLAIN = ('pixel', 'tweed', 'dreamweave')  # calmer sets: no added layers, flat plates
+
+
 def build(name):
     a = SETS[name]()
-    detail(a, **DETAIL[name]())
+    if name not in PLAIN:
+        detail(a, **DETAIL[name]())
     cubes = [c for s in SLOTS for p in PIVOT for c in a.parts[s][p]]
     width = 128
     pos, height = pack(cubes, width)
@@ -544,7 +534,7 @@ def build(name):
             if w <= 0 or h <= 0:
                 continue
             cw, ch = w, h
-            art = np.asarray(pixels(c.mat, cw, ch, rng), np.float32).copy()
+            art = np.asarray(pixels(c.mat, cw, ch, rng, name in PLAIN), np.float32).copy()
             if c.decal and side == 'front':
                 uw, uh = max(1, int(round(fw))), max(1, int(round(fh)))
                 mark = np.full((uh, uw, 3), -1.0, np.float32)
@@ -555,7 +545,7 @@ def build(name):
                 art[big] = col[big]
                 art[big & ~np.roll(big, 1, 0)] = np.minimum(255, art[big & ~np.roll(big, 1, 0)] * 1.35)
             lit = None
-            if name in VEINS and c.mat[1] == 'plate' and cw >= 7 and ch >= 7 and rng.random() < 0.4:
+            if name in VEINS and c.mat[1] == 'plate' and cw >= 7 and ch >= 7 and rng.random() < (0.2 if name in PLAIN else 0.4):
                 lit = vein(art, VEINS[name], rng)
             small = np.dstack([art.clip(0, 255).astype(np.uint8), np.full((ch, cw), 255, np.uint8)])
             if c.mat[1] not in ('glow', 'void'):

@@ -59,6 +59,52 @@ public class JackBlackRenderer extends NicoRenderer<JackBlack> {
 
     private static ItemStack SCYTHE;
 
+    @Override
+    public boolean shouldRender(JackBlack boss, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z) {
+        return boss.riftAge() > 0 || super.shouldRender(boss, frustum, x, y, z);
+    }
+
+    /** The tear in time: a jagged slit that rips open, seethes, then zips shut. */
+    private void rift(JackBlack boss, float partialTick, PoseStack pose, MultiBufferSource buffers) {
+        float age = boss.riftAge() + partialTick;
+        float open = Math.min(1, age / 12.0F) * Math.min(1, Math.max(0, JackBlack.RIFT_LIFE - age) / 22.0F);
+        float tall = Math.min(1, age / 6.0F);
+        Vec3 at = new Vec3(boss.rift()).subtract(boss.getPosition(partialTick));
+        pose.pushPose();
+        pose.translate(at.x, at.y + 2.0, at.z);
+        pose.mulPose(Axis.YP.rotationDegrees(-entityRenderDispatcher.camera.getYRot()));
+        Matrix4f m = pose.last().pose();
+        int frame = (int) (age / 2);
+        slit(buffers.getBuffer(RenderType.debugQuads()), m, frame, tall, 0.95 * open, 0x12001F, 235, 0.02);
+        VertexConsumer vc = buffers.getBuffer(RenderType.lightning());
+        slit(vc, m, frame, tall, 1.55 * open, 0x5A10A0, 70, 0.0);
+        slit(vc, m, frame, tall, 1.2 * open, 0xA030F0, 110, -0.01);
+        for (int i = 0; i < 9; i++) { // cracks splitting off into the air around it
+            int seed = i * 37 + frame / 3 * 11;
+            double y = ((seed % 17) / 17.0 - 0.5) * 3.2 * tall, side = i % 2 == 0 ? 1 : -1;
+            double x = side * (0.7 + (seed % 7) * 0.09) * open;
+            Vec3 a = new Vec3(x * 0.6, y, 0), b = new Vec3(x, y + ((seed % 5) - 2) * 0.16, 0);
+            Glow.beam(vc, m, a, b, 0.045 * open, 0.02 * open, 0xD070FF, 210);
+            Glow.beam(vc, m, b, b.add(side * 0.35 * open, ((seed % 3) - 1) * 0.3, 0), 0.02 * open, 0.004, 0xF0D0FF, 170);
+        }
+        pose.popPose();
+    }
+
+    private static void slit(VertexConsumer vc, Matrix4f m, int frame, double tall, double width, int rgb, int alpha, double z) {
+        final int n = 22;
+        double[] left = new double[n + 1], right = new double[n + 1], y = new double[n + 1];
+        for (int i = 0; i <= n; i++) {
+            double t = i / (double) n, lens = Math.pow(Math.sin(Math.PI * t), 0.7) * width * 0.62;
+            y[i] = (t - 0.5) * 4.0 * tall;
+            left[i] = -lens * (0.7 + ((i * 29 + frame * 13) % 10) / 16.0);
+            right[i] = lens * (0.7 + ((i * 17 + frame * 7) % 10) / 16.0);
+        }
+        for (int i = 0; i < n; i++) {
+            Glow.quad(vc, m, new Vec3(left[i], y[i], z), new Vec3(right[i], y[i], z), new Vec3(right[i + 1], y[i + 1], z),
+                    new Vec3(left[i + 1], y[i + 1], z), rgb, alpha);
+        }
+    }
+
     /** He banks into his flight around the hips. */
     @Override
     protected void setupRotations(JackBlack boss, PoseStack pose, float age, float yaw, float partialTick) {
@@ -73,7 +119,8 @@ public class JackBlackRenderer extends NicoRenderer<JackBlack> {
     @Override
     public void render(JackBlack boss, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         super.render(boss, yaw, partialTick, pose, buffers, light);
-        if (boss.deathTime > 0 || boss.isInvisible()) return;
+        if (boss.riftAge() > 0) rift(boss, partialTick, pose, buffers);
+        if (boss.deathTime > 0 || boss.isInvisible() || boss.echo()) return;
         aura(boss, boss.tickCount + partialTick, partialTick, pose, buffers.getBuffer(RenderType.lightning()));
     }
 

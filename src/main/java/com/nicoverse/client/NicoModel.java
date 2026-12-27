@@ -164,6 +164,7 @@ public class NicoModel<T extends LivingEntity & Animated> extends HierarchicalMo
             walk = 0;
         }
         ghost = mob instanceof com.nicoverse.entity.NightStalker s && s.ghost();
+        echo = mob instanceof JackBlack j && j.echo();
         ModelPart barbell = find("barbell");
         if (barbell != null) barbell.visible = mob.actionName().equals("curl");
         ModelPart flap = find("right_flap");
@@ -228,12 +229,13 @@ public class NicoModel<T extends LivingEntity & Animated> extends HierarchicalMo
         blend(mob, age, acting ? mob.actionName() : "");
     }
 
-    private boolean ghost;
+    private boolean ghost, echo;
 
     @Override
     public void renderToBuffer(com.mojang.blaze3d.vertex.PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer vc, int light,
                                int overlay, float r, float g, float b, float a) {
         if (ghost) super.renderToBuffer(pose, vc, light, overlay, r * 0.45F, g * 0.9F, b, a * 0.45F);
+        else if (echo) super.renderToBuffer(pose, vc, light, overlay, r * 0.72F, g * 0.3F, b, a * 0.62F);
         else super.renderToBuffer(pose, vc, light, overlay, r, g, b, a);
     }
 }
