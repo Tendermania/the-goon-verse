@@ -175,6 +175,8 @@ def denim(f):
     if f.side in ('left', 'right') and f.w > 4:
         level[:, f.w // 2] -= 0.8
         level[::2, f.w // 2 - 1] += 0.9                              # stitched outseam
+    if f.side in ('front', 'back'):                                  # a shaded inside seam, lit beside it
+        level = level - np.where(np.abs(f.x) < 0.7, 1.0, 0.0) + np.where(np.abs(np.abs(f.x) - 0.9) < 0.2, 0.5, 0.0)
     if f.side == 'front' and f.w > 6:                                # pocket mouths
         out = np.abs(f.x) > 0.6
         curve = np.abs(f.y - (10.0 + (np.abs(f.x) - 1.2) * 0.55)) < 0.18
@@ -249,7 +251,7 @@ def _portrait():
         src = _without_glasses(np.asarray(src))
         small = src.resize((8 * FACE_PPU, 9 * FACE_PPU), Image.LANCZOS)
         small = ImageEnhance.Contrast(ImageEnhance.Sharpness(small).enhance(1.7)).enhance(1.08)
-        _SHEET['face'] = np.asarray(small.quantize(40, dither=Image.Dither.NONE).convert('RGB'), np.float32)
+        _SHEET['face'] = _tidy(np.array(small.quantize(40, dither=Image.Dither.NONE).convert('RGB'), np.float32))
     return _SHEET['face']
 
 
@@ -267,8 +269,26 @@ def _without_glasses(a):
     return Image.fromarray(out)
 
 
+def _tidy(a):
+    """Hand touch-ups on the 32x36 face: clean edges and eye corners, solid flat brows."""
+    a[10:, 0], a[10:, -1] = a[10:, 2], a[10:, -3]           # hair from the sheet left a black strip
+    a[10:, 1], a[10:, -2] = a[10:, 2], a[10:, -3]
+    skin_px = np.median(a[10:12, 8:24].reshape(-1, 3), axis=0)
+    grain = np.random.default_rng(7).choice((0.95, 1.0, 1.05), (36, 32))[..., None]
+    a[10:17, 1:31] = (skin_px * grain)[10:17, 1:31]         # brow area, clean
+    dark = a.sum(axis=2) < 210                              # creases left by the painted frames
+    dark[:, :10] = dark[:, 22:] = False
+    dark[:17] = dark[22:] = False
+    a[dark] = (skin_px * 0.86)
+    brow = np.array((30, 18, 14), np.float32)
+    for x0, x1 in ((3, 13), (19, 29)):
+        a[12, x0 + 1:x1 - 1] = brow * 1.5
+        a[13:15, x0:x1] = brow
+    return a
+
+
 def relief(f):
-    """Nose, brow, moustache and chin: the portrait in front, one plain skin shade on the edges."""
+    """Nose, moustache and chin: the portrait in front, one plain skin shade on the edges."""
     out, _ = face(f)
     if f.side == 'front':
         return out, None
@@ -302,7 +322,7 @@ def side_head(f):
     out = tone(SKIN, level)
     # thick through the temple, dropping further the nearer it gets to the ear
     hairline = f.y > 29.7 - np.clip(f.z + 3.2, 0, 3.2) * 0.34 - 0.25 * np.sin(f.z * 3.4)
-    behind = f.z > 0.9 + 0.35 * np.sin(f.y * 2.7)
+    behind = f.z > 0.2 + 0.35 * np.sin(f.y * 2.7)
     covered = hairline | behind
     out[covered] = hair[covered]
     return rgba(out)
@@ -430,9 +450,9 @@ def stalker():
     cushion = leather('55506a', stitch=False)
 
     # head: face, ears, nose, glasses, curls and the beanie
-    head_c = [C(-4, 24, -4, 8, 9, 8, hair, front=pix(face, FACE_PPU), bottom=flesh,
+    head_c = [C(-4, 24, -4, 8, 9, 7, hair, front=pix(face, FACE_PPU), bottom=flesh,
                 left=pix(side_head, FACE_PPU), right=pix(side_head, FACE_PPU))]
-    head_c += [C(sx, 26.0, -0.2, 0.75, 2.5, 1.5, pix(ear, FACE_PPU)) for sx in (-4.65, 3.9)]
+    head_c += [C(sx, 26.0, -0.8, 0.75, 2.5, 1.5, pix(ear, FACE_PPU)) for sx in (-4.65, 3.9)]
     head_c.append(C(-0.67, 26.67, -4.55, 1.34, 1.67, 0.6, pix(relief, FACE_PPU)))
     frame, edge = leather('17161c', stitch=False), -4.75
     head_c.append(C(-4.2, 28.9, edge, 8.4, 0.45, 0.5, frame))
@@ -442,45 +462,46 @@ def stalker():
     head_c += [C(-0.3, 28.35, edge, 0.6, 0.55, 0.5, frame),
                C(-4.45, 28.4, -4.6, 0.55, 0.34, 0.5, frame), C(3.9, 28.4, -4.6, 0.55, 0.34, 0.5, frame),
                C(-4.45, 28.4, -4.3, 0.34, 0.34, 3.4, frame), C(4.11, 28.4, -4.3, 0.34, 0.34, 3.4, frame)]
-    head_c += [C(-5, 26, 1.33, 1, 4.7, 3.17, hair), C(4, 26, 1.33, 1, 4.7, 3.17, hair),
-               C(-4.67, 28.67, -0.2, 0.67, 2, 1.67, hair), C(4.0, 28.67, -0.2, 0.67, 2, 1.67, hair),  # over the ears
-               C(-4.6, 24.7, 4, 9.2, 6, 1.2, hair)]
+    head_c += [C(-5, 26, 0.6, 1, 4.7, 2.7, hair), C(4, 26, 0.6, 1, 4.7, 2.7, hair),
+               C(-4.67, 28.67, -0.8, 0.67, 2, 1.67, hair), C(4.0, 28.67, -0.8, 0.67, 2, 1.67, hair),  # over the ears
+               C(-4.6, 24.7, 3, 9.2, 6, 0.8, hair)]
     # filler curls standing off the temples and above the ears
     for x, y, z, w, h, d in ((4.0, 29.67, -3.33, 0.67, 1.0, 1.33), (4.0, 29.33, -2.33, 0.85, 1.67, 1.33),
                              (4.0, 28.9, -1.33, 1.0, 2.0, 1.33), (4.0, 28.67, -0.33, 1.15, 2.33, 2.0),
                              (4.3, 28.33, 0.67, 1.0, 2.0, 1.33), (4.45, 30.0, -1.67, 0.67, 0.67, 0.67),
                              (4.6, 29.33, 0.0, 0.67, 1.0, 1.0), (4.0, 27.67, -1.33, 0.67, 1.0, 0.85)):
+        z -= 0.5
         head_c += [C(x, y, z, w, h, d, hair), C(-x - w, y, z, w, h, d, hair)]
     for i, (x, y, z) in enumerate(((-5.9, 27.6, 1.4), (-5.6, 25.6, 1.8), (-5.8, 26.4, 2.8), (4.2, 27.9, 1.6),
                                    (4.0, 25.4, 1.6), (4.1, 26.6, 2.6), (-5.2, 24.4, 2.6), (3.4, 24.2, 3.0),
                                    (-3.6, 23.9, 3.9), (-0.9, 23.6, 4.2), (1.9, 24.0, 3.9), (-4.9, 29.0, 1.2),
                                    (3.2, 29.0, 1.2), (-2.6, 27.4, 4.3), (0.9, 27.8, 4.4))):
         s = 1.67 + 0.33 * (i % 2)
+        z = z - 1.3 if z > 3.5 else z - 0.9
         head_c.append(C(x, y, z, s, s, s, hair))
-    head_c += [C(-4.67, 30.67, -4.67, 9.34, 2, 9.34, pix(beanie_brim)),
-               C(-4.5, 32.67, -4.5, 9, 2.33, 9, pix(beanie_knit)),
-               C(-3.67, 35, -3.67, 7.34, 1.33, 7.34, pix(beanie_knit)),
-               C(-2.33, 36.33, -2.33, 4.67, 0.67, 4.67, pix(beanie_knit))]
+    head_c += [C(-4.67, 30.67, -4.67, 9.34, 2, 8.67, pix(beanie_brim)),
+               C(-4.5, 32.67, -4.5, 9, 2.33, 8.33, pix(beanie_knit)),
+               C(-3.67, 35, -3.67, 7.34, 1.33, 6.67, pix(beanie_knit)),
+               C(-2.33, 36.33, -2.33, 4.67, 0.67, 4.0, pix(beanie_knit))]
     head_c.append(C(-4, 30.67, -4.78, 8, 4.33, 0.05, pix(brand),
                     back=_clear(), left=_clear(), right=_clear(), top=_clear(), bottom=_clear()))
-    # depth: brow ridge, moustache and chin beard stand off the face
-    head_c += [C(-3.33, 29.33, -4.25, 2.67, 0.67, 0.3, pix(relief, FACE_PPU)), C(0.67, 29.33, -4.25, 2.67, 0.67, 0.3, pix(relief, FACE_PPU)),
-               C(-1.67, 26.0, -4.3, 3.34, 0.67, 0.35, pix(relief, FACE_PPU)), C(-1.33, 24.0, -4.35, 2.67, 1.0, 0.4, pix(relief, FACE_PPU))]
+    # depth: moustache and chin beard stand off the face
+    head_c += [C(-1.67, 26.0, -4.3, 3.34, 0.67, 0.35, pix(relief, FACE_PPU)), C(-1.33, 24.0, -4.35, 2.67, 1.0, 0.4, pix(relief, FACE_PPU))]
     # a cloud of single curls breaking up the flat sides and back of the hair
     for i in range(46):
         a = i * 2.39996
         u, v = np.cos(a), ((i * 0.618) % 1)
         s = (0.67, 1.0, 0.67)[i % 3]
         if i % 2:
-            x, z = (-5.45 if i % 4 == 1 else 4.75), 1.4 + (u + 1) * 1.6
+            x, z = (-5.45 if i % 4 == 1 else 4.75), 0.5 + (u + 1) * 1.3
         else:
-            x, z = -4.6 + (u + 1) * 4.2, 4.9
+            x, z = -4.6 + (u + 1) * 4.2, 3.5
         head_c.append(C(round(x * 3) / 3, round((24.3 + v * 5.8) * 3) / 3, round(z * 3) / 3, s, s, s, hair))
     # ribs knitted proud of the hat
     ribs, folds = pix(beanie_knit), pix(beanie_brim)
     for x in (-4.0, -2.33, -0.67, 1.0, 2.67):
-        head_c.append(C(x + 0.33, 30.67, 4.62, 0.67, 2, 0.3, folds))
-        head_c.append(C(x + 0.33, 32.67, 4.45, 0.67, 2.33, 0.3, ribs))
+        head_c.append(C(x + 0.33, 30.67, 3.95, 0.67, 2, 0.3, folds))
+        head_c.append(C(x + 0.33, 32.67, 3.78, 0.67, 2.33, 0.3, ribs))
     for z in (-3.33, -1.67, 0.0, 1.67, 3.0):
         for bx, tx in ((-4.95, -4.75), (4.65, 4.45)):
             head_c += [C(bx, 30.67, z, 0.3, 2, 0.67, folds), C(tx, 32.67, z, 0.3, 2.33, 0.67, ribs)]
@@ -550,11 +571,8 @@ def stalker():
         thigh = [C(x0, 6, -2, 4, 6, 4, jeans),
                  C(x0 + 0.5, 6.0, -2.3, 3.0, 1.67, 0.35, pix(denim)),      # knee patch
                  C(x0 + (0.0 if sx < 0 else 3.6) - (0.2 if sx < 0 else -0.2), 7.7, -1.2, 0.4, 2.3, 2.4, jeans)]
-        inner = -0.15 if sx < 0 else 0.0          # each leg reaches the middle, so no slit shows between
-        thigh.append(C(inner, 6, -1.95, 0.15, 6, 3.9, jeans))
         out = x0 - 0.12 if sx < 0 else x0 + 3.87  # outer face of the shoe
         shin = [C(x0 + 0.15, 3.33, -1.85, 3.7, 2.9, 3.7, jeans),
-                C(inner, 2.33, -1.8, 0.2, 3.9, 3.6, jeans),
                 C(x0 - 0.05, 2.33, -2.1, 4.1, 1.2, 4.2, ribbing(DENIM, 2.6)),
                 C(x0 - 0.05, 0.9, -2.2, 4.1, 1.55, 4.4, black),           # ankle collar
                 C(x0, 0.9, -3.0, 4, 1.0, 1.0, black),                     # toe box
@@ -566,6 +584,10 @@ def stalker():
         shin += [C(x0 + 0.1 + k * 0.8, 0.33, -3.3, 0.4, 0.34, 0.15, cushion) for k in range(5)]   # tread
         for k in range(3):                                                # three stripes, stepping up
             shin.append(C(out, 1.0, -1.7 + k * 1.1, 0.25, 0.8 + 0.35 * k, 0.45, white))
+        for c in thigh + shin:                    # one clean gap from hip to sole, front and back
+            (bx, by, bz), (bw, bh, bd) = c.o, c.s
+            lo, hi = (bx, min(bx + bw, -0.3)) if sx < 0 else (max(bx, 0.3), bx + bw)
+            c.o, c.s = (lo, by, bz), (hi - lo, bh, bd)
         parts.append(P(f'{side}_leg', (cx, 12, 0), thigh, [P(f'{side}_shin', (cx, 6, 0), shin)]))
     _neighbours(parts)
     return parts
