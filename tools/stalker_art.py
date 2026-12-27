@@ -494,12 +494,14 @@ def _sheet_y(row, span=(11.0, 24.0)):
     return span[1] - (row - 314) / 326 * (span[1] - span[0])
 
 
-TATTOO_SIZE = 0.87                  # a little bare skin around every design
+TATTOO_SIZE = 0.935                 # a little bare skin around every design
 
 
-def inked(box, pieces):
+def inked(box, pieces, pose=(0.0, 0.0, 0.0), slide=0.0):
     """Skin with the sheet's tattoos over it.  Each piece is (first row, last row, top height, bottom height,
-    width): that band of the panel, drawn between those heights and inset to that share of the face."""
+    width): that band of the panel, drawn between those heights and inset to that share of the face.
+    pose = (degrees turned, shift across, shift up) for the upper piece, the shifts in model units.
+    slide moves everything on the face across by that many model units."""
     def fn(f):
         coarse = Face(f.side, f.cube, 4, f.rng)
         base = tone(SKIN, skin_base(coarse))
@@ -508,7 +510,7 @@ def inked(box, pieces):
             return rgba(out)
         x0, _, x1, _ = box
         art = ndimage.gaussian_filter(np.asarray(_ink_map(), np.float32) / 255, 1.3)      # fine detail eased off
-        (_, cy, _), (_, ch, _) = f.cube.o, f.cube.s
+        (_, cy, _), (cw, ch, _) = f.cube.o, f.cube.s
         ink = np.asarray(_ink_map())[:, x0 + 4:x1 - 4] > 128
         split = 455 - 314 + int(np.argmin(ink[455 - 314:496 - 314].sum(1))) + 314    # part the two where least is drawn
         placed = []
@@ -526,8 +528,13 @@ def inked(box, pieces):
                 y = cy + ch - (f.j + sy) / f.h * ch
                 for first, last, top, foot, wide, lo, hi, mid_u, mid_y in placed:
                     # each design is drawn smaller about its own middle, so it stays where it was
-                    row = first + (top - (mid_y + (y - mid_y) / TATTOO_SIZE)) / (top - foot) * (last - first)
-                    across = 0.5 + (mid_u + (u - mid_u) / TATTOO_SIZE - 0.5) / wide
+                    turn, right, up = pose if lo == first else (0.0, 0.0, 0.0)
+                    cos, sin = np.cos(np.radians(turn)), np.sin(np.radians(turn))
+                    ox, oy = (u - mid_u) * cw - right - slide, y - mid_y - up
+                    back_u = mid_u + (ox * cos + oy * sin) / TATTOO_SIZE / cw
+                    back_y = mid_y + (oy * cos - ox * sin) / TATTOO_SIZE
+                    row = first + (top - back_y) / (top - foot) * (last - first)
+                    across = 0.5 + (back_u - 0.5) / wide
                     inside = (row >= lo) & (row < hi) & (across >= 0) & (across <= 1)
                     col = x0 + 4 + np.clip(across, 0, 1) * (x1 - x0 - 9)
                     fade = np.clip(np.minimum(across, 1 - across) / 0.07, 0, 1)    # ends taper, never chop
@@ -535,7 +542,7 @@ def inked(box, pieces):
                     got = art[np.clip(row, 0, art.shape[0] - 1).astype(int), col.astype(int)] * fade
                     amount += np.where(inside, got, 0.0) / 9
         lab, _ = ndimage.label(amount > 0.17, np.ones((3, 3)))     # no stray dots left on their own
-        amount[np.bincount(lab.ravel())[lab] < 7] = 0
+        amount[np.bincount(lab.ravel())[lab] < 16] = 0
         alpha = np.clip((amount - 0.17) / 0.34, 0, 1)[..., None] * 0.93
         return rgba(out * (1 - alpha) + np.array((54, 37, 42), np.float32) * alpha)
     return pix(fn, ppu=9)
@@ -671,6 +678,8 @@ def stalker():
         cx = x0 + 2.5
         rb = (89, 314, 226, 640) if sx < 0 else (1220, 314, 1337, 640)
         bk = (1391, 314, 1498, 640) if sx < 0 else (857, 314, 959, 640)
+        sides_of = {}
+
         def pieces(box, front):
             # upper design: where it always was; the eye on the front is drawn in a little to clear the sleeve
             upper = ((344, 468, 21.65, _sheet_y(468), 0.8) if front
@@ -679,9 +688,14 @@ def stalker():
                 lower = (468, 562 if front else 628, _sheet_y(468), 14.7, 0.82)
             else:
                 lower = (468, 628, _sheet_y(468), _sheet_y(628), 0.86)
-            return inked(box, (upper, lower))
+            # the two eyes seen from the front sit and lean differently, like real ink
+            pose = (0.0, 0.0, 0.0) if not front else (14.0, 0.2, -0.1) if sx < 0 else (-12.0, -0.25, -0.15)
+            sides_of[int(front is False)] = (upper, lower)
+            return inked(box, (upper, lower), pose)
         sides = pieces(bk, False)
         upper_ink = dict(front=pieces(rb, True), back=sides, left=sides, right=sides)
+        if sx > 0:                              # the bare arm's outer side sits more to the middle
+            upper_ink['left'] = inked(bk, sides_of[1], slide=0.36)
         ax = x0 + 0.2 if sx < 0 else x0          # one width from shoulder to wrist: no ring at the elbow
         upper = [C(ax, 18, -2.4, 4.8, 6, 4.8, flesh, **upper_ink),
                  C(ax + 0.25, 23.9, -2.15, 4.3, 0.43, 4.3, flesh)]
