@@ -6,7 +6,7 @@ language the armour and weapons use.  Painters work in model coordinates, so str
 and seams run unbroken from one box to the next."""
 import os
 import numpy as np
-from PIL import Image, ImageEnhance
+from PIL import Image, ImageDraw, ImageEnhance
 from scipy import ndimage
 
 from models import C, P, slasher_claw
@@ -451,6 +451,100 @@ def brand(f):
 _SHEET = {}
 
 
+TATTOO_PPU = 8                      # the arm ink is drawn finer than the cloth, so lines stay lines
+
+
+def _spline(pts, n=14):
+    """A smooth run of points through pts (Catmull-Rom)."""
+    p = [pts[0]] + list(pts) + [pts[-1]]
+    out = []
+    for i in range(1, len(p) - 2):
+        a, b, c, d = (np.array(v, float) for v in p[i - 1:i + 3])
+        for t in np.linspace(0, 1, n):
+            out.append(tuple(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t
+                                    + (3 * b - a - 3 * c + d) * t ** 3)))
+    return out
+
+
+def _strokes(size, strokes):
+    im = Image.new('L', size, 0)
+    d = ImageDraw.Draw(im)
+    for width, pts in strokes:
+        line = _spline(pts) if len(pts) > 2 else pts
+        d.line(line, fill=255, width=width, joint='curve')
+        for x, y in (line[0], line[-1]):
+            d.ellipse([x - width / 3, y - width / 3, x + width / 3, y + width / 3], fill=255)
+    return im
+
+
+def _emblem(side):
+    """The ringed, barbed eye on each upper arm, drawn differently per arm rather than mirrored."""
+    im = Image.new('L', (400, 400), 0)
+    d = ImageDraw.Draw(im)
+    if side == 'right':
+        centre = (205, 195)
+        spikes = ((-168, 190, 22), (-118, 150, 17), (-38, 172, 20), (8, 130, 14), (52, 186, 21), (128, 160, 18))
+    else:
+        centre = (190, 208)
+        spikes = ((-150, 140, 17), (-72, 188, 21), (-18, 156, 18), (38, 120, 14), (112, 192, 22), (168, 168, 19))
+    cx, cy = centre
+    for deg, length, half in spikes:
+        t = np.radians(deg)
+        ux, uy = np.cos(t), np.sin(t)
+        d.polygon([(cx + ux * 62 - uy * half, cy + uy * 62 + ux * half), (cx + ux * length, cy + uy * length),
+                   (cx + ux * 62 + uy * half, cy + uy * 62 - ux * half)], fill=255)
+        mid = (cx + ux * length * 0.68, cy + uy * length * 0.68)          # a barb hooking off each spike
+        d.line([mid, (mid[0] + np.cos(t + 2.2) * 40, mid[1] + np.sin(t + 2.2) * 40)], fill=255, width=13)
+    d.ellipse([cx - 82, cy - 82, cx + 82, cy + 82], outline=255, width=20)
+    d.ellipse([cx - 48, cy - 48, cx + 48, cy + 48], outline=255, width=13)
+    d.ellipse([cx - 25, cy - 25, cx + 25, cy + 25], fill=255)
+    return im
+
+
+def _wing_script():
+    """Forearm piece traced from the reference: a wing over a run of flowing letters and a tail."""
+    w = [(19, [(225, 260), (232, 150), (300, 92), (445, 48)]), (17, [(445, 48), (428, 130), (370, 215), (290, 268), (238, 252)]),
+         (13, [(258, 148), (330, 130), (418, 72)]), (13, [(262, 188), (340, 170), (422, 108)]), (13, [(270, 224), (325, 214), (385, 168)]),
+         (15, [(232, 290), (210, 330), (250, 345), (262, 305)]),
+         (21, [(215, 330), (300, 395), (330, 440)]), (19, [(245, 300), (318, 385), (322, 470), (300, 560)]),
+         (17, [(190, 420), (262, 452), (300, 520)]), (19, [(172, 480), (150, 560), (232, 548), (250, 478)]),
+         (17, [(160, 540), (262, 600), (290, 560)]), (19, [(130, 610), (118, 668), (215, 660), (228, 590)]),
+         (15, [(240, 612), (298, 640), (262, 700)]),
+         (24, [(175, 690), (78, 700), (60, 790), (130, 835), (175, 775), (105, 735)]),
+         (24, [(190, 700), (282, 706), (292, 790), (222, 818), (195, 760), (248, 746)]),
+         (17, [(120, 830), (170, 872), (230, 880), (282, 925)]), (15, [(172, 840), (152, 900), (160, 968)])]
+    return _strokes((480, 1000), w)
+
+
+def _letter_script():
+    """The second piece: a big looped capital and the lettering that climbs away from it."""
+    w = [(32, [(572, 250), (640, 196), (705, 250), (702, 390), (640, 500), (565, 520), (548, 470), (600, 452)]),
+         (32, [(580, 232), (622, 330), (612, 430), (575, 515)]), (18, [(566, 262), (548, 300), (566, 346), (602, 330)]),
+         (18, [(505, 420), (545, 470), (512, 545), (500, 600)]),
+         (22, [(702, 280), (748, 236), (736, 204), (708, 232), (722, 284), (765, 270)]),
+         (26, [(790, 40), (772, 120), (778, 205), (815, 222)]), (17, [(740, 112), (810, 92), (878, 70)]),
+         (22, [(815, 222), (828, 150), (866, 122), (892, 140)]), (20, [(866, 130), (882, 190), (930, 160), (922, 100), (940, 40)])]
+    im = _strokes((1000, 700), w).rotate(50, Image.BICUBIC, expand=True)    # stand the line of text up
+    return im.crop(im.point(lambda v: 255 if v > 90 else 0).getbbox())
+
+
+def decal(mask, u0, u1, y0, y1):
+    """Skin with a drawing on it: across the face from u0 to u1, up the arm from y0 to y1."""
+    def fn(f):
+        out = tone(SKIN, skin_base(f))
+        arr = np.asarray(mask, np.float32) / 255
+        k = max(1, int(arr.shape[0] / ((y1 - y0) * TATTOO_PPU)))
+        soft = ndimage.uniform_filter(arr, k)        # average over each pixel, so thin strokes survive
+        cols = (((f.i + 0.5) / f.w - u0) / (u1 - u0) * arr.shape[1]).astype(int)
+        rows = ((y1 - f.y) / (y1 - y0) * arr.shape[0]).astype(int)
+        inside = (cols >= 0) & (cols < arr.shape[1]) & (rows >= 0) & (rows < arr.shape[0])
+        amount = np.where(inside, soft[np.clip(rows, 0, arr.shape[0] - 1), np.clip(cols, 0, arr.shape[1] - 1)], 0.0)
+        alpha = np.clip((amount - 0.14) / 0.36, 0, 1)[..., None]
+        out = out * (1 - alpha) + np.array((52, 36, 42), np.float32) * alpha
+        return rgba(out)
+    return pix(fn, ppu=TATTOO_PPU)
+
+
 def inked(box, span=(11.0, 24.0)):
     """Skin with the sheet's tattoo redrawn pixel by pixel; box covers the arm from span top to bottom."""
     def fn(f):
@@ -475,7 +569,7 @@ def inked(box, span=(11.0, 24.0)):
         soft = (amount > 0.22) & (amount <= 0.5)
         out[soft] = out[soft] * 0.55 + ink * 0.45
         return rgba(out)
-    return pix(fn, ppu=4)
+    return pix(fn, ppu=TATTOO_PPU)
 
 
 # ------------------------------------------------------------------ the model
@@ -602,12 +696,15 @@ def stalker():
         cx = x0 + 2.5
         rb = (89, 314, 226, 640) if sx < 0 else (1220, 314, 1337, 640)
         bk = (1391, 314, 1498, 640) if sx < 0 else (857, 314, 959, 640)
-        upper_ink = dict(front=inked(rb), back=inked(bk), left=inked(bk), right=inked(bk))
+        upper_ink = dict(front=decal(_emblem(side), 0.08, 0.92, 17.9, 21.4), back=inked(bk), left=inked(bk), right=inked(bk))
+        script = (decal(_letter_script(), 0.2, 0.8, 14.4, 18.0) if sx < 0       # the gauntlet covers the rest
+                  else decal(_wing_script(), 0.06, 0.94, 12.1, 18.0))
+        fore_ink = dict(upper_ink, front=script)
         ax = x0 + 0.2 if sx < 0 else x0          # one width from shoulder to wrist: no ring at the elbow
         upper = [C(ax, 18, -2.4, 4.8, 6, 4.8, flesh, **upper_ink),
                  C(ax + 0.25, 23.9, -2.15, 4.3, 0.43, 4.3, flesh)]
         lo = 14 if sx < 0 else 11.67                  # the bare arm is one piece from elbow to knuckles
-        fore = [C(ax, lo, -2.4, 4.8, 18 - lo, 4.8, flesh, **upper_ink)]
+        fore = [C(ax, lo, -2.4, 4.8, 18 - lo, 4.8, flesh, **fore_ink)]
         # short sleeves: plain black knit over the shoulder, ending in a ribbed hem
         upper += [C(ax - 0.15, 21.5, -2.55, 5.1, 2.95, 5.1, ribbing(BLACK, 2.3)),
                   C(ax - 0.22, 21.05, -2.62, 5.24, 0.55, 5.24, ribbing(BLACK, 2.2))]
