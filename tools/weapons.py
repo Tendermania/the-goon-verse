@@ -100,18 +100,21 @@ def bolt(y, seed, step, reach):
 
 
 def electric(c, p, frame):
-    """A dark charged crystal with white-hot forks that jump to new paths every frame."""
+    """Bare lightning, clear everywhere else: a thick main bolt with thinner forks, coming to a point."""
     x, y, z = p[..., 0] - 8, p[..., 1], p[..., 2]
     u = x + (z - 8) * 0.7  # so the narrow sides carry the current too
-    rgb = c * (0.3 + 0.1 * np.sin(y * 0.55 - frame * TAU / FRAMES))[..., None]
-    hot = c + (255 - c) * 0.9
-    for k, (step, reach, width) in enumerate(((1.7, 1.3, 0.24), (1.1, 1.9, 0.13))):
-        d = np.abs(u - bolt(y, 91 * frame + k + 1, step, reach))
-        glow_ = np.clip(1 - d / (width * 4), 0, 1)[..., None]
-        core = np.clip(1.6 - d / width, 0, 1)[..., None]
-        rgb = rgb + (np.clip(c * 1.5, 0, 255) - rgb) * glow_ * 0.8
-        rgb = rgb + (hot - rgb) * core
-    return rgb
+    taper = np.clip((25.4 - y) / 7.0, 0.04, 1.0)
+    hot = c + (255 - c) * 0.82
+    rgb = np.zeros(p.shape[:2] + (3,), np.float32) + c
+    alpha = np.zeros(p.shape[:2], np.float32)
+    for k, (step, reach, width) in enumerate(((1.8, 0.8, 0.5), (1.3, 1.9, 0.19), (0.9, 1.5, 0.15))):
+        d = np.abs(u - bolt(y, 91 * frame + k + 1, step, reach) * taper)
+        wide = width * (0.45 + 0.55 * taper)
+        glow_ = np.clip(1 - d / (wide * 2.6), 0, 1)
+        core = np.clip(1.7 - d / wide, 0, 1)
+        rgb = rgb + (hot - rgb) * np.clip(1.15 - d / wide, 0, 1)[..., None]  # white only at the very heart
+        alpha = np.maximum(alpha, np.maximum(glow_ * 185, core * 255))
+    return rgb, np.where(y < 25.4, alpha, 0)
 
 
 def energy(c, p, ph, edge, halo=False):
@@ -379,8 +382,9 @@ def build_atlas(model, name):
             for f in range(FRAMES):
                 tile = atlas[f * size + y:f * size + y + h, x:x + w]
                 if style == 'electric':
-                    tile[..., :3] = np.clip(electric(hexc(colour), p, f), 0, 255)
-                    tile[..., 3] = 255
+                    rgb, alpha = electric(hexc(colour), p, f)
+                    tile[..., :3] = np.clip(rgb, 0, 255)
+                    tile[..., 3] = np.clip(alpha, 0, 255)
                 else:  # a stray arc: only there on some frames
                     tile[..., :3] = hexc(colour)
                     tile[..., 3] = 255 if (f + int(style[3:])) % 4 < 2 else 0
@@ -484,7 +488,7 @@ def write(model, name, assets):
 def pixel_sword():
     m = Model()
     steel, gold, leather = M('b9c4d4'), M('d8a840'), M('5a3426', 'grip')
-    neon, deep = M('2fe08a', 'electric'), M('22b870', 'electric')
+    neon = M('2fe08a', 'electric')
     m.interpolate = False  # lightning snaps, it does not fade
     for i, (x, y, side) in enumerate(((-2.4, 9.5, -1), (2.4, 13, 1), (-2.4, 17, -1), (1.8, 21, 1))):
         m.arc(x, y, side, i)
@@ -499,10 +503,7 @@ def pixel_sword():
         m.box(s * 4.3, 5.2, 0, 1, 1.4, 2.6, gold).orb(s * 5.8, 5.9, 2.1, 'ff48c8')
         m.box(s * 5.7, 7.0, 0, 2.2, 0.6, 1.2, steel).box(s * 5.7, 4.2, 0, 2.2, 0.6, 1.2, steel)
     m.orb(0, 5.9, 1.6, 'e8fff4', depth=3.2)
-    # blade: layered crystal plates round a fuller of light
-    m.box(0, 7.3, 0, 3.6, 14.3, 1, neon).box(0, 7.3, 0, 1.6, 13.2, 1.4, deep)
-    m.box(0, 8.4, 0, 0.5, 11, 1.7, M('b8ffd8', 'glow'), glow=True)
-    m.box(0, 21.6, 0, 2.6, 2, 1, neon).box(0, 23.6, 0, 1.4, 1.6, 1, M('b8ffd8', 'glow'), glow=True)
+    m.box(0, 7.3, 0, 4.4, 18.2, 0.8, neon, glow=True)  # the blade: lightning and nothing else
     return m
 
 
