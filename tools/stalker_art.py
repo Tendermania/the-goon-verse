@@ -7,6 +7,7 @@ and seams run unbroken from one box to the next."""
 import os
 import numpy as np
 from PIL import Image, ImageEnhance
+from scipy import ndimage
 
 from models import C, P, slasher_claw
 
@@ -141,26 +142,24 @@ def ribbing(colour, top=2.5):
     return pix(fn)
 
 
-def heather(f, level):
-    """V stitches running down the knit, with the odd pale fleck of yarn."""
+def stitches(f, level):
+    """Even V stitches running down each rib."""
     stitch = (f.j + np.array((0, 1, 1, 0))[f.i % 4]) % 3
-    level = level + np.where(stitch == 0, -0.7, np.where(stitch == 1, 0.75, 0.05))
-    fleck = f.rng.random((f.h, f.w))
-    return level + np.where(fleck > 0.9, 1.1, 0.0) - np.where(fleck < 0.08, 0.7, 0.0)
+    return level + np.where(stitch == 0, -0.35, np.where(stitch == 1, 0.3, 0.0))
 
 
 def beanie_knit(f):
-    """Deep vertical ribs with a woven break-up."""
-    level = lit(f, 2.5, 0.7) + np.where(f.i % 4 == 0, -1.0, np.where(f.i % 4 == 2, 0.45, 0.0))
-    return rgba(tone(BEANIE, heather(f, level)))
+    """Deep vertical ribs."""
+    level = lit(f, 2.45, 0.6) + np.where(f.i % 4 == 0, -0.75, np.where(f.i % 4 == 2, 0.3, 0.0))
+    return rgba(tone(BEANIE, stitches(f, level)))
 
 
 def beanie_brim(f):
-    level = heather(f, lit(f, 2.7, 0.5) + np.where(f.i % 4 < 2, 0.4, -0.4))
+    """The folded brim: straight ribs only, so nothing runs at an angle."""
+    level = lit(f, 2.65, 0.4) + np.where(f.i % 4 < 2, 0.3, -0.3)
     if f.wall and f.h > 3:
         level[1] -= 0.8                     # the turned-up fold
-        level[2, ::2] += 1.0                # and its stitching
-    return rgba(tone(BEANIE, rim(f, level, 1.0, 1.0)))
+    return rgba(tone(BEANIE, rim(f, level, 0.8, 0.8)))
 
 
 def denim(f):
@@ -247,10 +246,39 @@ FACE_PPU = 4
 def _portrait():
     if 'face' not in _SHEET:
         src = Image.open(os.path.join(HERE, 'sheets', 'night_stalker.png')).convert('RGB').crop((244, 76, 408, 275))
+        src = _without_glasses(np.asarray(src))
         small = src.resize((8 * FACE_PPU, 9 * FACE_PPU), Image.LANCZOS)
         small = ImageEnhance.Contrast(ImageEnhance.Sharpness(small).enhance(1.7)).enhance(1.08)
         _SHEET['face'] = np.asarray(small.quantize(40, dither=Image.Dither.NONE).convert('RGB'), np.float32)
     return _SHEET['face']
+
+
+def _without_glasses(a):
+    """Fill the painted frames with the skin beside them (crop pixels of the sheet)."""
+    yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
+    ring = (yy >= 80) & (yy <= 140)
+    for x0, x1 in ((8, 70), (100, 160)):                  # the two lenses, which keep the eyes
+        ring &= ~((xx >= x0) & (xx <= x1) & (yy >= 93) & (yy <= 126))
+    frame = ring & (a.astype(int).sum(axis=2) < 200) & ~((yy < 90) & ((xx < 70) | (xx > 100)))  # brows stay
+    skin_px = ~ring | (a.astype(int).sum(axis=2) > 260)
+    _, (iy, ix) = ndimage.distance_transform_edt(frame | ~skin_px, return_indices=True)
+    out = a.copy()
+    out[frame] = a[iy, ix][frame]
+    return Image.fromarray(out)
+
+
+def relief(f):
+    """Nose, brow, moustache and chin: the portrait in front, one plain skin shade on the edges."""
+    out, _ = face(f)
+    if f.side == 'front':
+        return out, None
+    img = _portrait()
+    (x, y, _), (w, h, _) = f.cube.o, f.cube.s
+    block = img[int((33 - y - h) * FACE_PPU):int(np.ceil((33 - y) * FACE_PPU)),
+                int((x + 4) * FACE_PPU):int(np.ceil((x + w + 4) * FACE_PPU))]
+    colour = np.median(block.reshape(-1, 3), axis=0) * (1.0 if f.side == 'top' else 0.88)
+    out[..., :3] = colour
+    return out, None
 
 
 def face(f):
@@ -266,17 +294,16 @@ def face(f):
 
 
 def side_head(f):
-    """A profile: temple, cheek and clean jaw in skin with a sideburn, curls from the ear back."""
+    """A profile: temple, cheek and clean jaw in skin, curls from the ear back."""
     if f.side not in ('left', 'right'):
         return curls(f)
     hair = curls(f)[0][..., :3]
     level = 2.3 - 0.5 * np.clip((30.67 - f.y) / 7, 0, 1) + speckle(f, 0.2)
     out = tone(SKIN, level)
-    sideburn = (f.z > -1.5) & (f.z < -0.2) & (f.y > 26.0)
     # thick through the temple, dropping further the nearer it gets to the ear
     hairline = f.y > 29.7 - np.clip(f.z + 3.2, 0, 3.2) * 0.34 - 0.25 * np.sin(f.z * 3.4)
     behind = f.z > 0.9 + 0.35 * np.sin(f.y * 2.7)
-    covered = sideburn | hairline | behind
+    covered = hairline | behind
     out[covered] = hair[covered]
     return rgba(out)
 
@@ -406,12 +433,13 @@ def stalker():
     head_c = [C(-4, 24, -4, 8, 9, 8, hair, front=pix(face, FACE_PPU), bottom=flesh,
                 left=pix(side_head, FACE_PPU), right=pix(side_head, FACE_PPU))]
     head_c += [C(sx, 26.0, -0.2, 0.75, 2.5, 1.5, pix(ear, FACE_PPU)) for sx in (-4.65, 3.9)]
-    head_c.append(C(-0.67, 26.67, -4.55, 1.34, 1.67, 0.6, flesh))
+    head_c.append(C(-0.67, 26.67, -4.55, 1.34, 1.67, 0.6, pix(relief, FACE_PPU)))
     frame, edge = leather('17161c', stitch=False), -4.75
-    for x0 in (-4.0, 0.33):
-        head_c += [C(x0, 29.0, edge, 3.67, 0.34, 0.5, frame), C(x0, 26.9, edge, 3.67, 0.34, 0.5, frame),
-                   C(x0, 27.24, edge, 0.34, 1.76, 0.5, frame), C(x0 + 3.33, 27.24, edge, 0.34, 1.76, 0.5, frame)]
-    head_c += [C(-0.34, 28.4, edge, 0.68, 0.34, 0.5, frame),
+    head_c.append(C(-4.2, 28.9, edge, 8.4, 0.45, 0.5, frame))
+    for x0 in (-4.2, 0.3):
+        head_c += [C(x0, 26.85, edge, 3.9, 0.45, 0.5, frame),
+                   C(x0, 27.3, edge, 0.45, 1.6, 0.5, frame), C(x0 + 3.45, 27.3, edge, 0.45, 1.6, 0.5, frame)]
+    head_c += [C(-0.3, 28.35, edge, 0.6, 0.55, 0.5, frame),
                C(-4.45, 28.4, -4.6, 0.55, 0.34, 0.5, frame), C(3.9, 28.4, -4.6, 0.55, 0.34, 0.5, frame),
                C(-4.45, 28.4, -4.3, 0.34, 0.34, 3.4, frame), C(4.11, 28.4, -4.3, 0.34, 0.34, 3.4, frame)]
     head_c += [C(-5, 26, 1.33, 1, 4.7, 3.17, hair), C(4, 26, 1.33, 1, 4.7, 3.17, hair),
@@ -436,8 +464,8 @@ def stalker():
     head_c.append(C(-4, 30.67, -4.78, 8, 4.33, 0.05, pix(brand),
                     back=_clear(), left=_clear(), right=_clear(), top=_clear(), bottom=_clear()))
     # depth: brow ridge, moustache and chin beard stand off the face
-    head_c += [C(-3.33, 29.33, -4.25, 2.67, 0.67, 0.3, pix(face, FACE_PPU)), C(0.67, 29.33, -4.25, 2.67, 0.67, 0.3, pix(face, FACE_PPU)),
-               C(-1.67, 26.0, -4.3, 3.34, 0.67, 0.35, pix(face, FACE_PPU)), C(-1.33, 24.0, -4.35, 2.67, 1.0, 0.4, pix(face, FACE_PPU))]
+    head_c += [C(-3.33, 29.33, -4.25, 2.67, 0.67, 0.3, pix(relief, FACE_PPU)), C(0.67, 29.33, -4.25, 2.67, 0.67, 0.3, pix(relief, FACE_PPU)),
+               C(-1.67, 26.0, -4.3, 3.34, 0.67, 0.35, pix(relief, FACE_PPU)), C(-1.33, 24.0, -4.35, 2.67, 1.0, 0.4, pix(relief, FACE_PPU))]
     # a cloud of single curls breaking up the flat sides and back of the hair
     for i in range(46):
         a = i * 2.39996
