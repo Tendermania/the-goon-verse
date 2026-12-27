@@ -295,7 +295,7 @@ def stalker():
             a.box('helmet', 'head', x + dx, 26 + dy, -5, w, h, 0.6, black)
         a.box('helmet', 'head', x + 0.55, 26.6, -4.7, 2.1, 2.1, 0.3, lens, glow=True)
     a.box('helmet', 'head', -0.6, 28, -5, 1.2, 1, 0.6, M('1c1a24', 'flat'))                              # bridge, frame to frame
-    a.box('helmet', 'head', -4.4, 23.4, -5, 8.8, 2.4, 1.4, M('6a1420', 'plate', '2a0810'))   # half mask
+    a.box('helmet', 'head', -4.4, 23.4, -5, 8.8, 2.4, 1.4, M('5c101c', 'cloth'))              # scarf
     base_chest(a, sweater)
     a.box('chestplate', 'body', -4.75, 17.4, -3.1, 9.5, 7.1, 0.4, sweater)
     a.box('chestplate', 'body', -4.85, 22, -3.4, 9.7, 3.2, 6.8, M('141418', 'cloth'))
