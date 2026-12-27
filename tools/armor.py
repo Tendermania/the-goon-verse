@@ -294,7 +294,7 @@ def stalker():
     a.mirror('helmet', 'head', -4.9, 23.3, -3.4, 1.8, 1.4, 6.6, M('1a1822', 'cloth'))
     a.mirror('helmet', 'head', -4.9, 24, -4.9, 1.1, 6, 1.6, M('1a1822', 'cloth'))            # black strips, up into the beanie
     for x in (-3.8, 0.6):  # square glasses, strip to strip: bars that butt together round each burning lens
-        for dx, dy, w, h in ((0, 2.6, 3.2, 0.7), (0, 0, 3.2, 0.7), (0, 0.7, 0.65, 1.9), (2.55, 0.7, 0.65, 1.9)):
+        for dx, dy, w, h in ((0, 2.6, 3.2, 0.7), (0, -0.35, 3.2, 1.05), (0, 0.7, 0.65, 1.9), (2.55, 0.7, 0.65, 1.9)):
             a.box('helmet', 'head', x + dx, 26 + dy, -5, w, h, 0.6, black)
         a.box('helmet', 'head', x + 0.55, 26.6, -4.7, 2.1, 2.1, 0.3, lens, glow=True)
     a.box('helmet', 'head', -0.6, 28, -5, 1.2, 1, 0.6, M('1c1a24', 'flat'))                              # bridge, frame to frame
