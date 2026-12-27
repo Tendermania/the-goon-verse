@@ -6,7 +6,7 @@ language the armour and weapons use.  Painters work in model coordinates, so str
 and seams run unbroken from one box to the next."""
 import os
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageEnhance
 
 from models import C, P, slasher_claw
 
@@ -129,15 +129,6 @@ def knit_sweater(f):
     if f.side in ('left', 'right') and f.w > 3:
         level[:, f.w // 2] -= 0.6                                    # side seam
     out = np.where((band == 0)[..., None], tone(RED, level), tone(BLACK, level))
-    if f.side in ('front', 'back'):  # old claw tears, with loose threads along their edges
-        x0, y0 = (1.0, 16.6) if f.side == 'front' else (-3.6, 21.6)
-        for k in range(3):
-            along = f.x - x0 - k * 0.9
-            d = (f.y - y0) + along * 1.5
-            cut = (np.abs(d) < 0.24) & (along > 0) & (along < 1.6 - 0.2 * k)
-            fray = (np.abs(d) >= 0.24) & (np.abs(d) < 0.55) & (along > 0) & (along < 1.6 - 0.2 * k)
-            out[cut] = (18, 8, 12)
-            out[fray & ((f.i + f.j) % 2 == 0)] *= 1.45
     return rgba(out)
 
 
@@ -150,17 +141,25 @@ def ribbing(colour, top=2.5):
     return pix(fn)
 
 
+def heather(f, level):
+    """V stitches running down the knit, with the odd pale fleck of yarn."""
+    stitch = (f.j + np.array((0, 1, 1, 0))[f.i % 4]) % 3
+    level = level + np.where(stitch == 0, -0.7, np.where(stitch == 1, 0.75, 0.05))
+    fleck = f.rng.random((f.h, f.w))
+    return level + np.where(fleck > 0.9, 1.1, 0.0) - np.where(fleck < 0.08, 0.7, 0.0)
+
+
 def beanie_knit(f):
     """Deep vertical ribs with a woven break-up."""
-    across = f.i if f.wall else f.i
-    level = lit(f, 2.7, 0.7) + np.where(across % 3 == 0, -0.8, np.where(across % 3 == 1, 0.55, 0.0)) + speckle(f, 0.2)
-    if f.side == 'top':
-        level = level - np.where(f.j % 4 == 0, 0.5, 0)
-    return rgba(tone(BEANIE, level))
+    level = lit(f, 2.5, 0.7) + np.where(f.i % 4 == 0, -1.0, np.where(f.i % 4 == 2, 0.45, 0.0))
+    return rgba(tone(BEANIE, heather(f, level)))
 
 
 def beanie_brim(f):
-    level = lit(f, 2.9, 0.6) + np.where(f.i % 2 == 0, 0.45, -0.35) + speckle(f, 0.15)
+    level = heather(f, lit(f, 2.7, 0.5) + np.where(f.i % 4 < 2, 0.4, -0.4))
+    if f.wall and f.h > 3:
+        level[1] -= 0.8                     # the turned-up fold
+        level[2, ::2] += 1.0                # and its stitching
     return rgba(tone(BEANIE, rim(f, level, 1.0, 1.0)))
 
 
@@ -245,49 +244,29 @@ def curls(f):
 
 
 # ------------------------------------------------------------------ the face
-# rows are read from y = 30.67 downwards, 24 pixels across: brows, eyes, nose, moustache, goatee
-FACE = (
-    'hhhhhhhhhhhhhhhhhhhhhhhh',
-    'hhsssssssssssssssssssshh',
-    'hsssbbbbbbssssbbbbbbsssh',
-    'hssbbbbbbbssssbbbbbbbssh',
-    'hssdddddddssssdddddddssh',
-    'hssswwiiwwssSSwwiiwwsssh',
-    'hssswwIiwwssSSwwiIwwsssh',
-    'hsssddddddssSSddddddsssh',
-    'sssssssssssSSSssssssssss',
-    'sssccssssssSSSsssssccsss',
-    'sssccsssssdddddssssccsss',
-    'sssssssmmmmmmmmmmsssssss',
-    'ssssssmmmsssssssmmmsssss',
-    'ssssssmssLLLLLLLssmsssss',
-    'ssssssmsssllllllssmsssss',
-    'ssssssmmsssmmmmssmmsssss',
-    'ssssssdmmmmmmmmmmmdsssss',
-    'ssssssssdmmmmmmmdsssssss',
-    'sssssssssdddddddssssssss',
-)
-FACE_INK = {'b': HAIR, 'm': '2e1e19', 'w': 'e8e0d8', 'i': '4a2c1c', 'I': '120a08', 'l': '9a5a4c', 'L': '6a3830'}
+# the artist's face, redrawn at four pixels to the unit with a short palette: more likeness than a
+# hand grid can hold, still in square pixels
+FACE_PPU = 4
+
+
+def _portrait():
+    if 'face' not in _SHEET:
+        src = Image.open(os.path.join(HERE, 'sheets', 'night_stalker.png')).convert('RGB').crop((244, 76, 408, 275))
+        small = src.resize((8 * FACE_PPU, 9 * FACE_PPU), Image.LANCZOS)
+        small = ImageEnhance.Contrast(ImageEnhance.Sharpness(small).enhance(1.7)).enhance(1.08)
+        _SHEET['face'] = np.asarray(small.quantize(40, dither=Image.Dither.NONE).convert('RGB'), np.float32)
+    return _SHEET['face']
 
 
 def face(f):
-    level = skin_base(f, 2.55)
-    rows = np.clip(((30.67 - f.y) * PPU).astype(int), 0, len(FACE) - 1)
-    cols = np.clip(((f.x + 4) * PPU).astype(int), 0, 23)
-    key = np.array([[FACE[r][c] for c, r in zip(cr, rr)] for cr, rr in zip(cols, rows)])
-    level[key == 'd'] -= 0.7
-    level[key == 'S'] += 0.35
-    level[key == 'c'] += 0.3
-    out = tone(SKIN, level)
-    out[key == 'c'] = out[key == 'c'] * (1.04, 0.92, 0.9)
-    out[key == 'h'] = tone(HAIR, 1.5 + speckle(f, 0.6))[key == 'h']
-    for ch, colour in FACE_INK.items():
-        here = key == ch
-        flatten = ch in 'wiI'
-        out[here] = tone(colour, np.full((f.h, f.w), 2.0) if flatten else 2.1 + speckle(f, 0.45))[here]
-    out[(f.y > 30.67) & f.wall] = tone(HAIR, 1.4 + speckle(f, 0.5))[(f.y > 30.67) & f.wall]
-    glint = ((np.abs(f.x + 1.85) < 0.17) | (np.abs(f.x - 1.5) < 0.17)) & (rows == 5)
-    out[glint] = (255, 250, 240)
+    img = _portrait()
+    cols = np.clip(((f.x + 4) * FACE_PPU).astype(int), 0, img.shape[1] - 1)
+    rows = np.clip(((33 - f.y) * FACE_PPU).astype(int), 0, img.shape[0] - 1)
+    out = img[rows, cols].copy()
+    if f.side == 'top':
+        out *= 1.08
+    elif f.side in ('left', 'right', 'bottom'):
+        out *= 0.86
     return rgba(out)
 
 
@@ -401,16 +380,16 @@ def stalker():
     cushion = leather('55506a', stitch=False)
 
     # head: face, ears, nose, glasses, curls and the beanie
-    head_c = [C(-4, 24, -4, 8, 9, 8, hair, front=pix(face), bottom=flesh)]
+    head_c = [C(-4, 24, -4, 8, 9, 8, hair, front=pix(face, FACE_PPU), bottom=flesh)]
     head_c += [C(sx, 26, -1, 0.7, 2.3, 1.7, flesh) for sx in (-4.6, 3.9)]
     head_c.append(C(-0.67, 26.67, -4.55, 1.34, 1.67, 0.6, flesh))
     frame, edge = leather('17161c', stitch=False), -4.75
-    for x0 in (-3.5, 0.5):
-        head_c += [C(x0, 29.0, edge, 3, 0.34, 0.5, frame), C(x0, 27.0, edge, 3, 0.34, 0.5, frame),
-                   C(x0, 27.34, edge, 0.34, 1.66, 0.5, frame), C(x0 + 2.66, 27.34, edge, 0.34, 1.66, 0.5, frame)]
-    head_c += [C(-0.5, 28.33, edge, 1, 0.34, 0.5, frame),
-               C(-4.35, 28.33, -4.6, 0.85, 0.34, 0.5, frame), C(3.5, 28.33, -4.6, 0.85, 0.34, 0.5, frame),
-               C(-4.45, 28.33, -4.3, 0.34, 0.34, 3.4, frame), C(4.11, 28.33, -4.3, 0.34, 0.34, 3.4, frame)]
+    for x0 in (-4.0, 0.33):
+        head_c += [C(x0, 29.0, edge, 3.67, 0.34, 0.5, frame), C(x0, 26.9, edge, 3.67, 0.34, 0.5, frame),
+                   C(x0, 27.24, edge, 0.34, 1.76, 0.5, frame), C(x0 + 3.33, 27.24, edge, 0.34, 1.76, 0.5, frame)]
+    head_c += [C(-0.34, 28.4, edge, 0.68, 0.34, 0.5, frame),
+               C(-4.45, 28.4, -4.6, 0.55, 0.34, 0.5, frame), C(3.9, 28.4, -4.6, 0.55, 0.34, 0.5, frame),
+               C(-4.45, 28.4, -4.3, 0.34, 0.34, 3.4, frame), C(4.11, 28.4, -4.3, 0.34, 0.34, 3.4, frame)]
     head_c += [C(-5, 26, -2, 1, 4.7, 6.5, hair), C(4, 26, -2, 1, 4.7, 6.5, hair),
                C(-4.6, 24.7, 4, 9.2, 6, 1.2, hair)]
     for i, (x, y, z) in enumerate(((-5.9, 27.6, -1.4), (-5.6, 25.6, 0.8), (-5.8, 26.4, 2.6), (4.2, 27.9, -0.8),
@@ -426,8 +405,8 @@ def stalker():
     head_c.append(C(-4, 30.67, -4.78, 8, 4.33, 0.05, pix(brand),
                     back=_clear(), left=_clear(), right=_clear(), top=_clear(), bottom=_clear()))
     # depth: brow ridge, moustache and chin beard stand off the face
-    head_c += [C(-3.33, 29.33, -4.25, 2.67, 0.67, 0.3, pix(face)), C(0.67, 29.33, -4.25, 2.67, 0.67, 0.3, pix(face)),
-               C(-1.67, 26.0, -4.3, 3.34, 0.67, 0.35, pix(face)), C(-1.33, 24.0, -4.35, 2.67, 1.0, 0.4, pix(face))]
+    head_c += [C(-3.33, 29.33, -4.25, 2.67, 0.67, 0.3, pix(face, FACE_PPU)), C(0.67, 29.33, -4.25, 2.67, 0.67, 0.3, pix(face, FACE_PPU)),
+               C(-1.67, 26.0, -4.3, 3.34, 0.67, 0.35, pix(face, FACE_PPU)), C(-1.33, 24.0, -4.35, 2.67, 1.0, 0.4, pix(face, FACE_PPU))]
     # a cloud of single curls breaking up the flat sides and back of the hair
     for i in range(46):
         a = i * 2.39996
