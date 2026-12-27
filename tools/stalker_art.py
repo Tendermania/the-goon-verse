@@ -266,20 +266,17 @@ def face(f):
 
 
 def side_head(f):
-    """A profile: temple, cheek and jaw in skin with a sideburn and beard line, curls from the ear back."""
+    """A profile: temple, cheek and clean jaw in skin with a sideburn, curls from the ear back."""
     if f.side not in ('left', 'right'):
         return curls(f)
     hair = curls(f)[0][..., :3]
     level = 2.3 - 0.5 * np.clip((30.67 - f.y) / 7, 0, 1) + speckle(f, 0.2)
-    level = level - np.where((np.abs(f.y - 26.4 - (f.z + 4) * 0.12) < 0.2) & (f.z < -1.0), 0.45, 0.0)  # cheekbone
     out = tone(SKIN, level)
-    beard = f.y < 24.7 + np.clip(f.z + 2.2, 0, 3) * 0.45                        # along the jaw
-    stubble = ~beard & (f.y < 25.4 + np.clip(f.z + 2.2, 0, 3) * 0.45)
-    sideburn = (f.z > -1.0) & (f.z < -0.2) & (f.y > 26.3)
-    hairline = f.y > 30.0 - 0.3 * np.sin(f.z * 3.0)
+    sideburn = (f.z > -1.5) & (f.z < -0.2) & (f.y > 26.0)
+    # thick through the temple, dropping further the nearer it gets to the ear
+    hairline = f.y > 29.7 - np.clip(f.z + 3.2, 0, 3.2) * 0.34 - 0.25 * np.sin(f.z * 3.4)
     behind = f.z > 0.9 + 0.35 * np.sin(f.y * 2.7)
-    out[stubble & ((f.i + f.j) % 2 == 0)] *= 0.62
-    covered = beard | sideburn | hairline | behind
+    covered = sideburn | hairline | behind
     out[covered] = hair[covered]
     return rgba(out)
 
@@ -420,6 +417,12 @@ def stalker():
     head_c += [C(-5, 26, 1.33, 1, 4.7, 3.17, hair), C(4, 26, 1.33, 1, 4.7, 3.17, hair),
                C(-4.67, 28.67, -0.2, 0.67, 2, 1.67, hair), C(4.0, 28.67, -0.2, 0.67, 2, 1.67, hair),  # over the ears
                C(-4.6, 24.7, 4, 9.2, 6, 1.2, hair)]
+    # filler curls standing off the temples and above the ears
+    for x, y, z, w, h, d in ((4.0, 29.67, -3.33, 0.67, 1.0, 1.33), (4.0, 29.33, -2.33, 0.85, 1.67, 1.33),
+                             (4.0, 28.9, -1.33, 1.0, 2.0, 1.33), (4.0, 28.67, -0.33, 1.15, 2.33, 2.0),
+                             (4.3, 28.33, 0.67, 1.0, 2.0, 1.33), (4.45, 30.0, -1.67, 0.67, 0.67, 0.67),
+                             (4.6, 29.33, 0.0, 0.67, 1.0, 1.0), (4.0, 27.67, -1.33, 0.67, 1.0, 0.85)):
+        head_c += [C(x, y, z, w, h, d, hair), C(-x - w, y, z, w, h, d, hair)]
     for i, (x, y, z) in enumerate(((-5.9, 27.6, 1.4), (-5.6, 25.6, 1.8), (-5.8, 26.4, 2.8), (4.2, 27.9, 1.6),
                                    (4.0, 25.4, 1.6), (4.1, 26.6, 2.6), (-5.2, 24.4, 2.6), (3.4, 24.2, 3.0),
                                    (-3.6, 23.9, 3.9), (-0.9, 23.6, 4.2), (1.9, 24.0, 3.9), (-4.9, 29.0, 1.2),
@@ -461,15 +464,16 @@ def stalker():
             C(-3.33, 23.67, -2.3, 1, 0.67, 4.6, ribbing(RED)), C(2.33, 23.67, -2.3, 1, 0.67, 4.6, ribbing(RED)),
             C(-1.67, 23.9, -1.6, 3.34, 0.8, 3.2, flesh),
             C(-4.67, 12.9, -2.45, 9.34, 1.1, 4.9, ribbing(BLACK, 2.3)),
-            C(-4.75, 11.9, -2.55, 9.5, 1.1, 5.1, leather('231f26')),
-            C(-1.17, 11.75, -2.95, 2.34, 1.4, 0.5, steel_m), C(-0.5, 12.1, -3.1, 1, 0.7, 0.2, black)]
-    body += [C(x, 11.7, -2.75, 0.67, 1.5, 0.3, jeans) for x in (-3.67, 3.0)]
+            C(-4.5, 11.6, -2.3, 9, 1.1, 4.6, jeans),                  # waistband, so no slit shows under the belt
+            C(-4.75, 12.6, -2.55, 9.5, 1.1, 5.1, leather('605c6c')),
+            C(-1.17, 12.45, -2.95, 2.34, 1.4, 0.5, steel_m), C(-0.5, 12.8, -3.1, 1, 0.7, 0.2, black)]
+    body += [C(x, 12.4, -2.75, 0.67, 1.5, 0.3, jeans) for x in (-3.67, 3.0)]
     # depth: chest and shoulder blades under the knit, rolled armholes, a sagging hem, belt studs
     body += [C(-4.33, 20.0, -2.62, 8.66, 2.33, 0.3, knit), C(-4.33, 19.67, 2.32, 8.66, 3.0, 0.3, knit),
              C(-4.83, 13.9, -2.4, 9.66, 0.67, 4.8, knit)]
     for x in (-5.12, 4.45):
         body.append(C(x, 18.0, -2.66, 0.67, 6.0, 5.32, ribbing(RED, 2.2)))
-    body += [C(x, 12.2, -2.72, 0.34, 0.5, 0.2, steel_m) for x in (-4.3, -2.6, 2.3, 4.0)]
+    body += [C(x, 12.9, -2.72, 0.34, 0.5, 0.2, steel_m) for x in (-4.3, -2.6, 2.3, 4.0)]
     body.append(C(-4.5, 17.85, -2.95, 9, 3, 0.05, pix(covenant, ppu=4),
                   back=_clear(), left=_clear(), right=_clear(), top=_clear(), bottom=_clear()))
 
@@ -519,8 +523,11 @@ def stalker():
         thigh = [C(x0, 6, -2, 4, 6, 4, jeans),
                  C(x0 + 0.5, 6.0, -2.3, 3.0, 1.67, 0.35, pix(denim)),      # knee patch
                  C(x0 + (0.0 if sx < 0 else 3.6) - (0.2 if sx < 0 else -0.2), 7.7, -1.2, 0.4, 2.3, 2.4, jeans)]
+        inner = -0.15 if sx < 0 else 0.0          # each leg reaches the middle, so no slit shows between
+        thigh.append(C(inner, 6, -1.95, 0.15, 6, 3.9, jeans))
         out = x0 - 0.12 if sx < 0 else x0 + 3.87  # outer face of the shoe
         shin = [C(x0 + 0.15, 3.33, -1.85, 3.7, 2.9, 3.7, jeans),
+                C(inner, 2.33, -1.8, 0.2, 3.9, 3.6, jeans),
                 C(x0 - 0.05, 2.33, -2.1, 4.1, 1.2, 4.2, ribbing(DENIM, 2.6)),
                 C(x0 - 0.05, 0.9, -2.2, 4.1, 1.55, 4.4, black),           # ankle collar
                 C(x0, 0.9, -3.0, 4, 1.0, 1.0, black),                     # toe box
