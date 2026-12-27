@@ -448,7 +448,7 @@ def brand(f):
             x = mid - 7 + k * 4 + (r + 1) // 2
             if y >= 0:
                 mask[y, max(0, x):x + 3] = True
-    out = np.zeros((f.h, f.w, 3), np.float32) + (236, 236, 240)
+    out = np.zeros((f.h, f.w, 3), np.float32) + (170, 168, 178)                # faded print, not stark white
     return rgba(out, np.where(mask, 255.0, 0.0))
 
 
