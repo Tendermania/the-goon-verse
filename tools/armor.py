@@ -300,10 +300,9 @@ def stalker():
     a.box('helmet', 'head', -0.6, 28, -5, 1.2, 1, 0.6, M('1c1a24', 'flat'))                              # bridge, frame to frame
     a.box('helmet', 'head', -4.4, 23.4, -5, 8.8, 2.4, 1.4, SCARF)                   # scarf
     base_chest(a, sweater)
-    a.box('chestplate', 'body', -4.75, 17.4, -3.1, 9.5, 7.1, 0.4, sweater)
+    a.box('chestplate', 'body', -4.75, 14.6, -3.1, 9.5, 9.9, 0.4, sweater)             # all five stripes on one level
+    a.box('chestplate', 'body', -4.65, 14.6, 2.75, 9.3, 9.9, 0.4, sweater)             # and behind, over the cuffs
     a.box('chestplate', 'body', -4.85, 22, -3.4, 9.7, 2.65, 6.8, M('141418', 'cloth'))
-    a.box('chestplate', 'body', -4.75, 14.6, -3.1, 9.5, 1.9, 0.4, sweater)             # low red stripe
-    a.box('chestplate', 'body', -4.65, 14.6, 2.75, 9.3, 1.9, 0.4, sweater)             # and behind, over the cuffs
     a.pair('chestplate', 'arm', -10, 22, -3.3, 6.2, 2.8, 6.6, black)
     a.pair('chestplate', 'arm', -10, 20.6, -3.1, 5.4, 1.6, 6.2, black)                     # closes the shoulder gap
     a.pair('chestplate', 'arm', -8.5, 16, -2.5, 4.9, 3.2, 5, sweater)
