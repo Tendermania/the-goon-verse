@@ -42,41 +42,49 @@ public class JackBlackRenderer extends NicoRenderer<JackBlack> {
     /** In the forearm's space: y runs down the arm, -z is forward.  Pure light: no solid part anywhere. */
     private static void scythe(VertexConsumer vc, Matrix4f m, float age, boolean powered) {
         double pulse = 1 + Math.sin(age * 0.7) * 0.1;
-        double size = powered ? 1.3 : 1.0;
+        double size = powered ? 1.25 : 1.0;
         Vec3 hand = new Vec3(0, 0.47, 0);
-        Vec3 butt = hand.add(0, 0, 0.85), head = hand.add(0, 0, -1.7);
-        Glow.beam(vc, m, butt, head, 0.028, 0.034, 0xFFF0FA, 250);
-        Glow.beam(vc, m, butt, head, 0.06 * pulse, 0.072 * pulse, 0xFF60C4, 170);
-        Glow.beam(vc, m, butt, head, 0.12 * pulse, 0.15 * pulse, 0xFF28A0, 60);
-        Glow.orb(vc, m, head, 0.15 * pulse, age * 0.4, 0xFF48BC);
-        Glow.orb(vc, m, butt, 0.07 * pulse, -age * 0.4, 0xFF48BC);
+        Vec3 butt = hand.add(0, 0, 0.95), head = hand.add(0, 0, -1.8);
+        Glow.beam(vc, m, butt, head, 0.026, 0.032, 0xF8E8FF, 250);
+        Glow.beam(vc, m, butt, head, 0.055 * pulse, 0.066 * pulse, 0xC860FF, 170);
+        Glow.beam(vc, m, butt, head, 0.11 * pulse, 0.13 * pulse, 0x9020E0, 60);
+        for (double at : new double[]{0.04, 0.4, 0.86}) { // pointed collars along the staff
+            Vec3 c = butt.lerp(head, at);
+            Glow.gem(vc, m, c, 0.075, 0, 0xE49AFF, 230);
+        }
+        Glow.beam(vc, m, butt, butt.add(0, 0, 0.28), 0.045, 0.002, 0xF8E8FF, 240);
+        Glow.beam(vc, m, head, head.add(0, -0.22 * size, -0.34 * size), 0.075, 0.004, 0xE49AFF, 230); // the horn
         Vec3 lastOuter = null, lastInner = null;
-        int steps = 24;
+        int steps = 28;
         for (int i = 0; i <= steps; i++) {
             double t = i / (double) steps;
-            // sweeps out from the head and hooks back toward the hand, the edge licking like flame
-            double lick = Math.sin(t * 17 - age * 1.3) * 0.035 * Math.sin(t * Math.PI);
-            Vec3 outer = head.add(0, (t * 1.5 + lick) * size, (t * t * 1.0 - Math.sin(t * Math.PI) * 0.2 - lick) * size);
-            double width = 0.5 * Math.pow(1 - t, 0.8) * size + 0.008;
-            Vec3 inner = outer.add(0, -width * 0.3, width);
+            Vec3 outer = head.add(crescent(t, -0.14, 0.02, 0.15, -0.95, 1.45, -0.95, 2.1, 0.75).scale(size));
+            Vec3 inner = head.add(crescent(t, 0.34, 0.08, 0.5, -0.35, 1.3, -0.3, 2.1, 0.75).scale(size));
             if (lastOuter != null) {
-                Vec3 lastMid = lastOuter.lerp(lastInner, 0.45), mid = outer.lerp(inner, 0.45);
-                Glow.quad(vc, m, lastOuter, outer, mid, lastMid, 0xFF8CD8, 230);
-                Glow.quad(vc, m, lastMid, mid, inner, lastInner, 0xFF2AA4, 140);
-                double thin = (1 - t * 0.7);
-                Glow.beam(vc, m, lastOuter, outer, 0.035 * thin, 0.035 * thin, 0xFFFFFF, 250);
-                Glow.beam(vc, m, lastOuter, outer, 0.11 * pulse * thin, 0.11 * pulse * thin, 0xFF50B8, 70);
-                Glow.beam(vc, m, lastInner, inner, 0.05 * thin, 0.05 * thin, 0xFF28A0, 80);
+                Vec3 a = lastOuter.lerp(lastInner, 0.25), b = outer.lerp(inner, 0.25);
+                Vec3 c = lastOuter.lerp(lastInner, 0.75), d = outer.lerp(inner, 0.75);
+                Glow.quad(vc, m, lastOuter, outer, b, a, 0xE49AFF, 235);
+                int body = (i + (int) (age / 2)) % 4 == 0 ? 0xC860FF : 0xA838EC; // the light crawls inside it
+                Glow.quad(vc, m, a, b, d, c, body, 190);
+                Glow.quad(vc, m, c, d, inner, lastInner, 0xE49AFF, 235);
+                Glow.beam(vc, m, lastOuter, outer, 0.028, 0.028, 0xFFFFFF, 250);
+                Glow.beam(vc, m, lastInner, inner, 0.028, 0.028, 0xFFFFFF, 250);
+                Glow.beam(vc, m, lastOuter, outer, 0.1 * pulse, 0.1 * pulse, 0xB040FF, 65);
+                // torn crimson flame licking off the back of the blade
+                Vec3 away = outer.subtract(inner).normalize();
+                double reach = (0.14 + 0.2 * Math.abs(Math.sin(i * 2.4 + age * 0.35))) * size * Math.sin(Math.PI * Math.min(1, t * 1.15));
+                Vec3 tip = lastOuter.lerp(outer, 0.5).add(away.scale(reach)).add(0, -reach * 0.3, reach * 0.4);
+                Glow.quad(vc, m, lastOuter, outer, tip, tip, 0xC0103C, 150);
             }
             lastOuter = outer;
             lastInner = inner;
         }
-        for (int i = 0; i < 7; i++) { // embers peeling off the blade and drifting back
-            double life = (age * 0.07 + i * 0.37) % 1.0, t = (i * 0.618) % 1.0;
-            Vec3 at = head.add(Math.sin(i * 7.3 + age * 0.2) * 0.12, t * 1.5 * size - life * 0.15,
-                    (t * t - Math.sin(t * Math.PI) * 0.2) * size - life * 0.3);
-            Glow.gem(vc, m, at, 0.035 * (1 - life) + 0.008, age * 0.5 + i, 0xFFB8E8, (int) (230 * (1 - life)));
-        }
+    }
+
+    /** A cubic curve in the plane the blade lies in: y down the arm, z back toward the hand. */
+    private static Vec3 crescent(double t, double y0, double z0, double y1, double z1, double y2, double z2, double y3, double z3) {
+        double u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
+        return new Vec3(0, a * y0 + b * y1 + c * y2 + d * y3, a * z0 + b * z1 + c * z2 + d * z3);
     }
 
     /** He banks into his flight around the hips. */

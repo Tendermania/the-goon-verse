@@ -299,13 +299,13 @@ public final class WeaponFx {
                     arc(level, eye.add(up.scale(k * 0.22)), look, right, up, a, p, next, 1.7, dust(0xD81828, 0.6F), null);
                 }
             }
-            case SCYTHE_SWEEP -> arc(level, eye, look, right, up, a, p, next, 2.5, dust(0xFF48BC, 1.6F), dust(0xFFE4F7, 0.9F));
+            case SCYTHE_SWEEP -> arc(level, eye, look, right, up, a, p, next, 2.5, dust(0xB445EE, 1.6F), dust(0xF8E8FF, 0.9F));
             case SCYTHE_REAP -> {
                 if (p > 0.2F && p < 0.75F) {
                     for (int i = 0; i < 9; i++) { // a full disc of rose light
                         double ang = (p - 0.2 + i * 0.011) / 0.55 * Math.PI * 2;
                         Vec3 out = new Vec3(Math.cos(ang), 0, Math.sin(ang));
-                        add(level, dust(i % 3 == 0 ? 0xFFE4F7 : 0xFF48BC, 1.5F), eye.add(out.scale(2.0 + i % 3 * 0.25)), out.scale(0.05));
+                        add(level, dust(i % 3 == 0 ? 0xF8E8FF : 0xB445EE, 1.5F), eye.add(out.scale(2.0 + i % 3 * 0.25)), out.scale(0.05));
                     }
                 }
                 if (age == a.move.ticks / 3) add(level, ParticleTypes.FLASH, tip, Vec3.ZERO);

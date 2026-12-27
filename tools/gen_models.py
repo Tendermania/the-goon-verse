@@ -11,6 +11,7 @@ from scipy import ndimage
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from models import MODELS  # noqa: E402
+import weapons  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
 ASSETS = os.path.join(ROOT, 'src/main/resources/assets/nicoverse')
@@ -180,6 +181,18 @@ def paint(mat, side, w, h, S, rng, cube=None):
     c = np.array(cols[0] if cols else (128, 128, 128), np.float32)
     if kind == 'sheet':
         return paint_sheet(mat, side, w, h, S, cube)
+    if kind == 'item':  # painted by the dropped item's own painter, at the item's pixel size
+        k = max(1, round(S / weapons.S))
+        tw, th = max(1, -(-w // k)), max(1, -(-h // k))
+        if mat['style'] == 'glow':
+            yy, xx = np.mgrid[0:th, 0:tw].astype(np.float32)
+            p = np.stack([xx / weapons.S + cube.o[0], yy / weapons.S + cube.o[1], np.zeros_like(xx) + cube.o[2]], -1)
+            edge = np.maximum(np.abs((xx + 0.5) / tw * 2 - 1), np.abs((yy + 0.5) / th * 2 - 1))
+            tile = np.zeros((th, tw, 4), np.float32) + 255
+            tile[..., :3] = np.clip(weapons.energy(weapons.hexc(mat['hex']), p, 0.0, edge)[0], 0, 255)
+        else:
+            tile = weapons.paint((mat['hex'], mat['style']), tw, th, rng).astype(np.float32)
+        return np.repeat(np.repeat(tile, k, 0), k, 1)[:h, :w]
     a = arr(w, h, c)
     if kind in ('weave', 'streak'):
         return pixels(kind, c, side, w, h, S, rng)
@@ -389,6 +402,8 @@ def build(name):
             mat = c.faces.get(side, c.mat)
             tile = paint(mat, side, pw, ph, S, rng, c)
             atlas[y0:y0 + ph, x0:x0 + pw] = tile
+            if mat['kind'] == 'item' and mat['style'] == 'glow':
+                glow[y0:y0 + ph, x0:x0 + pw] = tile
             if mat.get('glow') == 'neon':
                 m = neon_mask(tile)
                 glow[y0:y0 + ph, x0:x0 + pw][m] = tile[m]

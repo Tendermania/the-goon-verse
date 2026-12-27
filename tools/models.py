@@ -66,6 +66,11 @@ def D(sheet, box, region=None, flip=False, alpha=None, glow=None):
     return M('sheet', sheet=sheet, box=box, region=region, flip=flip, alpha=alpha, glow=glow)
 
 
+def W(colour, style):
+    """A finish shared with the dropped item (see weapons.paint)."""
+    return M('item', hex=colour, style=style)
+
+
 def Tl(sheet, box, ppu=14, alpha=None, glow=None):
     """A plain swatch of a sheet, tiled at ppu sheet pixels per model unit."""
     return M('sheet', sheet=sheet, box=box, ppu=ppu, region=None, flip=False, alpha=alpha, glow=glow)
@@ -159,12 +164,13 @@ def humanoid(head_part, k, bulk=0, torso_extra=(), arm_r_extra=(), arm_l_extra=(
         back = D(s, k.get(f'arm_{side}_back', k[f'arm_{side}']), region=region)
         side_box = k.get(f'arm_{side}_side', k[f'arm_{side}'])
         sides = D(s, side_box, region=(-aw / 2, aw / 2, 11, 24))
-        akw = dict(front=front, back=back, left=sides, right=sides, top=torso, bottom=k['skin'])
-        upper = [C(x0, 18, -aw / 2, aw, 6, aw, torso, inflate=0.25 if b > 1 else 0, **akw)]
+        shoulder = k.get('arm_top', torso)
+        akw = dict(front=front, back=back, left=sides, right=sides, top=shoulder, bottom=k['skin'])
+        upper = [C(x0, 18, -aw / 2, aw, 6, aw, shoulder, inflate=0.25 if b > 1 else 0, **akw)]
         hkw = dict(akw, top=k['skin'])
         if k.get('bare_sides'):  # the side faces of the hand are skin, not sleeve
             hkw.update(left=k['skin'], right=k['skin'], back=k['skin'])
-        fore = [C(x0 + 0.25, 14, -aw / 2 + 0.25, aw - 0.5, 4, aw - 0.5, torso, **akw),
+        fore = [C(x0 + 0.25, 14, -aw / 2 + 0.25, aw - 0.5, 4, aw - 0.5, shoulder, **akw),
                 C(x0, 11, -aw / 2, aw, 3, aw, k['skin'], **hkw)] + list(extra)
         digits = []
         if side == 'right' and hand_r:  # a weapon takes the place of the hand
@@ -475,23 +481,20 @@ def stalker():
     jersey = Tl(s, (452, 490, 630, 640), 24)
     pants = Tl(s, (460, 700, 600, 960), 24)
     beanie = Tl(s, (1270, 110, 1470, 200), 26)
-    brass = Tl(s, (95, 575, 220, 630), 24)
-    steel = Tl(s, (97, 660, 106, 760), 12)
     face_m = D(s, (244, 76, 408, 275))
     bf = D(s, (1241, 76, 1504, 276), region=(-4.5, 4.5, 30.5, 36.5))
     bk = dict(front=bf, back=bf)
     hd = head(face_m, hair_m, skin_m, curls=1, curl_top=30.5, glasses=((240, 158, 414, 212), '0c0c0e'), short_hair=False,
               extra=[C(-4.5, 30.5, -4.5, 9, 4.5, 9, beanie, **bk), C(-3.5, 35, -3.5, 7, 1.5, 7, beanie, **bk)])
-    glove = D(s, (89, 568, 226, 640))
     k = dict(sheet=s, torso_front=(449, 316, 634, 640), torso_back=(978, 316, 1199, 640), torso_side=jersey,
              skin=skin_m, pants=pants,
-             arm_right=(87, 314, 227, 640), arm_left=(1220, 314, 1337, 640), arm_right_back=(1391, 314, 1498, 640),
+             arm_right=(89, 314, 226, 562), arm_top=skin_m, arm_left=(1220, 314, 1337, 640), arm_right_back=(1391, 314, 1498, 640),
              arm_left_back=(857, 314, 959, 640), arm_right_side=(857, 314, 959, 640),
              arm_left_side=(1391, 314, 1498, 640),
              leg_right=(281, 675, 416, 995), leg_left=(649, 675, 782, 995), leg_right_back=(869, 675, 1046, 995),
              leg_left_back=(1070, 675, 1194, 995), leg_right_side=(449, 675, 617, 995),
              leg_left_side=(449, 675, 617, 995))
-    return humanoid(hd, k, bulk=1, hand_r=slasher_claw(-7.5, Tl(s, (95, 575, 220, 630), 24), brass, steel, glove))
+    return humanoid(hd, k, bulk=1, hand_r=slasher_claw(-7.5))
 
 
 # ------------------------------------------------------------------ 8. headphone pup
@@ -633,19 +636,19 @@ def muscle_boss(hd, k, chest_extra, arm_r_extra=(), arm_l_extra=(), body_childre
 
 def quest_gauntlet(cx):
     """MurphyQuest's own gauntlet as a forearm: hewn stone, blue energy and four jointed fingers."""
-    stone, dark, trim = plate('8c8c9a', gloss=True), plate('3a3a46'), metal('b4b8c6')
-    blue, pale = 'bfe6ff', '48a0ff'
+    stone, dark, trim = W('8a8a96', 'stone'), W('34343f', 'stone'), W('6a6c78', 'metal')
+    lamp, core = W('48a0ff', 'glow'), W('d8f0ff', 'glow')
 
     def gem(x, y, z, w, h, d):
-        return [C(x, y, z, w, h, d, flat(pale), glow=rgb(pale)),
-                C(x + w * 0.28, y + h * 0.28, z - 0.12, w * 0.44, h * 0.44, d + 0.24, flat(blue), glow=rgb(blue))]
+        return [C(x, y, z, w, h, d, lamp),
+                C(x + w * 0.28, y + h * 0.28, z - 0.12, w * 0.44, h * 0.44, d + 0.24, core)]
     cubes = [C(cx - 3.8, 16, -3.8, 7.6, 3.6, 7.6, dark), C(cx - 4.4, 15, -4.4, 8.8, 1.3, 8.8, trim),
              C(cx - 4.2, 10, -4, 8.4, 5.2, 8, stone), C(cx - 3, 10.6, -4.6, 6, 4, 0.7, dark),
              C(cx - 4.7, 8.6, -3.7, 9.4, 1.8, 7.4, dark), C(cx - 5, 11.4, -2, 0.9, 3.4, 4, dark)]
     cubes += gem(cx - 1.7, 11, -5, 3.4, 3.2, 0.6) + gem(cx - 1.7, 11, 3.8, 3.4, 3.2, 0.6)
     cubes += gem(cx - 5.4, 12, -1, 0.6, 2.2, 2)
     for x, y in ((-4.35, 16.6), (4.05, 16.6), (-4.6, 11), (4.3, 11)):  # seams of light down the plates
-        cubes.append(C(cx + x, y - 0.6, -3.2, 0.3, 2.6, 0.5, flat(pale), glow=rgb(pale)))
+        cubes.append(C(cx + x, y - 0.6, -3.2, 0.3, 2.6, 0.5, lamp))
     digits = []
     for i, off in enumerate((-3.45, -1.15, 1.15, 3.45)):
         x = cx + off
@@ -653,16 +656,18 @@ def quest_gauntlet(cx):
                                              C(x - 0.6, 1.3, -1.9, 1.2, 1.0, 1.6, trim)])
         digits.append(P(f'finger{i}', (x, 8.6, -0.4),
                         [C(x - 1.05, 5, -2.3, 2.1, 3.7, 3.8, stone),
-                         C(x - 0.55, 6.6, -2.75, 1.1, 1.1, 0.5, flat(pale), glow=rgb(pale))], [tip]))
+                         C(x - 0.55, 6.6, -2.75, 1.1, 1.1, 0.5, lamp)], [tip]))
     tx = cx + 4.6
     digits.append(P('thumb', (tx, 12.4, -1.6), [C(tx - 0.6, 8.6, -3.4, 2.2, 4, 2.8, stone)],
                     [P('thumbb', (tx + 0.5, 8.6, -2), [C(tx - 0.4, 6.2, -3.1, 1.8, 2.6, 2.4, dark)])]))
     return cubes, digits
 
 
-def slasher_claw(cx, leather, brass, steel, wrist):
+def slasher_claw(cx):
     """The stalker's glove: brass knuckles and four long jointed blades in place of the hand."""
-    cubes = [C(cx - 2.8, 10.8, -2.8, 5.6, 3.4, 5.6, leather, front=wrist), C(cx - 3.1, 13.4, -3.1, 6.2, 1, 6.2, brass),
+    leather, brass = W('6a4a2c', 'leather'), W('b08840', 'metal')
+    steel, wrap = W('e8ecf4', 'metal'), W('3a2818', 'wrap')
+    cubes = [C(cx - 2.8, 10.8, -2.8, 5.6, 3.4, 5.6, leather), C(cx - 2.7, 14.1, -2.7, 5.4, 0.6, 5.4, wrap), C(cx - 3.1, 13.4, -3.1, 6.2, 1, 6.2, brass),
              C(cx - 3, 10.6, -3, 6, 0.9, 6, brass)]
     digits = []
     for i, off in enumerate((-2.15, -0.72, 0.72, 2.15)):
@@ -670,7 +675,7 @@ def slasher_claw(cx, leather, brass, steel, wrist):
         long = (0, 1.0, 1.2, 0.3)[i]
         blade = [C(x - 0.3, 3.4 - long, -1.5, 0.6, 5.4 + long, 1.1, steel),
                  C(x - 0.2, 1.8 - long, -1.9, 0.4, 1.8, 0.9, steel),
-                 C(x - 0.12, 0.6 - long, -2.3, 0.24, 1.4, 0.7, flat('ffffff'), glow=rgb('ffffff'))]
+                 C(x - 0.12, 0.6 - long, -2.3, 0.24, 1.4, 0.7, W('f4f8ff', 'metal'))]
         digits.append(P(f'finger{i}', (x, 10.8, -0.8), [C(x - 0.55, 8.5, -1.6, 1.1, 2.4, 1.5, brass)],
                         [P(f'finger{i}b', (x, 8.7, -0.9), blade)]))
     tx = cx + 3.1

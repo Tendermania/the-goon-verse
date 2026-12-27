@@ -18,6 +18,8 @@ def hexc(h):
 
 
 class Model:
+    first_person = 0.68
+
     def __init__(self):
         self.els = []
 
@@ -33,6 +35,12 @@ class Model:
     def halo(self, x, y, z, w, h, d, colour):
         self.els.append(dict(lo=(8 + x - w / 2, y, 8 + z - d / 2), hi=(8 + x + w / 2, y + h, 8 + z + d / 2),
                              mat=(colour, 'halo'), rot=None, glow=True))
+        return self
+
+    def flame(self, x, y, z, w, h, d, colour):
+        """Like a halo, but dense and dark."""
+        self.halo(x, y, z, w, h, d, colour)
+        self.els[-1]['mat'] = (colour, 'flame')
         return self
 
     def shells(self, pad=0.55):
@@ -124,6 +132,12 @@ def positional(mat, p, rng):
         k = np.where(t < 0.14, 0.42, np.where(t < 0.34, 1.5, np.where(t < 0.72, 1.04, 0.74)))
         k = np.where((np.abs(t - 0.52) < 0.09) & (np.mod((x - z) * 2.2, 2) < 0.8), 1.55, k)
         a = c * k[..., None]
+    elif style == 'sleek':  # polished crystal: one colour, a soft sheen and the odd glint
+        sheen = 0.96 + 0.09 * np.sin(y * 0.42 + x * 0.7)
+        glint = np.clip(1 - np.abs(np.mod(y + x * 1.3, 7.0) - 3.5) * 2.4, 0, 1) * 0.3
+        a = c * sheen[..., None]
+        a = a + (255 - a) * glint[..., None]
+        grain *= 0.3
     elif style == 'shaft':  # polished wood: long grain and the odd knot
         g = np.sin((x * 3.1 + z * 2.3) * 1.9 + np.sin(y * 0.55) * 2.4) + 0.5 * np.sin(y * 1.7 + x * 5)
         _, _, pick = cells(p * (1, 0.35, 1), 1.3)
@@ -144,7 +158,7 @@ def positional(mat, p, rng):
     return a + grain[..., None]
 
 
-POSITIONAL = {'grip', 'shaft', 'facet', 'rock'}
+POSITIONAL = {'grip', 'shaft', 'facet', 'rock', 'sleek'}
 ALIASES = {'wrap': 'grip', 'wood': 'shaft', 'circuit': 'facet'}
 
 
@@ -316,11 +330,13 @@ def build_atlas(model, name):
         v = ((np.arange(h) + 0.5) / h)[:, None, None]
         p = tl + (tr - tl) * u + (bl - tl) * v
         edge = np.maximum(np.abs(u[..., 0] * 2 - 1), np.abs(v[..., 0] * 2 - 1))
-        if style in ('glow', 'halo', 'plasma'):
+        if style in ('glow', 'halo', 'plasma', 'flame'):
             for f in range(FRAMES):
                 ph = TAU * f / FRAMES
                 rgb, alpha = (plasma(hexc(colour), p, ph, edge), None) if style == 'plasma' else \
-                    energy(hexc(colour), p, ph, edge, style == 'halo')
+                    energy(hexc(colour), p, ph, edge, style in ('halo', 'flame'))
+                if style == 'flame':
+                    rgb, alpha = np.zeros_like(rgb) + hexc(colour), alpha * 2.1
                 tile = atlas[f * size + y:f * size + y + h, x:x + w]
                 tile[..., :3] = np.clip(rgb, 0, 255)
                 tile[..., 3] = 255 if alpha is None else np.clip(alpha, 0, 255)
@@ -382,8 +398,8 @@ def display(model):
             'ground': entry((0, 0, 0), [0, 2, 0], 0.45),
             'thirdperson_righthand': entry((0, -90, 10), [0, 4.0, 0.5], 0.85),
             'thirdperson_lefthand': entry((0, 90, -10), [0, 4.0, 0.5], 0.85),
-            'firstperson_righthand': entry((0, -90, -20), [1.13, 3.2, 1.13], 0.68),
-            'firstperson_lefthand': entry((0, 90, 20), [1.13, 3.2, 1.13], 0.68)}
+            'firstperson_righthand': entry((0, -90, -20), [1.13, 3.2, 1.13], model.first_person),
+            'firstperson_lefthand': entry((0, 90, 20), [1.13, 3.2, 1.13], model.first_person)}
 
 
 def write(model, name, assets):
@@ -418,7 +434,7 @@ def write(model, name, assets):
 def pixel_sword():
     m = Model()
     steel, gold, leather = M('b9c4d4'), M('d8a840'), M('5a3426', 'grip')
-    neon, deep = M('27c46a', 'facet'), M('1c7a52', 'facet')
+    neon, deep = M('3aa872', 'sleek'), M('24704e', 'sleek')
     # pommel: a steel cup holding a pink energy stone
     m.box(0, -1.5, 0, 2.4, 0.9, 2.4, steel).orb(0, -2.6, 2.2, 'ff48c8')
     m.box(-1.35, -2.8, 0, 0.6, 2.2, 1, steel).box(1.35, -2.8, 0, 0.6, 2.2, 1, steel)
@@ -436,8 +452,6 @@ def pixel_sword():
     for x, y in ((-2.2, 8), (2.2, 11), (-2.2, 14), (2.2, 17), (-2.2, 19.6)):
         m.box(x, y, 0, 1, 2, 0.8, neon)
     m.box(0, 21.6, 0, 2.6, 2, 1, neon).box(0, 23.6, 0, 1.4, 1.6, 1, M('b8ffd8', 'glow'), glow=True)
-    m.box(4, 20, 0, 1.2, 1.2, 1.2, M('2ee878', 'glow'), glow=True)
-    m.box(-3.8, 23, 0, 0.9, 0.9, 0.9, M('ff48c8', 'glow'), glow=True)
     return m
 
 
@@ -511,7 +525,7 @@ def nightmare_claw():
         lift = (0, 1.4, 1.4, 0.2)[i]
         m.box(x, 7, 0, 1.4, 2, 1.8, brass).box(x, 9, 0, 1, 7 + lift, 1.2, steel)
         m.tilt(x, 16 + lift, 0.9, 5, 1, steel, -22.5, axis='x', pivot=(x, 16 + lift))
-        m.tilt(x, 20.4 + lift, 0.5, 3, 0.6, M('ffffff', 'glow'), -45, axis='x', z=-2.3, pivot=(x, 20.4 + lift))
+        m.tilt(x, 20.4 + lift, 0.5, 3, 0.6, M('f4f8ff'), -45, axis='x', z=-2.3, pivot=(x, 20.4 + lift))
     return m
 
 
@@ -591,42 +605,98 @@ def pickaxe(head, edge, gem, style):
     return build
 
 
-def energy_scythe():
-    """Nothing solid: a white-hot core, a pink body and a ragged shell of light."""
-    m = Model()
-    white, pink, deep = 'ffe4f7', 'ff48bc', 'ee1c9c'
+def bezier(points, t):
+    a, b, c, d = (np.array(p, float) for p in points)
+    u = 1 - t
+    return a * u ** 3 + b * 3 * u * u * t + c * 3 * u * t * t + d * t ** 3
 
-    def core(x, y, w, h, d, colour):
-        m.box(x, y, 0, w, h, d, M(colour, 'plasma'), glow=True)
-    core(0, -8, 0.8, 32, 0.8, white)
-    core(0, -8, 1.4, 31, 0.5, pink)
-    m.halo(0, -9, 0, 2.6, 34, 2.0, pink)
-    core(0, -10, 2.0, 2.0, 2.0, pink)
-    core(0, 22.9, 3.4, 3.4, 2.6, white)
-    steps = 30
-    for i in range(steps):  # the crescent, thinning to a needle as it hooks down
-        u = i / (steps - 1)
-        x = -0.8 - i * 0.5
-        top = 27.6 + 1.8 * np.sin(u * np.pi * 0.75) - 14.5 * u ** 2.2
-        tall = 5.6 * (1 - u) ** 0.8 + 0.6
-        y0, y1 = round((top - tall) * 4) / 4, round(top * 4) / 4
-        core(x, y1 - 0.7, 0.56, 0.7, 0.9, white)
-        core(x, y0 + tall * 0.3, 0.56, max(0.2, y1 - 0.7 - y0 - tall * 0.3), 0.7, pink)
-        core(x, y0, 0.56, max(0.2, tall * 0.3), 0.4, deep)
-        if i % 2 == 0:
-            m.halo(x - 0.3, y0 - 1.0, 0, 1.2, y1 - y0 + 2.0 + (i % 6) * 0.25, 1.8, pink)
-    for i in range(4):  # the back spike
-        core(1.4 + i * 0.8, 24.0 + i * 0.45, 0.85, 2.2 - i * 0.5, 0.7, white if i > 1 else pink)
-    for x, y, s in ((-4, 30.8, 0.8), (-9, 29.2, 0.6), (-13.6, 23.4, 0.7), (-15.6, 14.6, 0.5), (2.6, 28, 0.6), (1.8, -6, 0.6)):
-        core(x, y, s, s, s, white)
+
+# the great crescent: its back and its cutting edge share one needle point far below the head
+BLADE_BACK = ((1.0, 29.6), (-13, 33.4), (-23.5, 19), (-17.0, -2.0))
+BLADE_EDGE = ((0.2, 23.4), (-10, 25.6), (-18.5, 16), (-17.0, -2.0))
+
+
+def inside(poly, x, y):
+    hit = False
+    for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1]):
+        if (y0 > y) != (y1 > y) and x < (x1 - x0) * (y - y0) / (y1 - y0) + x0:
+            hit = not hit
+    return hit
+
+
+def energy_scythe():
+    """A towering crescent of violet light on a slender barbed staff, wreathed in dark red."""
+    m = Model()
+    m.first_person = 0.45
+    white, rim, body, stem = 'f8e8ff', 'e49aff', 'b445ee', 'dcb0ff'
+
+    def lit(x, y, w, h, d, colour, z=0):
+        m.box(x, y, z, w, h, d, M(colour, 'plasma'), glow=True)
+    # the staff, with pointed collars and a spiked butt
+    lit(0, -10, 0.85, 37, 0.85, stem)
+    m.halo(0, -10, 0, 2.2, 37, 1.6, body)
+    for y in (-8, 3, 19):
+        lit(0, y, 1.7, 0.8, 1.2, white)
+        lit(0, y + 0.8, 1.2, 0.8, 1.0, rim)
+    for i in range(4):
+        lit(0, -10.8 - i * 0.8, 1.5 - i * 0.38, 0.8, 1.0 - i * 0.2, white if i > 1 else rim)
+    # the head: a slim socket and a horn running on past it
+    lit(0.2, 24.2, 2.2, 5.0, 1.4, rim)
+    for i in range(5):
+        lit(1.4 + i * 0.95, 27.6 + i * 0.6, 1.2, 1.8 - i * 0.33, 0.8 - i * 0.1, white if i > 2 else rim)
+    back = [tuple(bezier(BLADE_BACK, t / 40)) for t in range(41)]
+    edge = [tuple(bezier(BLADE_EDGE, t / 40)) for t in range(41)]
+    poly = back + edge[::-1][1:]
+    cell = 0.7
+    cells_ = set()
+    for gx in range(-36, 4):
+        for gy in range(-5, 46):
+            if inside(poly, (gx + 0.5) * cell, (gy + 0.5) * cell):
+                cells_.add((gx, gy))
+    for t in range(61):  # keep the needle point unbroken where it is thinner than a cell
+        for curve in (BLADE_BACK, BLADE_EDGE):
+            x, y = bezier(curve, t / 60)
+            if y < 12:
+                cells_.add((int(np.floor(x / cell)), int(np.floor(y / cell))))
+
+    def depth_of(c):
+        for ring in (1, 2):
+            if any((c[0] + dx, c[1] + dy) not in cells_ for dx in (-ring, 0, ring) for dy in (-ring, 0, ring)):
+                return ring
+        return 3
+    looks = {1: (white, 0.45), 2: (rim, 0.65), 3: (body, 0.85)}
+    for gy in sorted({c[1] for c in cells_}):
+        row = sorted(c[0] for c in cells_ if c[1] == gy)
+        start = prev = row[0]
+        kind = depth_of((start, gy))
+        for gx in row[1:] + [None]:
+            next_kind = depth_of((gx, gy)) if gx is not None else None
+            if gx is None or gx != prev + 1 or next_kind != kind:
+                colour, d = looks[kind]
+                lit((start + prev + 1) / 2 * cell, gy * cell, (prev - start + 1) * cell, cell, d, colour)
+                start, kind = gx, next_kind
+            prev = gx
+    # violet glow hugging the blade, and torn crimson flame trailing off its back
+    for i in range(14):
+        t = (i + 0.5) / 15
+        a, b = bezier(BLADE_BACK, t), bezier(BLADE_EDGE, t)
+        mid, wide = (a + b) / 2, np.linalg.norm(a - b)
+        m.halo(mid[0], mid[1] - 1.4, 0, min(wide + 1.0, 8), 2.8, 1.5, body)
+        out = (a - mid) / max(0.1, np.linalg.norm(a - mid))
+        size = (2.8, 1.6, 2.2)[i % 3]
+        at = a + out * (size * 0.55)
+        x, y = float(np.clip(at[0], -23, 23)), float(min(at[1], 30.4))
+        m.flame(x, y - size / 2, 0.01 * i, size, size * 0.6, 0.8, '8c0830')
+        tip = a + out * (size * 1.25)
+        m.flame(float(np.clip(tip[0], -23, 23)), float(min(tip[1], 31.0)), 0, size * 0.4, size * 0.4, 0.6, 'b00c3c')
     return m
 
 
 WEAPONS = {'pixel_sword': pixel_sword, 'dream_blade': dream_blade, 'joker_dagger': joker_dagger,
            'antenna_blade': antenna_blade, 'punchline_staff': punchline_staff, 'nightmare_claw': nightmare_claw,
            'murphy_gauntlet': murphy_gauntlet, 'titan_hammer': titan_hammer,
-           'pixel_pickaxe': pickaxe('26b466', 'b8ffd4', 'ff48c8', 'facet'),
-           'dream_pickaxe': pickaxe('7350e0', 'ded4ff', '40e0f0', 'facet'),
+           'pixel_pickaxe': pickaxe('2a9a5e', 'c4f4d8', 'ff48c8', 'rock'),
+           'dream_pickaxe': pickaxe('6a50c0', 'e0d8fa', '40e0f0', 'rock'),
            'titan_pickaxe': pickaxe('5c5e68', 'cfd4e0', 'ff5424', 'rock'), 'energy_scythe': energy_scythe}
 
 
@@ -685,7 +755,7 @@ def render(model, name, cell):
             out = col.astype(float)
             out[..., :3] = np.clip(out[..., :3] * light, 0, 255)
             dest = img[ay:by + 1, ax:bx + 1]
-            if e['mat'][1] == 'halo':  # blend over what is there, without hiding anything
+            if e['mat'][1] in ('halo', 'flame'):  # blend over what is there, without hiding anything
                 al = out[..., 3:4] / 255
                 under = dest.astype(float)
                 out = np.concatenate([out[..., :3] * al + under[..., :3] * (1 - al),
