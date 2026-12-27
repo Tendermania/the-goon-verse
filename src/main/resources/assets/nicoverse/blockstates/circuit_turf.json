@@ -1,7 +1,86 @@
 {
  "variants": {
-  "": {
-   "model": "nicoverse:block/circuit_turf"
-  }
+  "": [
+   {
+    "model": "nicoverse:block/circuit_turf",
+    "y": 0,
+    "weight": 10
+   },
+   {
+    "model": "nicoverse:block/circuit_turf",
+    "y": 90,
+    "weight": 10
+   },
+   {
+    "model": "nicoverse:block/circuit_turf",
+    "y": 180,
+    "weight": 10
+   },
+   {
+    "model": "nicoverse:block/circuit_turf",
+    "y": 270,
+    "weight": 10
+   },
+   {
+    "model": "nicoverse:block/circuit_turf_b",
+    "y": 0,
+    "weight": 8
+   },
+   {
+    "model": "nicoverse:block/circuit_turf_b",
+    "y": 90,
+    "weight": 8
+   },
+   {
+    "model": "nicoverse:block/circuit_turf_b",
+    "y": 180,
+    "weight": 8
+   },
+   {
+    "model": "nicoverse:block/circuit_turf_b",
+    "y": 270,
+    "weight": 8
+   },
+   {
+    "model": "nicoverse:block/circuit_turf_c",
+    "y": 0,
+    "weight": 8
+   },
+   {
+    "model": "nicoverse:block/circuit_turf_c",
+    "y": 90,
+    "weight": 8
+   },
+   {
+    "model": "nicoverse:block/circuit_turf_c",
+    "y": 180,
+    "weight": 8
+   },
+   {
+    "model": "nicoverse:block/circuit_turf_c",
+    "y": 270,
+    "weight": 8
+   },
+   {
+    "model": "nicoverse:block/circuit_turf_chip",
+    "y": 0,
+    "weight": 3
+   },
+   {
+    "model": "nicoverse:block/circuit_turf_chip",
+    "y": 90,
+    "weight": 3
+   },
+   {
+    "model": "nicoverse:block/circuit_turf_chip",
+    "y": 180,
+    "weight": 3
+   },
+   {
+    "model": "nicoverse:block/circuit_turf_chip",
+    "y": 270,
+    "weight": 3
+   }
+  ]
  }
 }

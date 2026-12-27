@@ -105,22 +105,30 @@ def decay_top():
     return t
 
 
-def circuit_top():
-    """A circuit board with short traces only, so nothing draws a line from block to block."""
-    t = Tex(['11322a', '153e30', '1a4a36', '20583e', '276848'], 23, shares=[1, 2, 3, 2, 1])
-    trace, node = '2f9a6c', '8af4c4'
-    for run in (((1, 9), (2, 9), (3, 10), (4, 10)), ((11, 2), (11, 3), (12, 4), (13, 4)), ((8, 7), (9, 7), (10, 8), (10, 9)),
-                ((2, 14), (3, 14), (4, 15)), ((14, 13), (14, 12), (13, 11))):
-        for x, y in run:
-            t.put(x, y, trace)
-        t.put(*run[-1], node)
-    for x, y in ((2, 2), (7, 11)):  # two chips
-        t.stamp(x, y, ['.g.g.', 'lllld', 'lkkkd', 'ddddd', '.g.g.'],
-                {'g': 'd8b85a', 'l': '4a505c', 'k': '2c303a', 'd': '1a1d24'})
-    for x, y in ((9, 1), (14, 7), (5, 6)):  # solder points
-        t.put(x, y, 'e8c860')
-        t.put(x + 1, y + 1, '0c241c')
+def circuit_top(seed=23, chip=None):
+    """Mossy circuit board: grainy green all over, broken copper runs, and the odd part soldered on."""
+    t = Tex(['0f2b1f', '143627', '19422f', '1f5038', '265e42', '30704d'], seed, shares=[1, 3, 4, 4, 2, 1])
+    rng = t.rng
+    for _ in range(9):  # short bent runs of track, shadowed underneath
+        x, y = (int(v) for v in rng.integers(N, size=2))
+        dx, dy = ((1, 0), (0, 1))[int(rng.integers(2))]
+        for i in range(int(rng.integers(2, 5))):
+            t.put(x, y + 1, '0b2016')
+            t.put(x, y, '3f9468' if i else '58b886')
+            if i == 1:
+                dx, dy = dy, dx
+            x, y = x + dx, y + dy
+    for c, under, n in (('d2b25a', '5a4a1c', 4), ('a8f4cc', '1f5038', 3), ('8a94a0', '2a3038', 3)):
+        for _ in range(n):  # solder, lit nodes, metal flecks
+            x, y = (int(v) for v in rng.integers(N, size=2))
+            t.put(x, y + 1, under)
+            t.put(x, y, c)
+    if chip:
+        t.stamp(*chip, ['g.g.', 'llld', 'lkkd', 'dddd', 'g.g.'], {'g': 'c8a850', 'l': '525866', 'k': '2c303a', 'd': '181b22'})
     return t
+
+
+CIRCUIT_VARIANTS = (('circuit_turf', 10), ('circuit_turf_b', 8), ('circuit_turf_c', 8), ('circuit_turf_chip', 3))
 
 
 def gym_top():
@@ -219,15 +227,15 @@ def fools_gold():
 
 
 def neon():
-    t = Tex(['4a1466', '561a74', '621f82'], 32)
-    bevel(t, '8a3aaa', '2a0a3c')
-    t.rect(3, 3, 10, 10, 'b040d8')
-    bevel(t, 'd060f0', '8a28b0', 3)
-    t.rect(5, 5, 6, 6, 'ee88ff')
-    t.rect(6, 6, 4, 4, 'f8c0ff')
-    t.rect(7, 7, 2, 2, 'ffffff')
-    for x, y in ((1, 1), (14, 1), (1, 14), (14, 14)):
-        t.put(x, y, 'e0a8f4')
+    """A lamp like glowstone: hot clumps in a violet crust, inside a soft rim."""
+    t = Tex(['6a1e90', '8a2cb0', 'a63ccc', 'c455e4', 'dc78f4', 'eea4ff'], 32, shares=[1, 2, 4, 4, 3, 1])
+    rng = t.rng
+    for x, y in ((3, 3), (10, 2), (7, 7), (2, 11), (12, 9), (8, 13)):
+        t.stamp(x, y, ['.hh.', 'hwwh', 'hwh.', '.h..'], {'h': 'f4c0ff', 'w': 'fff2ff'})
+        t.put(x + 2, y + 3, '7a24a0')
+    for i in range(N):
+        for x, y in ((i, 0), (0, i), (i, N - 1), (N - 1, i)):
+            t.put(x, y, ('3e0e5a', '561678', '561678', '701c94')[int(rng.integers(4))])
     return t.image()
 
 
@@ -385,40 +393,51 @@ def mattress():
 
 
 def data_trunk():
-    """Bundled cables wound into bark, with status lights."""
-    side = Tex(['12141c', '181b26'], 51)
-    for x, tone in enumerate('0123210123210221'):
-        side.rect(x, 0, 1, N, ('141722', '1d2130', '272c3e', '333950')[int(tone)])
-    side.scatter(26, '0e1018', '3c435c')
-    for x, y0, n in ((2, 1, 9), (8, 6, 10), (13, 11, 7)):  # live cables
+    """Bark of bundled cable: ragged vertical ridges like a log, with light leaking from the splits."""
+    tones = ['0b0d14', '141824', '1c2232', '262e42', '333d56', '44506c']
+    side = Tex(tones[1:4], 51, stretch=4)
+    rng = side.rng
+    for x0 in (0, 3, 7, 10, 13):  # ridges that wander: a dark groove beside a lit edge
+        x = x0
+        for y in range(N):
+            if rng.random() < 0.22:
+                x = min(x0 + 1, max(x0 - 1, x + int(rng.integers(-1, 2))))
+            side.put(x % N, y, tones[0])
+            side.put((x + 1) % N, y, tones[int(rng.choice((3, 4, 4, 5)))])
+            side.put((x + 2) % N, y, tones[int(rng.choice((2, 3, 3)))])
+    for x, y0, n in ((3, 2, 5), (10, 9, 6), (13, 0, 3)):
         for y in range(y0, y0 + n):
-            side.put(x, y, '1f9a8a')
-        side.put(x, y0, '9afff0')
-        side.put(x, y0 + n - 1, '46d8c4')
-    for x, y, c in ((5, 3, 'ff5ad0'), (10, 12, 'ffe060'), (14, 4, '5ac8ff'), (1, 13, 'ff5ad0')):
+            side.put(x, y % N, '1c8a80')
+        side.put(x, y0 + n // 2, '8af8e8')
+    for x, y, c in ((6, 4, 'e860c0'), (1, 11, 'e8c850'), (15, 7, '58b4f0')):
         side.put(x, y, c)
-        side.put(x, y + 1, '0a0c12')
-    end = Tex(['1d2130', '232838'], 52)
-    bevel(end, '333950', '10121a')
-    for inset, c in ((2, '1f9a8a'), (4, '333950'), (6, '46d8c4')):
-        bevel(end, c, c, inset)
+        side.put(x, y + 1, tones[0])
+    end = Tex(tones[1:5], 52)
+    for inset, c in ((0, tones[0]), (1, tones[4]), (3, '1c8a80'), (5, tones[4]), (6, '46d8c4')):
+        for y in range(inset, N - inset):
+            for x in range(inset, N - inset):
+                if (x in (inset, N - 1 - inset) or y in (inset, N - 1 - inset)) and end.rng.random() < 0.82:
+                    end.put(x, y, c)
     end.rect(7, 7, 2, 2, 'c8fff6')
     return side.image(), end.image()
 
 
 def data_leaves():
-    """Clusters of little glowing tiles with gaps between, like leaves made of pixels."""
-    t = Tex(['0f5a62', '137078'], 53)
-    holes = np.zeros((N, N), bool)
-    tones = {'w': 'd8fffb', 'l': '6ff0dc', 'm': '34c4bc', 'd': '1a8a92'}
-    for x, y in ((0, 0), (5, 1), (10, 0), (13, 4), (2, 5), (8, 5), (0, 10), (6, 9), (11, 9), (3, 13), (9, 13), (14, 13)):
-        t.stamp(x, y, ['wlm', 'lmd', 'md.'], tones)
-    for x, y in ((4, 3), (8, 2), (14, 1), (6, 6), (12, 7), (1, 8), (15, 11), (4, 11), (9, 11), (13, 15), (1, 15), (7, 15)):
-        holes[y, x] = holes[y, (x + 1) % N] = holes[(y + 1) % N, x] = True
-    for x, y in ((3, 2), (11, 5), (7, 12)):
-        t.put(x, y, 'ff6ad8')
+    """Dense pixel foliage in the manner of vanilla leaves: speckled teals, ragged see-through holes."""
+    t = Tex(['0c3f48', '11545c', '176c70', '219088', '34b8a8'], 53, shares=[2, 3, 4, 3, 1])
+    rng = t.rng
+    for _ in range(20):  # leaflets catching the light, each with its own shadow
+        x, y = (int(v) for v in rng.integers(N, size=2))
+        for dx, dy, c in ((0, 0, '9ef8e4'), (1, 0, '4cd8c4'), (0, 1, '2aa89c'), (1, 1, '0c3f48'), (2, 1, '082c34')):
+            t.put((x + dx) % N, (y + dy) % N, c)
+    for x, y in ((3, 4), (12, 2), (8, 12)):
+        t.put(x, y, 'ff7ad8')
     im = np.array(t.image())
-    im[holes, 3] = 0
+    for _ in range(30):
+        x, y = (int(v) for v in rng.integers(N, size=2))
+        im[y, x, 3] = 0
+        if rng.random() < 0.6:
+            im[y, (x + 1) % N, 3] = 0
     return Image.fromarray(im, 'RGBA')
 
 
@@ -443,6 +462,8 @@ def textures():
              void_white=void(['e6e6ee', 'ededf4', 'f2f2f8'], 'ffffff', 35, 8),
              void_black=void_black())
     T['data_trunk'], T['data_trunk_end'] = data_trunk()
+    for name, seed, chip in (('b', 71, None), ('c', 88, None), ('chip', 97, (6, 5))):
+        T['circuit_turf_' + name] = circuit_top(seed, chip).image()
     for name, fn in (('hand', nightmare_hand), ('fissure', nightmare_fissure), ('eyes', nightmare_eyes)):
         T['nightmare_soil_' + name] = fn().image()
     for name, fn in (('energy_can', can), ('protein_tub', tub), ('hotel_bed', mattress)):

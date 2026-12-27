@@ -212,7 +212,6 @@ def roach():
     for s in (-1, 1):                                                       # antennae, thick and banded
         a.horn('helmet', 'head', [(s * 2.4, 32.5, -3, 2.2), (s * 4.6, 36.5, -3.4, 1.9), (s * 7.6, 39, -2.4, 1.5),
                                   (s * 10.6, 39.4, -0.6, 1.2)], [dark, plate, amber, bright], tip=eye)
-        a.horn('helmet', 'head', [(s * 5, 26.5, -1, 1.8), (s * 7.4, 27.4, -1.8, 1.2)], [amber, bright])
     base_chest(a, shell)
     a.box('chestplate', 'body', -5, 19.6, -3.6, 10, 4.8, 1.2, shell)
     a.box('chestplate', 'body', -1.5, 20.6, -4.2, 3, 3, 0.8, amber)
@@ -321,14 +320,30 @@ def drip(t, w, h):
         t[3:min(h, end), x] = ink
 
 
+INSIGNIA = ('....#....',   # MurphyQuest's mark: a split disc on a stem
+            '..#.###..',
+            '.##.####.',
+            '###.#.###',
+            '#####.#.#',
+            '.####.#..',
+            '..###.#..',
+            '....#....')
+
+
+def insignia(t, w, h):
+    top, left = max(0, (h - len(INSIGNIA)) // 2), (w - len(INSIGNIA[0])) // 2
+    for y, row in enumerate(INSIGNIA[:h - top]):
+        for x, c in enumerate(row):
+            if c == '#' and 0 <= left + x < w:
+                t[top + y, left + x] = (24, 22, 30)
+
+
 def quest():
     a = Set()
     grey = M('6a6a7c', 'plate', 'a8a8b8')
     dark, stone = M('302e40'), M('7c7a8a', 'plate', '34323e')
     gem = M('48b0ff', 'glow')
     helm(a, grey)
-    a.box('helmet', 'head', -3.4, 27, -4.8, 6.8, 1.2, 0.6, gem, glow=True)       # the visor slit
-    a.box('helmet', 'head', -0.6, 25.4, -5, 1.2, 1.6, 0.6, gem, glow=True)
     a.box('helmet', 'head', -5, 28.6, -5.4, 10, 2.4, 1.8, stone)                 # heavy brow
     a.box('helmet', 'head', -1.4, 29.4, -5.6, 2.8, 4.8, 10.6, dark)              # crest
     a.box('helmet', 'head', -3.6, 22.8, -5.2, 7.2, 2.4, 1.6, stone)
@@ -336,7 +351,8 @@ def quest():
         a.horn('helmet', 'head', [(s * 5, 28.4, -0.6, 3), (s * 8, 30, -0.8, 2.4), (s * 9, 33.6, -1.4, 1.6),
                                   (s * 8.4, 36.2, -2, 1)], [dark, stone, grey], tip=gem)
     base_chest(a, grey)
-    a.box('chestplate', 'body', -5, 17, -3.6, 10, 7.6, 1.2, stone, decal=drip)
+    a.box('chestplate', 'body', -5, 17, -3.6, 10, 7.6, 1.2, stone)
+    a.box('chestplate', 'body', -4.5, 14.8, -4.3, 9, 8, 0.8, M('9a98aa', 'plate', '4a4856'), decal=insignia)
     a.box('chestplate', 'body', -5.2, 14, -3.2, 10.4, 2.4, 6.4, dark)
     a.box('chestplate', 'body', -3.8, 17, 2.6, 7.6, 7, 1.8, stone)
     for x, y, h in ((-3.4, 22, 5), (-0.8, 23, 7), (2, 21, 5.4)):                 # crystals off the back
@@ -373,7 +389,6 @@ def regalia():
     red, deep = M('a81820', 'plate', 'e0a830'), M('6a0c14', 'cloth')
     ruby = M('ff3030', 'glow')
     helm(a, white)
-    a.box('helmet', 'head', -0.8, 24, -5.2, 1.6, 6, 1, gold)                     # nose guard
     a.box('helmet', 'head', -5.2, 30.4, -5.2, 10.4, 2, 10.4, red)
     for x, h in ((-5, 4.2), (-2.6, 2.6), (-0.9, 6), (1.2, 2.6), (3.4, 4.2)):     # the crown
         a.box('helmet', 'head', x, 32.4, -5, 1.6, h, 1.6, gold)
@@ -388,8 +403,6 @@ def regalia():
     a.box('chestplate', 'body', -5.2, 18, -3.8, 10.4, 6.6, 1.3, white, decal=sigil)
     a.pair('chestplate', 'arm', -12, 21.4, -4, 8.4, 3.8, 8, white)
     a.pair('chestplate', 'arm', -10.4, 25, -3, 6, 2.2, 6, red)
-    a.spikes('chestplate', 'arm', [(-10.4, 26.6, 0, 1.8), (-13.2, 29.4, 0, 1.2), (-14, 32.2, 0, 0.8)],
-             [gold])
     a.pair('chestplate', 'arm', -8.5, 15.8, -2.55, 4.9, 3.4, 5.1, red)
     a.pair('chestplate', 'arm', -9.2, 12.2, -3.2, 6, 4, 6.4, white)
     a.box('chestplate', 'body', -6.2, 21.8, 2.8, 12.4, 3, 1.4, white)

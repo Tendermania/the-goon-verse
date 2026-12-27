@@ -82,9 +82,10 @@ def block_models():
         dump(os.path.join(A, 'models/block', b + '.json'), model)
         states = {'axis=y': {'model': tex}, 'axis=x': {'model': tex, 'x': 90, 'y': 90}, 'axis=z': {'model': tex, 'x': 90}} \
             if b == 'data_trunk' else {'': {'model': tex}}
-        if b == 'nightmare_soil':  # the game picks one of several tops for each block
+        mixed = {'nightmare_soil': blocks.NIGHTMARE_VARIANTS, 'circuit_turf': blocks.CIRCUIT_VARIANTS}.get(b)
+        if mixed:  # the game picks one of several tops for each block, so the ground doesn't repeat
             picks = []
-            for v, weight in blocks.NIGHTMARE_VARIANTS:
+            for v, weight in mixed:
                 if v != b:
                     dump(os.path.join(A, 'models/block', v + '.json'), {'parent': 'minecraft:block/cube_bottom_top', 'textures': {
                         'top': n('block/' + v), 'side': tex + '_side', 'bottom': tex + '_bottom'}})

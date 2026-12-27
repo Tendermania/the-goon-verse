@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "nicoverse:block/circuit_turf_b",
+  "side": "nicoverse:block/circuit_turf_side",
+  "bottom": "nicoverse:block/circuit_turf_bottom"
+ }
+}
