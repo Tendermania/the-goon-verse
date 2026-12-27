@@ -470,7 +470,7 @@ DETAIL = {
     'tweed': lambda: dict(plate=M('6a3e28'), rim=M('c89030', 'metal'), stud=M('f2c040', 'metal'),
                           crest=False),
     'dreamweave': lambda: dict(plate=M('2a2834'), rim=M('6a1420'), stud=M('c8d0e0', 'metal'),
-                               crest=False, lames=False, throat=False, hips=False, cuffs=False, dot=-7.4,
+                               crest=False, lames=False, throat=False, hips=False, cuffs=False, dot=-8.15,
                               knee=(-3.8, 3.2, -3, 1.6)),  # knee caps centred on the leg as seen, -2.2
     'titan': lambda: dict(plate=M('6a6a7c'), rim=M('3a3848'), stud=M('b8b8c8', 'metal'),
                           crest=False),
