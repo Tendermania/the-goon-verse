@@ -223,11 +223,7 @@ def roach():
     a.mirror('chestplate', 'body', -3.6, 7.8, 3, 2.6, 3.4, 1, dark)
     a.pair('chestplate', 'arm', -10.6, 21.6, -3.6, 6.8, 3.8, 7.2, shell)
     a.pair('chestplate', 'arm', -11, 20.2, -2.8, 3, 2, 5.6, plate)
-    a.spikes('chestplate', 'arm', [(-9, 24.6, 0, 2.2), (-11.8, 27.4, 0.4, 1.5), (-13.4, 30.4, 1, 0.9)],
-             [plate, amber, bright])
     a.pair('chestplate', 'arm', -8.9, 12.2, -2.9, 5.4, 5.4, 5.8, shell)
-    a.spikes('chestplate', 'arm', [(-8.8, 16, 1.4, 1.7), (-11.2, 17.2, 3, 1.1), (-13, 19.2, 4.4, 0.8)],
-             [amber, bright])
     base_legs(a, plate, dark, amber)
     a.box('leggings', 'body', -0.7, 12.4, -3.6, 1.4, 1.4, 0.5, eye, glow=True)
     a.pair('leggings', 'leg', -4.8, 5.8, -3.2, 5, 3.4, 1.4, shell)
