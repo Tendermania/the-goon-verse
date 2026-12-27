@@ -283,7 +283,25 @@ def _tidy(a):
         a[11:24, cols] = (skin_px * 0.94 * grain)[11:24, cols]
     bridge = a[16:20, 13:19]                                            # stray pixels on the nose
     bridge[bridge.sum(axis=2) < 300] = skin_px * 0.92
-    return a
+    return _weather(a)
+
+
+def _weather(a):
+    """Temple, cheekbone, hollow and stubble on the outer face, so the edges aren't flat skin."""
+    rng = np.random.default_rng(11)
+    rows, cols = np.mgrid[0:36, 0:32]
+    edge = np.minimum(cols, 31 - cols)                                   # 0 at either side
+    shade = np.select([edge == 0, edge == 1, edge == 2], [0.82, 0.9, 0.96], 1.0)
+    shade = shade * np.where((rows >= 11) & (rows < 16), 0.92, 1.0)      # temple, under the brim
+    bone = 23.5 + edge * 0.4                                             # cheekbone rising outward
+    shade = shade * np.where(np.abs(rows - bone) < 1.0, 1.12, 1.0)
+    shade = shade * np.where((rows > bone + 2) & (rows < bone + 6), 0.88, 1.0)
+    shade = shade * rng.choice((0.94, 0.98, 1.0, 1.04), (36, 32), p=(0.18, 0.27, 0.35, 0.2))
+    stubble = (rows >= 29) & (edge < 6) & ((rows + cols) % 2 == 0)
+    shade = np.where(stubble, shade * 0.82, shade)
+    where = (edge < 7) & (rows >= 11) & (a.sum(axis=2) > 230)            # skin only
+    a[where] *= shade[where][:, None]
+    return np.clip(a, 0, 255)
 
 
 def relief(f):
@@ -317,7 +335,9 @@ def side_head(f):
     if f.side not in ('left', 'right'):
         return curls(f)
     hair = curls(f)[0][..., :3]
-    level = 2.3 - 0.5 * np.clip((30.67 - f.y) / 7, 0, 1) + speckle(f, 0.2)
+    level = 2.3 - 0.5 * np.clip((30.67 - f.y) / 7, 0, 1) + speckle(f, 0.25)
+    bone = 27.0 - np.clip(f.z + 4, 0, 4) * 0.18                                  # soft cheekbone and hollow
+    level = level + np.where(np.abs(f.y - bone) < 0.3, 0.4, 0.0) - np.where(np.abs(f.y - bone + 1.1) < 0.5, 0.35, 0.0)
     out = tone(SKIN, level)
     # thick through the temple, dropping further the nearer it gets to the ear
     hairline = f.y > 29.7 - np.clip(f.z + 3.2, 0, 3.2) * 0.34 - 0.25 * np.sin(f.z * 3.4)
