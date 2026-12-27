@@ -180,11 +180,6 @@ def denim(f):
         out = np.abs(f.x) > 0.6
         curve = np.abs(f.y - (10.0 + (np.abs(f.x) - 1.2) * 0.55)) < 0.18
         level[curve & out & (np.abs(f.x) < 3.9)] += 1.0
-    if f.side == 'back' and f.w > 6:                                 # patch pockets
-        px = np.abs(np.abs(f.x) - 2.1)
-        edge = ((np.abs(px - 1.2) < 0.18) & (f.y > 7.6) & (f.y < 10.4)) | ((np.abs(f.y - 7.7) < 0.18) & (px < 1.3))
-        level[edge] += 0.9
-        level[(np.abs(f.y - 10.3) < 0.18) & (px < 1.3)] += 1.2
     return rgba(tone(DENIM, level))
 
 
@@ -523,7 +518,6 @@ def stalker():
         cx = x0 + 2
         thigh = [C(x0, 6, -2, 4, 6, 4, jeans),
                  C(x0 + 0.5, 6.0, -2.3, 3.0, 1.67, 0.35, pix(denim)),      # knee patch
-                 C(x0 + 0.6, 10.0, 2.0, 2.8, 0.5, 0.3, black),             # back pocket flap
                  C(x0 + (0.0 if sx < 0 else 3.6) - (0.2 if sx < 0 else -0.2), 7.7, -1.2, 0.4, 2.3, 2.4, jeans)]
         out = x0 - 0.12 if sx < 0 else x0 + 3.87  # outer face of the shoe
         shin = [C(x0 + 0.15, 3.33, -1.85, 3.7, 2.9, 3.7, jeans),
