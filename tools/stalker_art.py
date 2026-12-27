@@ -301,6 +301,12 @@ def _weather(a):
     shade = np.where(stubble, shade * 0.82, shade)
     where = (edge < 7) & (rows >= 11) & (a.sum(axis=2) > 230)            # skin only
     a[where] *= shade[where][:, None]
+    hair = np.array((24, 16, 14), np.float32)
+    # brow tails: stray hairs that thin out and drop a little instead of stopping dead
+    for row, col, amount in ((12, 3, 0.7), (13, 2, 0.9), (13, 1, 0.55), (14, 2, 0.75), (14, 1, 0.7), (14, 0, 0.3),
+                             (15, 2, 0.35), (15, 1, 0.5), (15, 0, 0.45), (16, 0, 0.25), (12, 2, 0.3)):
+        for c in (col, 31 - col):
+            a[row, c] += (hair - a[row, c]) * amount
     return np.clip(a, 0, 255)
 
 
