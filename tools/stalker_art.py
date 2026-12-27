@@ -608,8 +608,8 @@ def stalker():
                  C(ax + 0.25, 23.9, -2.15, 4.3, 0.43, 4.3, flesh)]
         lo = 14 if sx < 0 else 11.67                  # the bare arm is one piece from elbow to knuckles
         fore = [C(ax, lo, -2.4, 4.8, 18 - lo, 4.8, flesh, **upper_ink)]
-        # short sleeves: the sweater's own stripes carried out over the shoulder, ending in a ribbed hem
-        upper += [C(ax - 0.15, 21.5, -2.55, 5.1, 2.95, 5.1, knit),
+        # short sleeves: plain black knit over the shoulder, ending in a ribbed hem
+        upper += [C(ax - 0.15, 21.5, -2.55, 5.1, 2.95, 5.1, ribbing(BLACK, 2.3)),
                   C(ax - 0.22, 21.05, -2.62, 5.24, 0.55, 5.24, ribbing(BLACK, 2.2))]
         digits = []
         if sx < 0:
