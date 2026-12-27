@@ -578,6 +578,15 @@ def centre_seam(a):
                     c.o, c.s = (x if side < 0 else 0, y, z), (-x if side < 0 else x + w, h, d)
 
 
+def trim_shoulders(a, edge=4.75):
+    """Stop the shoulder plates at the side of the sweater, so their inner corners do not poke out of the chest."""
+    for part, side in (('right_arm', -1), ('left_arm', 1)):
+        for c in a.parts['chestplate'][part]:
+            (x, y, z), (w, h, d) = c.o, c.s
+            if c.mat[1] in ('plate', 'stripes') and y >= 19 and (x + w > -edge if side < 0 else x < edge):
+                c.o, c.s = (x if side < 0 else edge, y, z), (-edge - x if side < 0 else x + w - edge, h, d)
+
+
 def separate_faces(a, gap=0.06):
     """Two faces on one plane fight over each pixel and show as speckles: nudge the later one outwards."""
     for part in PIVOT:
@@ -609,6 +618,7 @@ def build(name):
     detail(a, light=name in PLAIN, **DETAIL[name]())
     if name == 'dreamweave':
         centre_seam(a)
+        trim_shoulders(a)
         separate_faces(a)
     cubes = [c for s in SLOTS for p in PIVOT for c in a.parts[s][p]]
     width = 128
