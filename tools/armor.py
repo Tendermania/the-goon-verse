@@ -566,11 +566,37 @@ def centre_seam(a):
                     c.o, c.s = (x if side < 0 else 0, y, z), (-x if side < 0 else x + w, h, d)
 
 
+def separate_faces(a, gap=0.06):
+    """Two faces on one plane fight over each pixel and show as speckles: nudge the later one outwards."""
+    for part in PIVOT:
+        done = []
+        for slot in SLOTS:
+            for c in a.parts[slot][part]:
+                lo, hi = list(c.o), [o + s for o, s in zip(c.o, c.s)]
+                for _ in range(8):
+                    moved = False
+                    for p in done:
+                        top = [o + s for o, s in zip(p.o, p.s)]
+                        for ax in range(3):
+                            if any(min(hi[i], top[i]) - max(lo[i], p.o[i]) < 0.05 for i in range(3) if i != ax):
+                                continue
+                            for face, other, out in ((lo, p.o, -1), (hi, top, 1)):
+                                seam = ax == 0 and part.endswith('leg') and abs(face[ax]) < 1e-6
+                                if not seam and abs(face[ax] - other[ax]) < gap * 0.6:
+                                    face[ax] = other[ax] + out * gap
+                                    moved = True
+                    if not moved:
+                        break
+                c.o, c.s = tuple(lo), tuple(h - l for l, h in zip(lo, hi))
+                done.append(c)
+
+
 def build(name):
     a = SETS[name]()
     detail(a, light=name in PLAIN, **DETAIL[name]())
     if name == 'dreamweave':
         centre_seam(a)
+        separate_faces(a)
     cubes = [c for s in SLOTS for p in PIVOT for c in a.parts[s][p]]
     width = 128
     pos, height = pack(cubes, width)
