@@ -223,6 +223,36 @@ PRANK = anim(P(0), P(0.4, body=(56, 0, 0), head=(-30, 0, 0), la=(46, 0, -44), ra
                ls=(44, 0, 0)),
              P(2.0))
 
+# ---- the jokers' routine: sway, point, point, spin, get low, finish
+def _sway(t, s, up, low=0.0):
+    """One beat to the side s (-1 or 1): hips out, head against them, one arm high and one on the hip."""
+    high, hip = (-150, 0, 28), (-18, 0, 52)
+    bend = dict(rf=(-18, 0, 0), lf=(-95, 0, 0)) if up > 0 else dict(rf=(-95, 0, 0), lf=(-18, 0, 0))
+    right, left = (high, (hip[0], -hip[1], -hip[2])) if up > 0 else (hip, (high[0], -high[1], -high[2]))
+    return P(t, body=(4, 14 * s, 13 * s), head=(-6, -10 * s, -18 * s), ra=right, la=left,
+             rl=(-24 if s < 0 else 0, 0, 7), ll=(-24 if s > 0 else 0, 0, -7),
+             rs=(38 if s < 0 else 6, 0, 0), ls=(38 if s > 0 else 6, 0, 0), drop=0.5 + low, **bend)
+
+
+DANCE = anim(P(0), _sway(0.25, -1, 1), P(0.4, lift=1.4, body=(-4, 0, 0), arms=(-90, 0, 40), fore=(-60, 0, 0)),
+             _sway(0.55, 1, -1), P(0.7, lift=1.4, body=(-4, 0, 0), arms=(-90, 0, 40), fore=(-60, 0, 0)),
+             _sway(0.85, -1, 1), _sway(1.15, 1, 1, 0.6), _sway(1.45, -1, -1), _sway(1.75, 1, -1, 0.6),
+             P(1.95, body=(8, -60, 0), arms=(0, 0, 70), fore=(-30, 0, 0), **CROUCH),
+             P(2.15, body=(0, 150, 0), arms=(-20, 0, 100), lift=2, rl=(-40, 0, 6), rs=(70, 0, 0)),
+             P(2.35, body=(0, 300, 0), arms=(-20, 0, 100), lift=1.2),
+             P(2.55, body=(6, 360, 0), arms=(-60, 0, 30), fore=(-90, 0, 0), **CROUCH),
+             P(2.75, body=(20, 372, 14), head=(-14, 0, -20), arms=(-84, -30, 0), fore=(-40, 0, 0), drop=2.4,
+               legs=(-44, 0, 14), shins=(74, 0, 0)),
+             P(2.95, body=(20, 348, -14), head=(-14, 0, 20), arms=(-84, 30, 0), fore=(-40, 0, 0), drop=2.4,
+               legs=(-44, 0, 14), shins=(74, 0, 0)),
+             P(3.15, body=(20, 372, 14), head=(-14, 0, -20), arms=(-84, -30, 0), fore=(-40, 0, 0), drop=2.4,
+               legs=(-44, 0, 14), shins=(74, 0, 0)),
+             P(3.4, body=(-14, 360, 0), head=(-18, 0, 0), arms=(-166, 0, 36), fore=(-6, 0, 0), lift=2.6,
+               legs=(0, 0, 16)),
+             P(3.65, body=(-10, 360, 10), head=(-10, 0, 16), ra=(-164, 0, 40), la=(-30, 0, -70), lf=(-90, 0, 0),
+               rl=(0, 0, 4), ll=(-28, 0, -12), ls=(40, 0, 0), drop=0.6),
+             P(4.0, body=(0, 360, 0)))
+
 # ---- stalker
 SWIPE = anim(P(0), P(0.2, body=(-6, -40, 0), head=(0, 30, 18), ra=(-122, 0, 70), rf=(-50, 0, 0), la=(-20, 0, -30)),
              P(0.34, body=(-8, -46, 0), head=(0, 34, 22), ra=(-134, 0, 76), rf=(-58, 0, 0), la=(-22, 0, -34)),

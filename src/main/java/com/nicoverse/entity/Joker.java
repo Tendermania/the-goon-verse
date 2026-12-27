@@ -14,6 +14,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** Clown minion: dagger stabs, confetti bombs, balloon pranks and hopping lunges. */
 public class Joker extends NicoMob {
+    private int danceWait = 30;
+
     public Joker(EntityType<? extends Joker> type, Level level) {
         super(type, level);
     }
@@ -28,9 +30,32 @@ public class Joker extends NicoMob {
         return !daytime();
     }
 
+    /** Anyone watching the routine up close gets queasy. */
+    @Override
+    protected void duringMove(String anim, int elapsed) {
+        if (!anim.equals("dance") || elapsed % 10 != 0) return;
+        particles(ParticleTypes.NOTE, position().add(0, 2.4, 0), 3, 0.6, 1);
+        for (LivingEntity e : victims(4.5)) {
+            e.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 160), this);
+        }
+        if (elapsed % 20 == 0) sound(SoundEvents.NOTE_BLOCK_BIT.value(), 1.4F, 0.8F + random.nextInt(4) * 0.2F);
+    }
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (danceWait > 0) danceWait--;
+    }
+
     @Override
     protected void think(LivingEntity target, double distance) {
-        if (distance < 2.6) {
+        // the routine belongs to the Professor's troupe: only jokers fighting alongside him dance
+        if (danceWait == 0 && distance < 5 && onGround()
+                && !level().getEntitiesOfClass(ComedyProfessor.class, getBoundingBox().inflate(32)).isEmpty()) {
+            perform("dance", 80, -1, null);
+            danceWait = 180 + random.nextInt(100);
+            cooldown = 10;
+        } else if (distance < 2.6) {
             perform("attack", 14, 8, () -> {
                 sound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 1.5F);
                 melee(1.8, 5, 0.4);

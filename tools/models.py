@@ -1121,7 +1121,7 @@ from anims import flex, hands  # noqa: E402
 from anims import CLAWS, SOULS, CHARGE, CURL, DIVE, DRAG, EAT, LAND, MISSILE, QUAKE, SPIN, THROW, UPPERCUT  # noqa: E402
 from anims import (BARRAGE, BEAM_CHARGE, GOD_IDLE, POWER, TAKEOFF, REAP, SLASH, SPHERE, SPIKE, STRIKE)  # noqa: E402
 from anims import (CAST, DEATH, FLY, GRAB, HAMMER, HEADBUTT, IDLE, INTRO, LASER, LEAP, POUND, PRANK, PUNCH,  # noqa: E402
-                   ROAR, STAB, STAGGER, SUMMON, SUPLEX, SWIPE)  # choreography lives in anims.py
+                   ROAR, STAB, DANCE, STAGGER, SUMMON, SUPLEX, SWIPE)  # choreography lives in anims.py
 
 
 def R(*kf):
@@ -1176,7 +1176,7 @@ MODELS = {
         'latch': (1.0, False, {'body': R((0, -8, 0, 0), (0.15, 10, 0, 6), (0.3, -10, 0, 0), (0.45, 10, 0, -6),
                                        (0.6, -10, 0, 0), (0.75, 10, 0, 5), (1.0, -8, 0, 0))})}),
     'comedy_professor': (professor, 12, {'idle': IDLE, 'attack': PUNCH, 'cast': CAST, 'prank': PRANK, 'summon': SUMMON, **STAGED}),
-    'joker': (jester, 12, {'idle': IDLE, 'attack': STAB, 'prank': PRANK}),
+    'joker': (jester, 12, {'idle': IDLE, 'attack': STAB, 'prank': PRANK, 'dance': DANCE}),
     'golden_king': (goldking, 12, {'idle': SIT, 'wave': WAVE}),
     'geek_squad': (geek, 12, {'idle': IDLE, 'attack': PUNCH, 'cast': CAST, 'fly': FLY}),
     'night_stalker': (stalker, 12, {
