@@ -226,9 +226,7 @@ def skin(f):
 
 def curls(f):
     """Clumps of tight curls: a dark gap, a warm lit crescent above it."""
-    ox, oy, oz = (float(v) for v in f.cube.o)
-    shade = (-0.35, 0.05, 0.45)[int(abs(ox * 7.3 + oy * 5.1 + oz * 3.7)) % 3]   # each curl its own depth of tone
-    level = np.full((f.h, f.w), 1.55 + shade) + speckle(f, 0.45)
+    level = np.full((f.h, f.w), 1.55) + speckle(f, 0.45)
     step = 3
     for gy in range(0, f.h + step, step):
         for gx in range(0, f.w + step, step):
@@ -547,28 +545,16 @@ def stalker():
                           (4.0, 26.55, -1.3, 0.95), (4.0, 27.0, -0.95, 0.8), (4.0, 25.85, -1.65, 0.75)):
         w = 0.45 + 0.25 * (side - 0.75) * 4 * 0.5
         head_c += [C(x, y, z, w, side, side, hair), C(-x - w, y, z, w, side, side, hair)]
-    # a rounded mass under the back curls: stepped in toward the corners, top and bottom
-    head_c += [C(-3.7, 25.2, 3.0, 7.4, 5.4, 1.45, hair), C(-4.45, 26.0, 2.9, 8.9, 3.8, 0.9, hair),
-               C(-2.8, 24.3, 2.9, 5.6, 1.0, 1.25, hair)]
-    head_c += [C(x, 25.7, 2.2, 0.8, 4.3, 1.5, hair) for x in (-4.8, 4.0)]
-    # curls of different sizes and depths over it, so the outline is lumpy rather than square
-    for i in range(34):
-        u, v = (i * 0.618) % 1, (i * 0.382 + 0.11) % 1
-        x, y = -4.3 + u * 7.7, 24.6 + v * 5.4
-        dome = 1.0 - max(abs(x + 0.45) / 4.3, abs(y - 27.6) / 3.3) ** 2      # deepest in the middle
-        size = (0.9, 1.2, 0.75, 1.05)[i % 4]
-        z = 3.0 + 1.6 * max(dome, 0.0) + (0.0, 0.3, 0.15)[i % 3] - size * 0.5
-        head_c.append(C(round(x, 2), round(y, 2), round(z, 2), size, size, size, hair))
-    for c in head_c:                             # the hair stays inside the line of the beanie at the back
-        if c.mat != hair:
-            continue
-        (bx, by, bz), (bw, bh, bd) = c.o, c.s
-        end = bz + bd
-        if end <= 3.0:
-            continue
-        new_end = min(3.0 + (end - 3.0) * 0.55, 3.8 if by + bh > 29.3 else 4.3)
-        start = min(bz, new_end - min(bd, 0.6))
-        c.o, c.s = (bx, by, start), (bw, bh, new_end - start)
+    # one full mass under the back curls, so no notch or gap shows between them
+    head_c += [C(-4.5, 24.9, 3.0, 9.0, 5.77, 1.7, hair), C(-3.9, 24.2, 2.9, 7.8, 0.9, 1.5, hair)]
+    head_c += [C(x, 24.9, 2.2, 0.95, 5.77, 2.2, hair) for x in (-4.95, 4.0)]
+    # the back swells out in rounded steps through the middle; the sides and front are untouched
+    head_c += [C(-3.6, 25.3, 4.3, 7.2, 4.4, 0.9, hair), C(-2.7, 25.9, 5.0, 5.4, 3.2, 0.65, hair)]
+    for x, y, z, size in ((-3.9, 27.9, 4.1, 1.3), (-3.2, 25.6, 4.4, 1.4), (-2.4, 28.7, 4.5, 1.2), (-2.1, 26.9, 5.0, 1.25),
+                          (-1.1, 24.8, 4.0, 1.3), (-0.7, 28.1, 5.0, 1.15), (-0.3, 26.0, 5.1, 1.2), (0.7, 29.0, 4.2, 1.1),
+                          (0.9, 27.2, 5.2, 1.1), (1.4, 25.2, 4.3, 1.35), (2.1, 28.2, 4.5, 1.25), (2.4, 26.3, 4.8, 1.2),
+                          (-1.6, 29.3, 3.9, 1.0), (-3.0, 24.6, 3.6, 1.1), (2.6, 24.6, 3.6, 1.1)):
+        head_c.append(C(x, y, z, size, size, size * 0.8, hair))
     head_p = P('head', (0, 24, 0), head_c)
 
     # torso: sweater, collar, hem, armholes, lettering, belt
