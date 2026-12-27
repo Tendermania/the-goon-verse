@@ -545,6 +545,9 @@ def stalker():
                           (4.0, 26.55, -1.3, 0.95), (4.0, 27.0, -0.95, 0.8), (4.0, 25.85, -1.65, 0.75)):
         w = 0.45 + 0.25 * (side - 0.75) * 4 * 0.5
         head_c += [C(x, y, z, w, side, side, hair), C(-x - w, y, z, w, side, side, hair)]
+    # one full mass under the back curls, so no notch or gap shows between them
+    head_c += [C(-4.5, 24.9, 3.0, 9.0, 5.77, 1.7, hair), C(-3.9, 24.2, 2.9, 7.8, 0.9, 1.5, hair)]
+    head_c += [C(x, 24.9, 2.2, 0.95, 5.77, 2.2, hair) for x in (-4.95, 4.0)]
     head_p = P('head', (0, 24, 0), head_c)
 
     # torso: sweater, collar, hem, armholes, lettering, belt
