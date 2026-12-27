@@ -280,6 +280,9 @@ def tweed():
 SCARF = M('5c101c', 'cloth')   # not shaded by the glasses above it, which left a dark top row
 
 
+HOLDER = M('6a6680', 'cloth')  # plain gray behind the knee pads
+
+
 def stalker():
     a = Set()
     knit, band = M('262432', 'cloth'), M('3a3748', 'plate', '14121c')
@@ -311,14 +314,15 @@ def stalker():
     base_legs(a, M('252330', 'cloth'), black, M('dce2f0', 'flat'), clasp=(11.65, 3.05, 0.3))   # buckle centred on the belt
     a.box('leggings', 'body', -4.6, 11.6, -2.85, 9.2, 3.1, 5.55, M('605d74', 'plate'))                         # belt behind the buckle
     a.pair('leggings', 'leg', -4.45, 9, -2.55, 4.45, 1.2, 5.1, M('b01c24', 'cloth'))
-    a.pair('leggings', 'leg', -4.4, 5.6, -3.1, 4.4, 3, 1.2, black)         # centred on the leg
+    a.pair('leggings', 'leg', -4.4, 5.6, -3.1, 4.4, 3, 1.2, HOLDER)         # centred on the leg
     for part, side in (('right_leg', -1), ('left_leg', 1)):  # trouser legs as wide as the boots below
         for c in a.parts['leggings'][part]:
             if abs(c.s[0] - 4.35) < 0.01:
                 c.o, c.s = (c.o[0] - (0.1 if side < 0 else 0), c.o[1], c.o[2]), (c.s[0] + 0.1, c.s[1], c.s[2])
     # boots: one column, each layer the same size and butted to the next, so no ledges or slits
-    for y, h, mat in ((-0.2, 1.24, M('c8ccd8', 'metal')), (1.0, 3.44, M('2e2a38', 'cloth')), (4.4, 2, SCARF)):
-        front = -3.6 if y < 0 else -2.55  # only the sole reaches forward, as a toe
+    for y, h, mat in ((-0.2, 0.75, M('6a6680', 'cloth')),  # gray cushion
+                      (0.55, 1.25, M('c8ccd8', 'metal')), (1.7, 2.74, M('2e2a38', 'cloth')), (4.4, 2, SCARF)):
+        front = -3.6 if y < 1.5 else -2.55  # only the sole reaches forward, as a toe
         a.pair('boots', 'leg', -4.45, y, front, 4.45, h, 2.55 - front, mat)
     return a
 
@@ -668,7 +672,7 @@ def build(name):
             if name in VEINS and c.mat[1] == 'plate' and cw >= 7 and ch >= 7 and rng.random() < (0.2 if name in PLAIN else 0.4):
                 lit = vein(art, VEINS[name], rng)
             small = np.dstack([art.clip(0, 255).astype(np.uint8), np.full((ch, cw), 255, np.uint8)])
-            if c.mat[1] not in ('glow', 'void') and not (c.mat == SCARF and side in ('front', 'top')) and not (
+            if c.mat[1] not in ('glow', 'void') and c.mat != HOLDER and not (c.mat == SCARF and side in ('front', 'top')) and not (
                     name == 'dreamweave' and c.mat[1] == 'stripes'):  # plate shadows smudged the sweater
                 small = occlusion(small, c, side, home[id(c)])
             if name == 'dreamweave' and id(c) in arms and c.mat[1] == 'plate' and c.mat[2] and cw >= 6 and ch >= 6:
