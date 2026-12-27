@@ -495,8 +495,6 @@ def pixel_sword():
     # blade: layered crystal plates round a fuller of light
     m.box(0, 7.3, 0, 3.6, 14.3, 1, neon).box(0, 7.3, 0, 1.6, 13.2, 1.4, deep)
     m.box(0, 8.4, 0, 0.5, 11, 1.7, M('b8ffd8', 'glow'), glow=True)
-    for x, y in ((-2.2, 8), (2.2, 11), (-2.2, 14), (2.2, 17), (-2.2, 19.6)):
-        m.box(x, y, 0, 1, 2, 0.8, neon)
     m.box(0, 21.6, 0, 2.6, 2, 1, neon).box(0, 23.6, 0, 1.4, 1.6, 1, M('b8ffd8', 'glow'), glow=True)
     return m
 
