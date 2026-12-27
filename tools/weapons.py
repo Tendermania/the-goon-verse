@@ -115,6 +115,18 @@ def electric(c, p, frame):
         core = np.clip(1.7 - d / wide, 0, 1)
         rgb = rgb + (hot - rgb) * np.clip(1.15 - d / wide, 0, 1)[..., None]  # white only at the very heart
         alpha = np.maximum(alpha, np.maximum(glow_ * 185, core * 255))
+    # the back edge: two strands running up that side and closing into the point, so the tip is whole
+    back_rng = np.random.default_rng(1300 + frame)
+    for sy, ox, ey in ((21.0, 2.3, 30.6), (24.0, 1.3, 31.3)):
+        knots_y = np.linspace(sy, ey, 6)
+        knots_x = -1.0 * np.array([0.3, 0.8, 1.0, 0.75, 0.45, 0.05]) * ox + np.r_[0, back_rng.uniform(-0.45, 0.45, 4), 0]
+        d = np.abs(u - np.interp(y, knots_y, knots_x))
+        d = np.where((y >= sy) & (y <= ey), d, 99.0)
+        wide = np.maximum(0.3 * np.clip((31.5 - y) / 6.5, 0.0, 1.0) ** 0.5, 1e-3)
+        glow_ = np.clip(1 - d / (wide * 2.6), 0, 1)
+        core = np.clip(1.7 - d / wide, 0, 1)
+        rgb = rgb + (hot - rgb) * np.clip(1.15 - d / wide, 0, 1)[..., None]
+        alpha = np.maximum(alpha, np.maximum(glow_ * 185, core * 255))
     return rgb, np.where(y < 31.5, alpha, 0)
 
 
