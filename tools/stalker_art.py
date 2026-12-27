@@ -1,0 +1,444 @@
+"""Hand-pixelled art and layered geometry for the Murphy Stalker.
+
+Every face is painted on a whole-pixel grid (three pixels to a model unit), with short
+hue-shifted colour ramps, light from above and lit edges on raised trim, the same
+language the armour and weapons use.  Painters work in model coordinates, so stripes
+and seams run unbroken from one box to the next."""
+import os
+import numpy as np
+from PIL import Image
+
+from models import C, P, slasher_claw
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PPU = 3  # pixels per model unit
+
+
+class Face:
+    """One face of one box: its pixel grid and where each pixel sits on the model."""
+
+    def __init__(self, side, cube, ppu, rng):
+        (x, y, z), (w, h, d) = cube.o, cube.s
+        self.side, self.cube, self.rng = side, cube, rng
+        fw, fh = {'front': (w, h), 'back': (w, h), 'left': (d, h), 'right': (d, h)}.get(side, (w, d))
+        self.w, self.h = max(1, int(round(fw * ppu))), max(1, int(round(fh * ppu)))
+        self.j, self.i = np.mgrid[0:self.h, 0:self.w]
+        u, v = (self.i + 0.5) / self.w, (self.j + 0.5) / self.h
+        one = np.ones_like(u)
+        self.x, self.y, self.z = {
+            'front': (x + u * w, y + h - v * h, one * z),
+            'back': (x + w - u * w, y + h - v * h, one * (z + d)),
+            'right': (one * x, y + h - v * h, z + d - u * d),
+            'left': (one * (x + w), y + h - v * h, z + u * d),
+            'top': (x + u * w, one * (y + h), z + d - v * d),
+            'bottom': (x + u * w, one * y, z + v * d)}[side]
+        self.wall = side not in ('top', 'bottom')
+
+
+def pix(fn, ppu=PPU):
+    return dict(kind='pix', colors=(), fn=fn, ppu=ppu)
+
+
+def tone(colour, level):
+    """Colours from a five-step ramp; level may be an array and may fall between steps."""
+    from armor import ramp5  # late: armor itself imports the model painter
+    tones = ramp5(colour)
+    level = np.clip(level, 0, 4)
+    lo = np.floor(level).astype(int)
+    f = (level - lo)[..., None]
+    return tones[lo] * (1 - f) + tones[np.minimum(lo + 1, 4)] * f
+
+
+def lit(f, top=2.6, fall=1.0):
+    """Light from above: bright head, shaded foot, a darker far edge."""
+    level = top - fall * (f.j / max(1, f.h - 1))
+    if f.side == 'top':
+        level = level * 0 + top + 0.4
+    if f.side == 'bottom':
+        level = level * 0 + top - 1.3
+    return np.round(level * 2) / 2
+
+
+def speckle(f, amount):
+    return f.rng.choice((-amount, 0.0, amount), (f.h, f.w), p=(0.24, 0.52, 0.24))
+
+
+def rim(f, level, up=0.9, down=0.9):
+    """A lit top lip and a shaded lower one, for anything that stands proud."""
+    if f.h > 2:
+        level[0] += up
+        level[-1] -= down
+    if f.w > 3:
+        level[:, 0] += up / 3
+        level[:, -1] -= down / 2
+    return level
+
+
+def rgba(rgb, alpha=None, glow=None):
+    out = np.zeros(rgb.shape[:2] + (4,), np.float32)
+    out[..., :3] = np.clip(rgb, 0, 255)
+    out[..., 3] = 255 if alpha is None else alpha
+    return out, glow
+
+
+# ------------------------------------------------------------------ cloth, leather, skin, hair
+SKIN, HAIR, BEANIE, DENIM = 'bd8560', '2a1c18', '22202a', '23222c'
+RED, GREEN, LEATHER, STEEL = '8e1822', '17463a', '4a3226', 'b8bcc8'
+
+
+def knit_sweater(f):
+    """Two-unit hoops with a row of little V stitches."""
+    band = np.floor((22.0 - f.y) / 2.0 + 1e-6).astype(int) % 2  # 0 red, 1 green
+    level = 2.35 - 0.55 * np.clip((24 - f.y) / 12, 0, 1)
+    across = f.i if f.side != 'top' else f.j
+    level = level + np.where((across + f.j // 1) % 2 == 0, 0.2, -0.15) + speckle(f, 0.15)
+    level[(np.abs((22.0 - f.y) % 2.0) < 0.34) & f.wall] -= 0.75      # the seam where two hoops meet
+    level[(np.abs((22.0 - f.y) % 2.0 - 0.5) < 0.17) & f.wall] += 0.35
+    if f.side == 'front':
+        for fold in (-3.2, 2.9):                                   # soft creases from the arms
+            line = np.abs(f.x - (fold + (20 - f.y) * 0.16 * np.sign(fold))) < 0.18
+            level[line & (f.y > 15) & (f.y < 21)] -= 0.6
+    if f.side in ('left', 'right') and f.w > 3:
+        level[:, f.w // 2] -= 0.6                                    # side seam
+    return rgba(np.where((band == 0)[..., None], tone(RED, level), tone(GREEN, level)))
+
+
+def ribbing(colour, top=2.5):
+    def fn(f):
+        level = lit(f, top, 0.5)
+        across = f.i if f.side != 'top' else f.i
+        level = level + np.where(across % 2 == 0, 0.45, -0.45)
+        return rgba(tone(colour, rim(f, level, 0.6, 0.8)))
+    return pix(fn)
+
+
+def beanie_knit(f):
+    """Deep vertical ribs with a woven break-up."""
+    across = f.i if f.wall else f.i
+    level = lit(f, 2.7, 0.7) + np.where(across % 3 == 0, -0.8, np.where(across % 3 == 1, 0.55, 0.0)) + speckle(f, 0.2)
+    if f.side == 'top':
+        level = level - np.where(f.j % 4 == 0, 0.5, 0)
+    return rgba(tone(BEANIE, level))
+
+
+def beanie_brim(f):
+    level = lit(f, 2.9, 0.6) + np.where(f.i % 2 == 0, 0.45, -0.35) + speckle(f, 0.15)
+    return rgba(tone(BEANIE, rim(f, level, 1.0, 1.0)))
+
+
+def denim(f):
+    level = lit(f, 2.55, 0.8) + np.where((f.i + f.j) % 2 == 0, 0.18, -0.18) + speckle(f, 0.2)
+    if f.wall:
+        for knee in (6.6, 3.4):                                      # creases behind knee and ankle
+            level[np.abs(f.y - knee - 0.25 * np.sin(f.x * 2.3 + f.z)) < 0.18] -= 0.7
+            level[np.abs(f.y - knee + 0.33 - 0.25 * np.sin(f.x * 2.3 + f.z)) < 0.18] += 0.55
+    if f.side in ('left', 'right') and f.w > 4:
+        level[:, f.w // 2] -= 0.8
+        level[::2, f.w // 2 - 1] += 0.9                              # stitched outseam
+    if f.side == 'front' and f.w > 6:                                # pocket mouths
+        out = np.abs(f.x) > 0.6
+        curve = np.abs(f.y - (10.0 + (np.abs(f.x) - 1.2) * 0.55)) < 0.18
+        level[curve & out & (np.abs(f.x) < 3.9)] += 1.0
+    if f.side == 'back' and f.w > 6:                                 # patch pockets
+        px = np.abs(np.abs(f.x) - 2.1)
+        edge = ((np.abs(px - 1.2) < 0.18) & (f.y > 7.6) & (f.y < 10.4)) | ((np.abs(f.y - 7.7) < 0.18) & (px < 1.3))
+        level[edge] += 0.9
+        level[(np.abs(f.y - 10.3) < 0.18) & (px < 1.3)] += 1.2
+    return rgba(tone(DENIM, level))
+
+
+def leather(colour=LEATHER, stitch=True):
+    def fn(f):
+        level = rim(f, lit(f, 2.4, 0.6) + speckle(f, 0.3), 1.0, 1.0)
+        if stitch and f.wall and f.h > 3:
+            level[1, 1::2] += 1.0
+            level[-2, 1::2] += 0.8
+        return rgba(tone(colour, level))
+    return pix(fn)
+
+
+def steel(f):
+    level = rim(f, lit(f, 2.6, 0.9), 1.2, 1.0)
+    level = level + np.where((f.i + f.j) % 5 == 0, 0.9, 0)
+    return rgba(tone(STEEL, level))
+
+
+def skin_base(f, top=2.45):
+    level = lit(f, top, 0.45)
+    if f.wall:  # one gradient down the whole limb, so stacked boxes do not band
+        level = top - 0.55 * np.clip((24 - f.y) / 13, 0, 1)
+    level = level + speckle(f, 0.12)
+    if f.side in ('left', 'right'):
+        level -= 0.15
+    if f.wall and f.w > 8:  # rounded limbs: shaded edges, a highlight down the middle
+        across = np.abs((f.i + 0.5) / f.w - 0.45)
+        level = level + np.where(across < 0.14, 0.35, 0.0) - np.where(across > 0.38, 0.45, 0.0)
+    return level
+
+
+def skin(f):
+    return rgba(tone(SKIN, skin_base(f)))
+
+
+def curls(f):
+    """Clumps of tight curls: a dark gap, a warm lit crescent above it."""
+    level = np.full((f.h, f.w), 1.7) + speckle(f, 0.35)
+    step = 3
+    for gy in range(0, f.h + step, step):
+        for gx in range(0, f.w + step, step):
+            cx, cy = gx + int(f.rng.integers(-1, 2)), gy + int(f.rng.integers(-1, 2))
+            for dx, dy, k in ((0, 0, 1.5), (1, 0, 0.9), (-1, 1, 0.7), (1, 1, -1.2), (0, 1, -0.7)):
+                if 0 <= cx + dx < f.w and 0 <= cy + dy < f.h:
+                    level[cy + dy, cx + dx] += k
+    if f.side == 'bottom':
+        level -= 1
+    return rgba(tone(HAIR, level))
+
+
+# ------------------------------------------------------------------ the face
+# rows are read from y = 30.67 downwards, 24 pixels across: brows, eyes, nose, moustache, goatee
+FACE = (
+    'hhhhhhhhhhhhhhhhhhhhhhhh',
+    'hhsssssssssssssssssssshh',
+    'hsssbbbbbbssssbbbbbbsssh',
+    'hssbbbbbbbssssbbbbbbbssh',
+    'hssdddddddssssdddddddssh',
+    'hssswwiiwwssSSwwiiwwsssh',
+    'hssswwIiwwssSSwwiIwwsssh',
+    'hsssddddddssSSddddddsssh',
+    'sssssssssssSSSssssssssss',
+    'sssccssssssSSSsssssccsss',
+    'sssccsssssdddddssssccsss',
+    'sssssssmmmmmmmmmmsssssss',
+    'ssssssmmmsssssssmmmsssss',
+    'ssssssmssLLLLLLLssmsssss',
+    'ssssssmsssllllllssmsssss',
+    'ssssssmmsssmmmmssmmsssss',
+    'ssssssdmmmmmmmmmmmdsssss',
+    'ssssssssdmmmmmmmdsssssss',
+    'sssssssssdddddddssssssss',
+)
+FACE_INK = {'b': HAIR, 'm': '2e1e19', 'w': 'e8e0d8', 'i': '4a2c1c', 'I': '120a08', 'l': '9a5a4c', 'L': '6a3830'}
+
+
+def face(f):
+    level = skin_base(f, 2.55)
+    rows = np.clip(((30.67 - f.y) * PPU).astype(int), 0, len(FACE) - 1)
+    cols = np.clip(((f.x + 4) * PPU).astype(int), 0, 23)
+    key = np.array([[FACE[r][c] for c, r in zip(cr, rr)] for cr, rr in zip(cols, rows)])
+    level[key == 'd'] -= 0.7
+    level[key == 'S'] += 0.35
+    level[key == 'c'] += 0.3
+    out = tone(SKIN, level)
+    out[key == 'c'] = out[key == 'c'] * (1.04, 0.92, 0.9)
+    out[key == 'h'] = tone(HAIR, 1.5 + speckle(f, 0.6))[key == 'h']
+    for ch, colour in FACE_INK.items():
+        here = key == ch
+        flatten = ch in 'wiI'
+        out[here] = tone(colour, np.full((f.h, f.w), 2.0) if flatten else 2.1 + speckle(f, 0.45))[here]
+    out[(f.y > 30.67) & f.wall] = tone(HAIR, 1.4 + speckle(f, 0.5))[(f.y > 30.67) & f.wall]
+    glint = ((np.abs(f.x + 1.85) < 0.17) | (np.abs(f.x - 1.5) < 0.17)) & (rows == 5)
+    out[glint] = (255, 250, 240)
+    return rgba(out)
+
+
+# ------------------------------------------------------------------ lettering and emblems
+FONT = {'a': ('...', '.##', '#.#', '#.#', '.##'), 'd': ('..#', '.##', '#.#', '#.#', '.##'),
+        'i': ('#', '.', '#', '#', '#'), 's': ('...', '.##', '##.', '.##', '##.'),
+        'C': ('.##', '#..', '#..', '#..', '.##'), 'O': ('.#.', '#.#', '#.#', '#.#', '.#.'),
+        'V': ('#.#', '#.#', '#.#', '#.#', '.#.'), 'E': ('###', '#..', '##.', '#..', '###'),
+        'N': ('#..#', '##.#', '#.##', '#..#', '#..#'), 'A': ('.#.', '#.#', '###', '#.#', '#.#'),
+        'T': ('###', '.#.', '.#.', '.#.', '.#.')}
+
+
+def word(text):
+    rows = [''] * 5
+    for ch in text:
+        for r in range(5):
+            rows[r] += FONT[ch][r] + '.'
+    return np.array([[c == '#' for c in row[:-1]] for row in rows])
+
+
+def stamp(mask, art, top, left):
+    h, w = art.shape
+    for j in range(h):
+        for i in range(w):
+            if art[j, i] and 0 <= top + j < mask.shape[0] and 0 <= left + i < mask.shape[1]:
+                mask[top + j, left + i] = True
+
+
+def covenant(f):
+    """Gold lettering with the small flame burning through the E."""
+    out = np.zeros((f.h, f.w, 3), np.float32)
+    text = word('COVENANT')
+    letters = np.zeros((f.h, f.w), bool)
+    left, top = (f.w - text.shape[1]) // 2, (f.h - 5) // 2
+    stamp(letters, text, top, left)
+    e_at = left + word('COV').shape[1] + 1
+    flame = ('...y...', '...yy..', '..yo...', '..yooy.', '.yorroy', '.orrrro', 'yorrrro', 'oorrrro', 'yorrrro',
+             '.oorroo', '..oooo.', '...rr..')  # bright tongue round a deep red heart, where the E sits
+    alpha = np.zeros((f.h, f.w), np.float32)
+    glow = np.zeros((f.h, f.w, 4), np.float32)
+    colours = {'r': (138, 28, 18), 'o': (236, 110, 28), 'y': (255, 180, 52), 'w': (255, 238, 170)}
+    for j, row in enumerate(flame):
+        for i, ch in enumerate(row):
+            y, x = j + (f.h - len(flame)) // 2, e_at - 2 + i
+            if ch != '.' and 0 <= y < f.h and 0 <= x < f.w:
+                out[y, x], alpha[y, x] = colours[ch], 255
+                glow[y, x] = colours[ch] + (255,)
+    shadow = np.roll(letters, 1, axis=0) & ~letters
+    shadow &= alpha == 0  # the letters' shadow never cuts into the flame
+    out[shadow], alpha[shadow] = (14, 10, 12), 255
+    e_only = np.zeros_like(letters)
+    stamp(e_only, word('E'), top, e_at)
+    gold = np.where((np.arange(f.h) <= top + 1)[:, None, None], (238, 204, 128), (184, 138, 70))
+    out[letters] = np.broadcast_to(gold, out.shape)[letters]
+    alpha[letters] = 255
+    glow[letters] = 0
+    out[e_only] = (255, 240, 198)  # pale E against the red heart of the flame
+    return rgba(out, alpha, glow)
+
+
+def brand(f):
+    """Three rising bars over the word, as on the front of the hat."""
+    mask = np.zeros((f.h, f.w), bool)
+    text = word('adidas')
+    stamp(mask, text, f.h - 6, (f.w - text.shape[1]) // 2)
+    mid = f.w // 2
+    for k, height in enumerate((2, 4, 6)):  # solid slanted bars, a pixel apart
+        for r in range(height):
+            y = f.h - 7 - r
+            x = mid - 7 + k * 4 + (r + 1) // 2
+            if y >= 0:
+                mask[y, max(0, x):x + 3] = True
+    out = np.zeros((f.h, f.w, 3), np.float32) + (236, 236, 240)
+    return rgba(out, np.where(mask, 255.0, 0.0))
+
+
+# ------------------------------------------------------------------ tattoos, lifted from the artist's sheet
+_SHEET = {}
+
+
+def inked(box, span=(11.0, 24.0)):
+    """Skin with the sheet's tattoo redrawn pixel by pixel; box covers the arm from span top to bottom."""
+    def fn(f):
+        if 'img' not in _SHEET:
+            _SHEET['img'] = Image.open(os.path.join(HERE, 'sheets', 'night_stalker.png')).convert('L')
+        out = tone(SKIN, skin_base(f))
+        if not f.wall:
+            return rgba(out)
+        x0, y0, x1, y1 = box
+        lo, hi = span
+        (_, cy, _), (_, ch, _) = f.cube.o, f.cube.s
+        top = y0 + (hi - (cy + ch)) / (hi - lo) * (y1 - y0)
+        bot = y0 + (hi - cy) / (hi - lo) * (y1 - y0)
+        part = _SHEET['img'].crop((x0 + 4, int(top), x1 - 4, int(round(bot))))
+        dark = part.point(lambda v: 255 if v < 88 else 0).resize((f.w, f.h), Image.BOX)
+        amount = np.asarray(dark, np.float32) / 255
+        ink = np.array((62, 44, 48), np.float32)
+        out[amount > 0.5] = ink
+        soft = (amount > 0.22) & (amount <= 0.5)
+        out[soft] = out[soft] * 0.55 + ink * 0.45
+        return rgba(out)
+    return pix(fn, ppu=4)
+
+
+# ------------------------------------------------------------------ the model
+def stalker():
+    knit, jeans, flesh, hair = pix(knit_sweater), pix(denim), pix(skin), pix(curls)
+    steel_m, hide = pix(steel), leather()
+    black = leather('26242e', stitch=False)
+    white = leather('d4d6de', stitch=False)
+    cushion = leather('55506a', stitch=False)
+
+    # head: face, ears, nose, glasses, curls and the beanie
+    head_c = [C(-4, 24, -4, 8, 9, 8, hair, front=pix(face), bottom=flesh)]
+    head_c += [C(sx, 26, -1, 0.7, 2.3, 1.7, flesh) for sx in (-4.6, 3.9)]
+    head_c.append(C(-0.67, 26.67, -4.55, 1.34, 1.67, 0.6, flesh))
+    frame, edge = leather('17161c', stitch=False), -4.75
+    for x0 in (-3.5, 0.5):
+        head_c += [C(x0, 29.0, edge, 3, 0.34, 0.5, frame), C(x0, 27.0, edge, 3, 0.34, 0.5, frame),
+                   C(x0, 27.34, edge, 0.34, 1.66, 0.5, frame), C(x0 + 2.66, 27.34, edge, 0.34, 1.66, 0.5, frame)]
+    head_c += [C(-0.5, 28.33, edge, 1, 0.34, 0.5, frame),
+               C(-4.35, 28.33, -4.6, 0.85, 0.34, 0.5, frame), C(3.5, 28.33, -4.6, 0.85, 0.34, 0.5, frame),
+               C(-4.45, 28.33, -4.3, 0.34, 0.34, 3.4, frame), C(4.11, 28.33, -4.3, 0.34, 0.34, 3.4, frame)]
+    head_c += [C(-5, 26, -2, 1, 4.7, 6.5, hair), C(4, 26, -2, 1, 4.7, 6.5, hair),
+               C(-4.6, 24.7, 4, 9.2, 6, 1.2, hair)]
+    for i, (x, y, z) in enumerate(((-5.9, 27.6, -1.4), (-5.6, 25.6, 0.8), (-5.8, 26.4, 2.6), (4.2, 27.9, -0.8),
+                                   (4.0, 25.4, 0.2), (4.1, 26.6, 2.4), (-5.2, 24.4, 2.6), (3.4, 24.2, 3.0),
+                                   (-3.6, 23.9, 3.9), (-0.9, 23.6, 4.2), (1.9, 24.0, 3.9), (-4.9, 29.0, -3.2),
+                                   (3.2, 29.0, -3.2), (-2.6, 27.4, 4.3), (0.9, 27.8, 4.4))):
+        s = 1.67 + 0.33 * (i % 2)
+        head_c.append(C(x, y, z, s, s, s, hair))
+    head_c += [C(-4.67, 30.67, -4.67, 9.34, 2, 9.34, pix(beanie_brim)),
+               C(-4.5, 32.67, -4.5, 9, 2.33, 9, pix(beanie_knit)),
+               C(-3.67, 35, -3.67, 7.34, 1.33, 7.34, pix(beanie_knit)),
+               C(-2.33, 36.33, -2.33, 4.67, 0.67, 4.67, pix(beanie_knit))]
+    head_c.append(C(-4, 30.67, -4.78, 8, 4.33, 0.05, pix(brand),
+                    back=_clear(), left=_clear(), right=_clear(), top=_clear(), bottom=_clear()))
+    head_p = P('head', (0, 24, 0), head_c)
+
+    # torso: sweater, collar, hem, armholes, lettering, belt
+    body = [C(-5, 18, -2.5, 10, 6, 5, knit), C(-4.5, 13, -2.25, 9, 5, 4.5, knit),
+            C(-2.67, 23.33, -3, 5.34, 1.0, 1, ribbing(RED)), C(-2.67, 23.33, 2, 5.34, 1.0, 1, ribbing(RED)),
+            C(-3.33, 23.67, -2.3, 1, 0.67, 4.6, ribbing(RED)), C(2.33, 23.67, -2.3, 1, 0.67, 4.6, ribbing(RED)),
+            C(-1.67, 23.9, -1.6, 3.34, 0.8, 3.2, flesh),
+            C(-4.67, 12.9, -2.45, 9.34, 1.1, 4.9, ribbing(GREEN, 2.3)),
+            C(-4.75, 11.9, -2.55, 9.5, 1.1, 5.1, leather('231f26')),
+            C(-1.17, 11.75, -2.95, 2.34, 1.4, 0.5, steel_m), C(-0.5, 12.1, -3.1, 1, 0.7, 0.2, black)]
+    body += [C(x, 11.7, -2.75, 0.67, 1.5, 0.3, jeans) for x in (-3.67, 3.0)]
+    body.append(C(-4.5, 17.85, -2.68, 9, 3, 0.05, pix(covenant, ppu=4),
+                  back=_clear(), left=_clear(), right=_clear(), top=_clear(), bottom=_clear()))
+
+    # arms: rounded shoulder, inked upper arm, elbow, forearm, fist
+    arms = []
+    for side, sx in (('right', -1), ('left', 1)):
+        x0 = -10.0 if sx < 0 else 5.0
+        cx = x0 + 2.5
+        rb = (89, 314, 226, 640) if sx < 0 else (1220, 314, 1337, 640)
+        bk = (1391, 314, 1498, 640) if sx < 0 else (857, 314, 959, 640)
+        upper_ink = dict(front=inked(rb), back=inked(bk), left=inked(bk), right=inked(bk))
+        upper = [C(x0, 19.33, -2.5, 5, 4.67, 5, flesh, **upper_ink),
+                 C(x0 + 0.25, 23.9, -2.25, 4.5, 0.43, 4.5, flesh),
+                 C(x0 + 0.3, 18, -2.2, 4.4, 1.33, 4.4, flesh, **upper_ink),
+                 C(cx - 2.67 if sx < 0 else cx + 0.0, 22.6, -2.75, 2.67, 1.0, 5.5, ribbing(GREEN, 2.2))]
+        upper.pop()  # the sweater is sleeveless: no cuff at the shoulder
+        fore = [C(x0 + 0.2, 16.67, -2.3, 4.6, 1.33, 4.6, flesh, **upper_ink),
+                C(x0 + 0.35, 14, -2.15, 4.3, 2.67, 4.3, flesh, **upper_ink)]
+        digits = []
+        if sx < 0:
+            cubes, digits = slasher_claw(-7.5)
+            fore += cubes
+        else:
+            fore += [C(x0 + 0.25, 11.67, -2.25, 4.5, 2.33, 4.5, flesh, **upper_ink),
+                     C(x0 + 0.35, 11, -2.45, 4.3, 1.33, 1.6, flesh),       # curled fingers
+                     C(x0 - 0.05, 11.9, -2.0, 0.8, 1.6, 2.0, flesh)]       # thumb
+            fore += [C(x0 + 1.35 + i * 1.07, 11.05, -2.55, 0.12, 1.2, 0.12, black) for i in range(3)]
+        arms.append(P(f'{side}_arm', (sx * 6, 22, 0), upper,
+                      [P(f'{side}_forearm', (cx, 18, 0), fore, digits)]))
+
+    parts = [P('body', (0, 12, 0), body, [head_p] + arms)]
+
+    # legs: jeans with a knee, bunched ankle, and a proper trainer
+    for side, sx in (('right', -1), ('left', 1)):
+        x0 = -4.1 if sx < 0 else 0.1
+        cx = x0 + 2
+        thigh = [C(x0, 6, -2, 4, 6, 4, jeans)]
+        out = x0 - 0.12 if sx < 0 else x0 + 3.87  # outer face of the shoe
+        shin = [C(x0 + 0.15, 3.33, -1.85, 3.7, 2.9, 3.7, jeans),
+                C(x0 - 0.05, 2.33, -2.1, 4.1, 1.2, 4.2, ribbing(DENIM, 2.6)),
+                C(x0 - 0.05, 0.9, -2.2, 4.1, 1.55, 4.4, black),           # ankle collar
+                C(x0, 0.9, -3.0, 4, 1.0, 1.0, black),                     # toe box
+                C(x0 - 0.1, 0.33, -3.2, 4.2, 0.67, 5.5, white),
+                C(x0 - 0.05, 0, -3.1, 4.1, 0.34, 5.3, cushion),
+                C(x0 + 1.0, 1.9, -2.5, 2, 0.34, 0.4, white), C(x0 + 1.0, 1.35, -2.75, 2, 0.34, 0.4, white)]
+        for k in range(3):                                                # three stripes, stepping up
+            shin.append(C(out, 1.0, -1.7 + k * 1.1, 0.25, 0.8 + 0.35 * k, 0.45, white))
+        parts.append(P(f'{side}_leg', (cx, 12, 0), thigh, [P(f'{side}_shin', (cx, 6, 0), shin)]))
+    return parts
+
+
+def _clear():
+    def fn(f):
+        return rgba(np.zeros((f.h, f.w, 3)), np.zeros((f.h, f.w)))
+    return pix(fn)

@@ -147,8 +147,8 @@ def overlays():
     w, h, x0, y0 = xs.max() - xs.min(), ys.max() - ys.min(), xs.min(), ys.min()
     glow = Image.new('RGB', (256, 256))
     d = ImageDraw.Draw(glow)
-    for fx in (0.36, 0.64):
-        d.ellipse([x0 + w * fx - 7, y0 + h * 0.50 - 5, x0 + w * fx + 7, y0 + h * 0.50 + 5], fill=(255, 40, 30))
+    for fx in (0.35, 0.66):
+        d.ellipse([x0 + w * fx - 7, y0 + h * 0.70 - 5, x0 + w * fx + 7, y0 + h * 0.70 + 5], fill=(255, 40, 30))
     soft = glow.filter(ImageFilter.GaussianBlur(9))
     total = np.asarray(out, np.float32) + np.asarray(soft, np.float32) * 1.6 + np.asarray(glow, np.float32)
     Image.fromarray(np.clip(total, 0, 255).astype(np.uint8)).save(path(A, 'textures/gui/jumpscare.png'))

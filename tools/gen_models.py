@@ -12,6 +12,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from models import MODELS  # noqa: E402
 import weapons  # noqa: E402
+import stalker_art  # noqa: E402
+
+MODELS['night_stalker'] = (stalker_art.stalker,) + MODELS['night_stalker'][1:]
 
 ROOT = os.path.dirname(HERE)
 ASSETS = os.path.join(ROOT, 'src/main/resources/assets/nicoverse')
@@ -178,6 +181,13 @@ def pixels(kind, c, side, w, h, S, rng):
 def paint(mat, side, w, h, S, rng, cube=None):
     """Return an RGBA float array for one cube face."""
     kind, cols = mat['kind'], mat['colors']
+    if kind == 'pix':  # hand-pixelled on its own whole-pixel grid, then blown up
+        face = stalker_art.Face(side, cube, mat['ppu'], rng)
+        tile, lit = mat['fn'](face)
+        ys, xs = (np.arange(h) * face.h) // h, (np.arange(w) * face.w) // w
+        if lit is not None:
+            mat['_glow'] = lit[ys][:, xs]
+        return tile[ys][:, xs]
     c = np.array(cols[0] if cols else (128, 128, 128), np.float32)
     if kind == 'sheet':
         return paint_sheet(mat, side, w, h, S, cube)
@@ -407,6 +417,8 @@ def build(name):
             if mat.get('glow') == 'neon':
                 m = neon_mask(tile)
                 glow[y0:y0 + ph, x0:x0 + pw][m] = tile[m]
+            if mat['kind'] == 'pix' and '_glow' in mat:
+                glow[y0:y0 + ph, x0:x0 + pw] = mat.pop('_glow')
             if c.glow:
                 glow[y0:y0 + ph, x0:x0 + pw] = arr(pw, ph, c.glow)
     return parts, anims, width, height, img(atlas), (img(glow) if glow.any() else None)

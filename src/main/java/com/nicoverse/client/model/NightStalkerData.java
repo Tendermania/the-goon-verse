@@ -11,87 +11,147 @@ import net.minecraft.client.model.geom.builders.*;
 import java.util.Map;
 
 public final class NightStalkerData {
-    public static final boolean GLOW = false;
+    public static final boolean GLOW = true;
 
     public static LayerDefinition layer() {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot().addOrReplaceChild("root", CubeListBuilder.create(), PartPose.offset(0.0F, 24.0F, 0.0F));
         PartDefinition p1 = root.addOrReplaceChild("body", CubeListBuilder.create()
-                .texOffs(70, 0).addBox(-5.0F, -12.0F, -2.5F, 10.0F, 6.0F, 5.0F)
-                .texOffs(0, 18).addBox(-4.5F, -6.0F, -2.25F, 9.0F, 6.0F, 4.5F), PartPose.offset(0.0F, -12.0F, 0.0F));
+                .texOffs(37, 18).addBox(-5.0F, -12.0F, -2.5F, 10.0F, 6.0F, 5.0F)
+                .texOffs(68, 18).addBox(-4.5F, -6.0F, -2.25F, 9.0F, 5.0F, 4.5F)
+                .texOffs(58, 92).addBox(-2.67F, -12.33F, -3.0F, 5.34F, 1.0F, 1.0F)
+                .texOffs(72, 92).addBox(-2.67F, -12.33F, 2.0F, 5.34F, 1.0F, 1.0F)
+                .texOffs(21, 59).addBox(-3.33F, -12.34F, -2.3F, 1.0F, 0.67F, 4.6F)
+                .texOffs(34, 59).addBox(2.33F, -12.34F, -2.3F, 1.0F, 0.67F, 4.6F)
+                .texOffs(19, 81).addBox(-1.67F, -12.7F, -1.6F, 3.34F, 0.8F, 3.2F)
+                .texOffs(47, 59).addBox(-4.67F, -2.0F, -2.45F, 9.34F, 1.1F, 4.9F)
+                .texOffs(58, 42).addBox(-4.75F, -1.0F, -2.55F, 9.5F, 1.1F, 5.1F)
+                .texOffs(86, 92).addBox(-1.17F, -1.15F, -2.95F, 2.34F, 1.4F, 0.5F)
+                .texOffs(20, 96).addBox(-0.5F, -0.8F, -3.1F, 1.0F, 0.7F, 0.2F)
+                .texOffs(93, 92).addBox(-3.67F, -1.2F, -2.75F, 0.67F, 1.5F, 0.3F)
+                .texOffs(96, 92).addBox(3.0F, -1.2F, -2.75F, 0.67F, 1.5F, 0.3F)
+                .texOffs(34, 81).addBox(-4.5F, -8.85F, -2.68F, 9.0F, 3.0F, 0.05F), PartPose.offset(0.0F, -12.0F, 0.0F));
         PartDefinition p2 = p1.addOrReplaceChild("head", CubeListBuilder.create()
                 .texOffs(0, 0).addBox(-4.0F, -9.0F, -4.0F, 8.0F, 9.0F, 8.0F)
-                .texOffs(28, 18).addBox(-5.0F, -6.5F, -2.0F, 1.0F, 3.5F, 7.0F)
-                .texOffs(45, 18).addBox(4.0F, -6.5F, -2.0F, 1.0F, 3.5F, 7.0F)
-                .texOffs(89, 41).addBox(-4.0F, -6.5F, 4.0F, 8.0F, 5.5F, 1.0F)
-                .texOffs(0, 58).addBox(-6.0F, -6.5F, -1.0F, 2.0F, 1.5F, 2.0F)
-                .texOffs(9, 58).addBox(4.0F, -6.0F, 0.0F, 2.0F, 2.0F, 2.0F, new CubeDeformation(0.3F))
-                .texOffs(18, 58).addBox(-5.0F, -3.0F, 1.0F, 2.0F, 2.0F, 2.0F, new CubeDeformation(0.15F))
-                .texOffs(27, 58).addBox(3.0F, -3.0F, 1.0F, 2.0F, 2.0F, 2.0F, new CubeDeformation(0.3F))
-                .texOffs(110, 58).addBox(-4.1951F, -5.2915F, -4.75F, 3.8939F, 0.3F, 0.45F)
-                .texOffs(0, 63).addBox(-4.1951F, -3.1492F, -4.75F, 3.8939F, 0.3F, 0.45F)
-                .texOffs(70, 58).addBox(-4.1951F, -5.2915F, -4.75F, 0.3F, 2.4422F, 0.45F)
-                .texOffs(73, 58).addBox(-0.6012F, -5.2915F, -4.75F, 0.3F, 2.4422F, 0.45F)
-                .texOffs(10, 63).addBox(0.3988F, -5.2915F, -4.75F, 3.8939F, 0.3F, 0.45F)
-                .texOffs(20, 63).addBox(0.3988F, -3.1492F, -4.75F, 3.8939F, 0.3F, 0.45F)
-                .texOffs(76, 58).addBox(0.3988F, -5.2915F, -4.75F, 0.3F, 2.4422F, 0.45F)
-                .texOffs(79, 58).addBox(3.9927F, -5.2915F, -4.75F, 0.3F, 2.4422F, 0.45F)
-                .texOffs(30, 63).addBox(-0.3012F, -4.7867F, -4.75F, 0.7F, 0.35F, 0.45F)
-                .texOffs(73, 50).addBox(-4.3F, -4.7867F, -4.75F, 0.4F, 0.35F, 5.0F)
-                .texOffs(85, 50).addBox(3.9F, -4.7867F, -4.75F, 0.4F, 0.35F, 5.0F)
-                .texOffs(33, 0).addBox(-4.5F, -11.0F, -4.5F, 9.0F, 4.5F, 9.0F)
-                .texOffs(17, 30).addBox(-3.5F, -12.5F, -3.5F, 7.0F, 1.5F, 7.0F), PartPose.offset(0.0F, -12.0F, 0.0F));
+                .texOffs(54, 81).addBox(-4.6F, -4.3F, -1.0F, 0.7F, 2.3F, 1.7F)
+                .texOffs(60, 81).addBox(3.9F, -4.3F, -1.0F, 0.7F, 2.3F, 1.7F)
+                .texOffs(0, 92).addBox(-0.67F, -4.34F, -4.55F, 1.34F, 1.67F, 0.6F)
+                .texOffs(24, 96).addBox(-3.5F, -5.34F, -4.75F, 3.0F, 0.34F, 0.5F)
+                .texOffs(32, 96).addBox(-3.5F, -3.34F, -4.75F, 3.0F, 0.34F, 0.5F)
+                .texOffs(5, 92).addBox(-3.5F, -5.0F, -4.75F, 0.34F, 1.66F, 0.5F)
+                .texOffs(8, 92).addBox(-0.84F, -5.0F, -4.75F, 0.34F, 1.66F, 0.5F)
+                .texOffs(40, 96).addBox(0.5F, -5.34F, -4.75F, 3.0F, 0.34F, 0.5F)
+                .texOffs(48, 96).addBox(0.5F, -3.34F, -4.75F, 3.0F, 0.34F, 0.5F)
+                .texOffs(11, 92).addBox(0.5F, -5.0F, -4.75F, 0.34F, 1.66F, 0.5F)
+                .texOffs(14, 92).addBox(3.16F, -5.0F, -4.75F, 0.34F, 1.66F, 0.5F)
+                .texOffs(56, 96).addBox(-0.5F, -4.67F, -4.75F, 1.0F, 0.34F, 0.5F)
+                .texOffs(60, 96).addBox(-4.35F, -4.67F, -4.6F, 0.85F, 0.34F, 0.5F)
+                .texOffs(64, 96).addBox(3.5F, -4.67F, -4.6F, 0.85F, 0.34F, 0.5F)
+                .texOffs(66, 81).addBox(-4.45F, -4.67F, -4.3F, 0.34F, 0.34F, 3.4F)
+                .texOffs(75, 81).addBox(4.11F, -4.67F, -4.3F, 0.34F, 0.34F, 3.4F)
+                .texOffs(33, 0).addBox(-5.0F, -6.7F, -2.0F, 1.0F, 4.7F, 6.5F)
+                .texOffs(49, 0).addBox(4.0F, -6.7F, -2.0F, 1.0F, 4.7F, 6.5F)
+                .texOffs(0, 42).addBox(-4.6F, -6.7F, 4.0F, 9.2F, 6.0F, 1.2F)
+                .texOffs(84, 81).addBox(-5.9F, -5.27F, -1.4F, 1.67F, 1.67F, 1.67F)
+                .texOffs(92, 81).addBox(-5.6F, -3.6F, 0.8F, 2.0F, 2.0F, 2.0F)
+                .texOffs(101, 81).addBox(-5.8F, -4.07F, 2.6F, 1.67F, 1.67F, 1.67F)
+                .texOffs(109, 81).addBox(4.2F, -5.9F, -0.8F, 2.0F, 2.0F, 2.0F)
+                .texOffs(118, 81).addBox(4.0F, -3.07F, 0.2F, 1.67F, 1.67F, 1.67F)
+                .texOffs(0, 87).addBox(4.1F, -4.6F, 2.4F, 2.0F, 2.0F, 2.0F)
+                .texOffs(9, 87).addBox(-5.2F, -2.07F, 2.6F, 1.67F, 1.67F, 1.67F)
+                .texOffs(17, 87).addBox(3.4F, -2.2F, 3.0F, 2.0F, 2.0F, 2.0F)
+                .texOffs(26, 87).addBox(-3.6F, -1.57F, 3.9F, 1.67F, 1.67F, 1.67F)
+                .texOffs(34, 87).addBox(-0.9F, -1.6F, 4.2F, 2.0F, 2.0F, 2.0F)
+                .texOffs(43, 87).addBox(1.9F, -1.67F, 3.9F, 1.67F, 1.67F, 1.67F)
+                .texOffs(51, 87).addBox(-4.9F, -7.0F, -3.2F, 2.0F, 2.0F, 2.0F)
+                .texOffs(60, 87).addBox(3.2F, -6.67F, -3.2F, 1.67F, 1.67F, 1.67F)
+                .texOffs(68, 87).addBox(-2.6F, -5.4F, 4.3F, 2.0F, 2.0F, 2.0F)
+                .texOffs(77, 87).addBox(0.9F, -5.47F, 4.4F, 1.67F, 1.67F, 1.67F)
+                .texOffs(65, 0).addBox(-4.67F, -8.67F, -4.67F, 9.34F, 2.0F, 9.34F)
+                .texOffs(0, 18).addBox(-4.5F, -11.0F, -4.5F, 9.0F, 2.33F, 9.0F)
+                .texOffs(55, 31).addBox(-3.67F, -12.33F, -3.67F, 7.34F, 1.33F, 7.34F)
+                .texOffs(77, 59).addBox(-2.33F, -13.0F, -2.33F, 4.67F, 0.67F, 4.67F)
+                .texOffs(76, 74).addBox(-4.0F, -11.0F, -4.78F, 8.0F, 4.33F, 0.05F), PartPose.offset(0.0F, -12.0F, 0.0F));
         PartDefinition p3 = p1.addOrReplaceChild("right_arm", CubeListBuilder.create()
-                .texOffs(62, 18).addBox(-4.0F, -2.0F, -2.5F, 5.0F, 6.0F, 5.0F), PartPose.offset(-6.0F, -10.0F, 0.0F));
+                .texOffs(96, 18).addBox(-4.0F, -2.0F, -2.5F, 5.0F, 4.67F, 5.0F)
+                .texOffs(94, 74).addBox(-3.75F, -2.33F, -2.25F, 4.5F, 0.43F, 4.5F)
+                .texOffs(97, 59).addBox(-3.7F, 2.67F, -2.2F, 4.4F, 1.33F, 4.4F), PartPose.offset(-6.0F, -10.0F, 0.0F));
         PartDefinition p4 = p3.addOrReplaceChild("right_forearm", CubeListBuilder.create()
-                .texOffs(46, 30).addBox(-2.25F, 0.0F, -2.25F, 4.5F, 4.0F, 4.5F)
-                .texOffs(65, 30).addBox(-2.8F, 3.8F, -2.8F, 5.6F, 3.4F, 5.6F)
-                .texOffs(97, 50).addBox(-2.7F, 3.3F, -2.7F, 5.4F, 0.6F, 5.4F)
-                .texOffs(0, 41).addBox(-3.1F, 3.6F, -3.1F, 6.2F, 1.0F, 6.2F)
-                .texOffs(0, 50).addBox(-3.0F, 6.5F, -3.0F, 6.0F, 0.9F, 6.0F), PartPose.offset(-1.5F, 4.0F, 0.0F));
+                .texOffs(0, 67).addBox(-2.3F, 0.0F, -2.3F, 4.6F, 1.33F, 4.6F)
+                .texOffs(89, 42).addBox(-2.15F, 1.33F, -2.15F, 4.3F, 2.67F, 4.3F)
+                .texOffs(86, 31).addBox(-2.8F, 3.8F, -2.8F, 5.6F, 3.4F, 5.6F)
+                .texOffs(20, 67).addBox(-2.7F, 3.3F, -2.7F, 5.4F, 0.6F, 5.4F)
+                .texOffs(22, 42).addBox(-3.1F, 3.6F, -3.1F, 6.2F, 1.0F, 6.2F)
+                .texOffs(0, 51).addBox(-3.0F, 6.5F, -3.0F, 6.0F, 0.9F, 6.0F), PartPose.offset(-1.5F, 4.0F, 0.0F));
         PartDefinition p5 = p4.addOrReplaceChild("finger0", CubeListBuilder.create()
-                .texOffs(36, 58).addBox(-0.55F, -0.1F, -0.8F, 1.1F, 2.4F, 1.5F), PartPose.offset(-2.15F, 7.2F, -0.8F));
+                .texOffs(85, 87).addBox(-0.55F, -0.1F, -0.8F, 1.1F, 2.4F, 1.5F), PartPose.offset(-2.15F, 7.2F, -0.8F));
         PartDefinition p6 = p5.addOrReplaceChild("finger0b", CubeListBuilder.create()
-                .texOffs(25, 50).addBox(-0.3F, -0.1F, -0.6F, 0.6F, 5.4F, 1.1F)
-                .texOffs(82, 58).addBox(-0.2F, 5.1F, 0.0F, 0.4F, 1.8F, 0.9F)
-                .texOffs(86, 58).addBox(-0.12F, 6.7F, 0.6F, 0.24F, 1.4F, 0.7F), PartPose.offsetAndRotation(0.0F, 2.1F, -0.1F, 0.5585F, 0.0F, 0.0F));
+                .texOffs(25, 51).addBox(-0.3F, -0.1F, -0.6F, 0.6F, 5.4F, 1.1F)
+                .texOffs(17, 92).addBox(-0.2F, 5.1F, 0.0F, 0.4F, 1.8F, 0.9F)
+                .texOffs(21, 92).addBox(-0.12F, 6.7F, 0.6F, 0.24F, 1.4F, 0.7F), PartPose.offsetAndRotation(0.0F, 2.1F, -0.1F, 0.1396F, 0.0F, 0.0F));
         PartDefinition p7 = p4.addOrReplaceChild("finger1", CubeListBuilder.create()
-                .texOffs(43, 58).addBox(-0.55F, -0.1F, -0.8F, 1.1F, 2.4F, 1.5F), PartPose.offset(-0.72F, 7.2F, -0.8F));
+                .texOffs(92, 87).addBox(-0.55F, -0.1F, -0.8F, 1.1F, 2.4F, 1.5F), PartPose.offset(-0.72F, 7.2F, -0.8F));
         PartDefinition p8 = p7.addOrReplaceChild("finger1b", CubeListBuilder.create()
-                .texOffs(26, 41).addBox(-0.3F, -0.1F, -0.6F, 0.6F, 6.4F, 1.1F)
-                .texOffs(89, 58).addBox(-0.2F, 6.1F, 0.0F, 0.4F, 1.8F, 0.9F)
-                .texOffs(93, 58).addBox(-0.12F, 7.7F, 0.6F, 0.24F, 1.4F, 0.7F), PartPose.offsetAndRotation(0.0F, 2.1F, -0.1F, 0.5585F, 0.0F, 0.0F));
+                .texOffs(48, 42).addBox(-0.3F, -0.1F, -0.6F, 0.6F, 6.4F, 1.1F)
+                .texOffs(24, 92).addBox(-0.2F, 6.1F, 0.0F, 0.4F, 1.8F, 0.9F)
+                .texOffs(28, 92).addBox(-0.12F, 7.7F, 0.6F, 0.24F, 1.4F, 0.7F), PartPose.offsetAndRotation(0.0F, 2.1F, -0.1F, 0.1396F, 0.0F, 0.0F));
         PartDefinition p9 = p4.addOrReplaceChild("finger2", CubeListBuilder.create()
-                .texOffs(50, 58).addBox(-0.55F, -0.1F, -0.8F, 1.1F, 2.4F, 1.5F), PartPose.offset(0.72F, 7.2F, -0.8F));
+                .texOffs(99, 87).addBox(-0.55F, -0.1F, -0.8F, 1.1F, 2.4F, 1.5F), PartPose.offset(0.72F, 7.2F, -0.8F));
         PartDefinition p10 = p9.addOrReplaceChild("finger2b", CubeListBuilder.create()
-                .texOffs(31, 41).addBox(-0.3F, -0.1F, -0.6F, 0.6F, 6.6F, 1.1F)
-                .texOffs(96, 58).addBox(-0.2F, 6.3F, 0.0F, 0.4F, 1.8F, 0.9F)
-                .texOffs(100, 58).addBox(-0.12F, 7.9F, 0.6F, 0.24F, 1.4F, 0.7F), PartPose.offsetAndRotation(0.0F, 2.1F, -0.1F, 0.5585F, 0.0F, 0.0F));
+                .texOffs(53, 42).addBox(-0.3F, -0.1F, -0.6F, 0.6F, 6.6F, 1.1F)
+                .texOffs(31, 92).addBox(-0.2F, 6.3F, 0.0F, 0.4F, 1.8F, 0.9F)
+                .texOffs(35, 92).addBox(-0.12F, 7.9F, 0.6F, 0.24F, 1.4F, 0.7F), PartPose.offsetAndRotation(0.0F, 2.1F, -0.1F, 0.1396F, 0.0F, 0.0F));
         PartDefinition p11 = p4.addOrReplaceChild("finger3", CubeListBuilder.create()
-                .texOffs(57, 58).addBox(-0.55F, -0.1F, -0.8F, 1.1F, 2.4F, 1.5F), PartPose.offset(2.15F, 7.2F, -0.8F));
+                .texOffs(106, 87).addBox(-0.55F, -0.1F, -0.8F, 1.1F, 2.4F, 1.5F), PartPose.offset(2.15F, 7.2F, -0.8F));
         PartDefinition p12 = p11.addOrReplaceChild("finger3b", CubeListBuilder.create()
-                .texOffs(30, 50).addBox(-0.3F, -0.1F, -0.6F, 0.6F, 5.7F, 1.1F)
-                .texOffs(103, 58).addBox(-0.2F, 5.4F, 0.0F, 0.4F, 1.8F, 0.9F)
-                .texOffs(107, 58).addBox(-0.12F, 7F, 0.6F, 0.24F, 1.4F, 0.7F), PartPose.offsetAndRotation(0.0F, 2.1F, -0.1F, 0.5585F, 0.0F, 0.0F));
+                .texOffs(30, 51).addBox(-0.3F, -0.1F, -0.6F, 0.6F, 5.7F, 1.1F)
+                .texOffs(38, 92).addBox(-0.2F, 5.4F, 0.0F, 0.4F, 1.8F, 0.9F)
+                .texOffs(42, 92).addBox(-0.12F, 7F, 0.6F, 0.24F, 1.4F, 0.7F), PartPose.offsetAndRotation(0.0F, 2.1F, -0.1F, 0.1396F, 0.0F, 0.0F));
         PartDefinition p13 = p4.addOrReplaceChild("thumb", CubeListBuilder.create()
-                .texOffs(64, 58).addBox(-0.5F, -0.2F, -0.8F, 1.1F, 2.6F, 1.4F), PartPose.offset(3.1F, 5.8F, -1.8F));
+                .texOffs(113, 87).addBox(-0.5F, -0.2F, -0.8F, 1.1F, 2.6F, 1.4F), PartPose.offset(3.1F, 5.8F, -1.8F));
         PartDefinition p14 = p13.addOrReplaceChild("thumbb", CubeListBuilder.create()
-                .texOffs(120, 50).addBox(-0.25F, -0.1F, -0.5F, 0.5F, 4.6F, 1.0F), PartPose.offsetAndRotation(0.05F, 2.3F, -0.1F, 0.5585F, 0.0F, 0.0F));
+                .texOffs(43, 67).addBox(-0.25F, -0.1F, -0.5F, 0.5F, 4.6F, 1.0F), PartPose.offsetAndRotation(0.05F, 2.3F, -0.1F, 0.1396F, 0.0F, 0.0F));
         PartDefinition p15 = p1.addOrReplaceChild("left_arm", CubeListBuilder.create()
-                .texOffs(83, 18).addBox(-1.0F, -2.0F, -2.5F, 5.0F, 6.0F, 5.0F), PartPose.offset(6.0F, -10.0F, 0.0F));
+                .texOffs(0, 31).addBox(-1.0F, -2.0F, -2.5F, 5.0F, 4.67F, 5.0F)
+                .texOffs(0, 81).addBox(-0.75F, -2.33F, -2.25F, 4.5F, 0.43F, 4.5F)
+                .texOffs(47, 67).addBox(-0.7F, 2.67F, -2.2F, 4.4F, 1.33F, 4.4F), PartPose.offset(6.0F, -10.0F, 0.0F));
         PartDefinition p16 = p15.addOrReplaceChild("left_forearm", CubeListBuilder.create()
-                .texOffs(89, 30).addBox(-2.25F, 0.0F, -2.25F, 4.5F, 4.0F, 4.5F)
-                .texOffs(36, 41).addBox(-2.5F, 4.0F, -2.5F, 5.0F, 3.0F, 5.0F), PartPose.offset(1.5F, 4.0F, 0.0F));
+                .texOffs(66, 67).addBox(-2.3F, 0.0F, -2.3F, 4.6F, 1.33F, 4.6F)
+                .texOffs(35, 51).addBox(-2.15F, 1.33F, -2.15F, 4.3F, 2.67F, 4.3F)
+                .texOffs(54, 51).addBox(-2.25F, 4.0F, -2.25F, 4.5F, 2.33F, 4.5F)
+                .texOffs(45, 92).addBox(-2.15F, 5.67F, -2.45F, 4.3F, 1.33F, 1.6F)
+                .texOffs(119, 87).addBox(-2.55F, 4.5F, -2.0F, 0.8F, 1.6F, 2.0F)
+                .texOffs(99, 92).addBox(-1.15F, 5.75F, -2.55F, 0.12F, 1.2F, 0.12F)
+                .texOffs(101, 92).addBox(-0.08F, 5.75F, -2.55F, 0.12F, 1.2F, 0.12F)
+                .texOffs(103, 92).addBox(0.99F, 5.75F, -2.55F, 0.12F, 1.2F, 0.12F), PartPose.offset(1.5F, 4.0F, 0.0F));
         PartDefinition p17 = root.addOrReplaceChild("right_leg", CubeListBuilder.create()
-                .texOffs(104, 18).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 6.0F, 4.0F), PartPose.offset(-2.1F, -12.0F, 0.0F));
+                .texOffs(21, 31).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 6.0F, 4.0F), PartPose.offset(-2.1F, -12.0F, 0.0F));
         PartDefinition p18 = p17.addOrReplaceChild("right_shin", CubeListBuilder.create()
-                .texOffs(57, 41).addBox(-1.8F, 0.0F, -1.8F, 3.6F, 4.0F, 3.6F)
-                .texOffs(35, 50).addBox(-2.0F, 4.0F, -3.0F, 4.0F, 2.0F, 5.0F), PartPose.offset(0.0F, 6.0F, 0.0F));
+                .texOffs(73, 51).addBox(-1.85F, -0.23F, -1.85F, 3.7F, 2.9F, 3.7F)
+                .texOffs(86, 67).addBox(-2.05F, 2.47F, -2.1F, 4.1F, 1.2F, 4.2F)
+                .texOffs(104, 67).addBox(-2.05F, 3.55F, -2.2F, 4.1F, 1.55F, 4.4F)
+                .texOffs(105, 92).addBox(-2.0F, 4.1F, -3.0F, 4.0F, 1.0F, 1.0F)
+                .texOffs(89, 51).addBox(-2.1F, 5.0F, -3.2F, 4.2F, 0.67F, 5.5F)
+                .texOffs(0, 74).addBox(-2.05F, 5.66F, -3.1F, 4.1F, 0.34F, 5.3F)
+                .texOffs(68, 96).addBox(-1.0F, 3.76F, -2.5F, 2.0F, 0.34F, 0.4F)
+                .texOffs(74, 96).addBox(-1.0F, 4.31F, -2.75F, 2.0F, 0.34F, 0.4F)
+                .texOffs(116, 92).addBox(-2.12F, 4.2F, -1.7F, 0.25F, 0.8F, 0.45F)
+                .texOffs(119, 92).addBox(-2.12F, 3.85F, -0.6F, 0.25F, 1.15F, 0.45F)
+                .texOffs(122, 92).addBox(-2.12F, 3.5F, 0.5F, 0.25F, 1.5F, 0.45F), PartPose.offset(0.0F, 6.0F, 0.0F));
         PartDefinition p19 = root.addOrReplaceChild("left_leg", CubeListBuilder.create()
-                .texOffs(0, 30).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 6.0F, 4.0F), PartPose.offset(2.1F, -12.0F, 0.0F));
+                .texOffs(38, 31).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 6.0F, 4.0F), PartPose.offset(2.1F, -12.0F, 0.0F));
         PartDefinition p20 = p19.addOrReplaceChild("left_shin", CubeListBuilder.create()
-                .texOffs(73, 41).addBox(-1.8F, 0.0F, -1.8F, 3.6F, 4.0F, 3.6F)
-                .texOffs(54, 50).addBox(-2.0F, 4.0F, -3.0F, 4.0F, 2.0F, 5.0F), PartPose.offset(0.0F, 6.0F, 0.0F));
+                .texOffs(110, 51).addBox(-1.85F, -0.23F, -1.85F, 3.7F, 2.9F, 3.7F)
+                .texOffs(20, 74).addBox(-2.05F, 2.47F, -2.1F, 4.1F, 1.2F, 4.2F)
+                .texOffs(38, 74).addBox(-2.05F, 3.55F, -2.2F, 4.1F, 1.55F, 4.4F)
+                .texOffs(0, 96).addBox(-2.0F, 4.1F, -3.0F, 4.0F, 1.0F, 1.0F)
+                .texOffs(0, 59).addBox(-2.1F, 5.0F, -3.2F, 4.2F, 0.67F, 5.5F)
+                .texOffs(56, 74).addBox(-2.05F, 5.66F, -3.1F, 4.1F, 0.34F, 5.3F)
+                .texOffs(80, 96).addBox(-1.0F, 3.76F, -2.5F, 2.0F, 0.34F, 0.4F)
+                .texOffs(86, 96).addBox(-1.0F, 4.31F, -2.75F, 2.0F, 0.34F, 0.4F)
+                .texOffs(11, 96).addBox(1.87F, 4.2F, -1.7F, 0.25F, 0.8F, 0.45F)
+                .texOffs(14, 96).addBox(1.87F, 3.85F, -0.6F, 0.25F, 1.15F, 0.45F)
+                .texOffs(17, 96).addBox(1.87F, 3.5F, 0.5F, 0.25F, 1.5F, 0.45F), PartPose.offset(0.0F, 6.0F, 0.0F));
         return LayerDefinition.create(mesh, 128, 128);
     }
 
@@ -114,21 +174,21 @@ public final class NightStalkerData {
             .addAnimation("right_leg", new AnimationChannel(AnimationChannel.Targets.POSITION,
                 new Keyframe(0.0F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.5F, KeyframeAnimations.posVec(0.0F, 0.45F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(3.0F, KeyframeAnimations.posVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("finger0", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                new Keyframe(0.0F, KeyframeAnimations.degreeVec(10.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.375F, KeyframeAnimations.degreeVec(16.364F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.75F, KeyframeAnimations.degreeVec(19.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.125F, KeyframeAnimations.degreeVec(16.364F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.5F, KeyframeAnimations.degreeVec(10F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.875F, KeyframeAnimations.degreeVec(3.636F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.25F, KeyframeAnimations.degreeVec(1.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.625F, KeyframeAnimations.degreeVec(3.636F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(3.0F, KeyframeAnimations.degreeVec(10F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(2.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.375F, KeyframeAnimations.degreeVec(4.8284F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.75F, KeyframeAnimations.degreeVec(6.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.125F, KeyframeAnimations.degreeVec(4.8284F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.5F, KeyframeAnimations.degreeVec(2F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.875F, KeyframeAnimations.degreeVec(-0.8284F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.25F, KeyframeAnimations.degreeVec(-2.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.625F, KeyframeAnimations.degreeVec(-0.8284F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(3.0F, KeyframeAnimations.degreeVec(2F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("finger0b", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                new Keyframe(0.0F, KeyframeAnimations.degreeVec(12.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.375F, KeyframeAnimations.degreeVec(19.6368F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.75F, KeyframeAnimations.degreeVec(22.8F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.125F, KeyframeAnimations.degreeVec(19.6368F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.5F, KeyframeAnimations.degreeVec(12F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.875F, KeyframeAnimations.degreeVec(4.3632F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.25F, KeyframeAnimations.degreeVec(1.2F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.625F, KeyframeAnimations.degreeVec(4.3632F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(3.0F, KeyframeAnimations.degreeVec(12F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(2.4F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.375F, KeyframeAnimations.degreeVec(5.7941F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.75F, KeyframeAnimations.degreeVec(7.2F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.125F, KeyframeAnimations.degreeVec(5.7941F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.5F, KeyframeAnimations.degreeVec(2.4F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.875F, KeyframeAnimations.degreeVec(-0.9941F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.25F, KeyframeAnimations.degreeVec(-2.4F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.625F, KeyframeAnimations.degreeVec(-0.9941F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(3.0F, KeyframeAnimations.degreeVec(2.4F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("finger1", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                new Keyframe(0.0F, KeyframeAnimations.degreeVec(2.9501F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.375F, KeyframeAnimations.degreeVec(8.9708F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.75F, KeyframeAnimations.degreeVec(15.5945F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.125F, KeyframeAnimations.degreeVec(18.941F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.5F, KeyframeAnimations.degreeVec(17.0499F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.875F, KeyframeAnimations.degreeVec(11.0292F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.25F, KeyframeAnimations.degreeVec(4.4055F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.625F, KeyframeAnimations.degreeVec(1.059F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(3.0F, KeyframeAnimations.degreeVec(2.9501F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-1.1333F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.375F, KeyframeAnimations.degreeVec(1.5426F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.75F, KeyframeAnimations.degreeVec(4.4864F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.125F, KeyframeAnimations.degreeVec(5.9738F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.5F, KeyframeAnimations.degreeVec(5.1333F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.875F, KeyframeAnimations.degreeVec(2.4574F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.25F, KeyframeAnimations.degreeVec(-0.4864F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.625F, KeyframeAnimations.degreeVec(-1.9738F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(3.0F, KeyframeAnimations.degreeVec(-1.1333F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("finger1b", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                new Keyframe(0.0F, KeyframeAnimations.degreeVec(3.5401F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.375F, KeyframeAnimations.degreeVec(10.765F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.75F, KeyframeAnimations.degreeVec(18.7134F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.125F, KeyframeAnimations.degreeVec(22.7292F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.5F, KeyframeAnimations.degreeVec(20.4599F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.875F, KeyframeAnimations.degreeVec(13.235F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.25F, KeyframeAnimations.degreeVec(5.2866F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.625F, KeyframeAnimations.degreeVec(1.2708F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(3.0F, KeyframeAnimations.degreeVec(3.5401F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-1.36F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.375F, KeyframeAnimations.degreeVec(1.8511F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.75F, KeyframeAnimations.degreeVec(5.3837F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.125F, KeyframeAnimations.degreeVec(7.1685F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.5F, KeyframeAnimations.degreeVec(6.16F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.875F, KeyframeAnimations.degreeVec(2.9489F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.25F, KeyframeAnimations.degreeVec(-0.5837F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.625F, KeyframeAnimations.degreeVec(-2.3685F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(3.0F, KeyframeAnimations.degreeVec(-1.36F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("finger2", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                new Keyframe(0.0F, KeyframeAnimations.degreeVec(1.2354F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.375F, KeyframeAnimations.degreeVec(2.3566F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.75F, KeyframeAnimations.degreeVec(7.9552F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.125F, KeyframeAnimations.degreeVec(14.7516F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.5F, KeyframeAnimations.degreeVec(18.7646F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.875F, KeyframeAnimations.degreeVec(17.6434F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.25F, KeyframeAnimations.degreeVec(12.0448F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.625F, KeyframeAnimations.degreeVec(5.2484F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(3.0F, KeyframeAnimations.degreeVec(1.2354F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-1.8954F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.375F, KeyframeAnimations.degreeVec(-1.3971F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.75F, KeyframeAnimations.degreeVec(1.0912F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.125F, KeyframeAnimations.degreeVec(4.1118F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.5F, KeyframeAnimations.degreeVec(5.8954F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.875F, KeyframeAnimations.degreeVec(5.3971F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.25F, KeyframeAnimations.degreeVec(2.9088F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.625F, KeyframeAnimations.degreeVec(-0.1118F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(3.0F, KeyframeAnimations.degreeVec(-1.8954F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("finger2b", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                new Keyframe(0.0F, KeyframeAnimations.degreeVec(1.4824F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.375F, KeyframeAnimations.degreeVec(2.8279F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.75F, KeyframeAnimations.degreeVec(9.5462F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.125F, KeyframeAnimations.degreeVec(17.7019F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.5F, KeyframeAnimations.degreeVec(22.5176F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.875F, KeyframeAnimations.degreeVec(21.1721F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.25F, KeyframeAnimations.degreeVec(14.4538F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.625F, KeyframeAnimations.degreeVec(6.2981F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(3.0F, KeyframeAnimations.degreeVec(1.4824F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(-2.2745F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.375F, KeyframeAnimations.degreeVec(-1.6765F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.75F, KeyframeAnimations.degreeVec(1.3094F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.125F, KeyframeAnimations.degreeVec(4.9342F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.5F, KeyframeAnimations.degreeVec(7.0745F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.875F, KeyframeAnimations.degreeVec(6.4765F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.25F, KeyframeAnimations.degreeVec(3.4906F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.625F, KeyframeAnimations.degreeVec(-0.1342F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(3.0F, KeyframeAnimations.degreeVec(-2.2745F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("finger3", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                new Keyframe(0.0F, KeyframeAnimations.degreeVec(6.1536F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.375F, KeyframeAnimations.degreeVec(1.5267F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.75F, KeyframeAnimations.degreeVec(1.8634F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.125F, KeyframeAnimations.degreeVec(6.9663F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.5F, KeyframeAnimations.degreeVec(13.8464F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.875F, KeyframeAnimations.degreeVec(18.4733F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.25F, KeyframeAnimations.degreeVec(18.1366F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.625F, KeyframeAnimations.degreeVec(13.0337F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(3.0F, KeyframeAnimations.degreeVec(6.1536F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(0.2905F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.375F, KeyframeAnimations.degreeVec(-1.7659F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.75F, KeyframeAnimations.degreeVec(-1.6163F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.125F, KeyframeAnimations.degreeVec(0.6517F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.5F, KeyframeAnimations.degreeVec(3.7095F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.875F, KeyframeAnimations.degreeVec(5.7659F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.25F, KeyframeAnimations.degreeVec(5.6163F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.625F, KeyframeAnimations.degreeVec(3.3483F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(3.0F, KeyframeAnimations.degreeVec(0.2905F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("finger3b", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                new Keyframe(0.0F, KeyframeAnimations.degreeVec(7.3843F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.375F, KeyframeAnimations.degreeVec(1.832F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.75F, KeyframeAnimations.degreeVec(2.236F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.125F, KeyframeAnimations.degreeVec(8.3596F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.5F, KeyframeAnimations.degreeVec(16.6157F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.875F, KeyframeAnimations.degreeVec(22.168F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.25F, KeyframeAnimations.degreeVec(21.764F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.625F, KeyframeAnimations.degreeVec(15.6404F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(3.0F, KeyframeAnimations.degreeVec(7.3843F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
+                new Keyframe(0.0F, KeyframeAnimations.degreeVec(0.3486F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.375F, KeyframeAnimations.degreeVec(-2.1191F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(0.75F, KeyframeAnimations.degreeVec(-1.9395F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.125F, KeyframeAnimations.degreeVec(0.7821F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.5F, KeyframeAnimations.degreeVec(4.4514F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(1.875F, KeyframeAnimations.degreeVec(6.9191F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.25F, KeyframeAnimations.degreeVec(6.7395F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(2.625F, KeyframeAnimations.degreeVec(4.0179F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM), new Keyframe(3.0F, KeyframeAnimations.degreeVec(0.3486F, 0.0F, 0.0F), AnimationChannel.Interpolations.CATMULLROM)))
             .build();
     }
 

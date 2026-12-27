@@ -584,7 +584,7 @@ def nightmare_claw():
     m.box(0, 4.6, 0, 7.2, 2.4, 3.2, leather)
     for y in (-0.4, 4.4):
         m.box(0, y, 0, 6, 0.8, 4.4, brass)
-    # worn on the fist, not held: the blades run on from the knuckles and hook towards the back
+    # worn on the fist, not held: the blades run straight on from the knuckles
     worn = entry_for((-90, 0, 0), [0, -1.3, -3.7], 0.85)
     ahead = entry_for((-55, 0, 0), [1.13, 3.2, 1.13], 0.62)
     m.hands = {'thirdperson_righthand': worn, 'thirdperson_lefthand': worn,
@@ -592,8 +592,8 @@ def nightmare_claw():
     for i, x in enumerate((-2.9, -1, 1, 2.9)):
         lift = (0, 1.4, 1.4, 0.2)[i]
         m.box(x, 7, 0, 1.4, 2, 1.8, brass).box(x, 9, 0, 1, 7 + lift, 1.2, steel)
-        m.tilt(x, 16 + lift, 0.9, 5, 1, steel, -22.5, axis='x', pivot=(x, 16 + lift))
-        m.tilt(x, 20.4 + lift, 0.5, 3, 0.6, M('f4f8ff'), -45, axis='x', z=-2.3, pivot=(x, 20.4 + lift))
+        m.box(x, 16 + lift, 0, 0.9, 5, 1, steel)  # straight blade, only the tip leans
+        m.tilt(x, 21 + lift, 0.5, 3, 0.6, M('f4f8ff'), -22.5, axis='x', pivot=(x, 21 + lift))
     return m
 
 

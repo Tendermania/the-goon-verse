@@ -677,10 +677,10 @@ def slasher_claw(cx):
                  C(x - 0.2, 1.8 - long, -0.9, 0.4, 1.8, 0.9, steel),
                  C(x - 0.12, 0.6 - long, -0.3, 0.24, 1.4, 0.7, W('f4f8ff', 'metal'))]
         digits.append(P(f'finger{i}', (x, 10.8, -0.8), [C(x - 0.55, 8.5, -1.6, 1.1, 2.4, 1.5, brass)],
-                        [P(f'finger{i}b', (x, 8.7, -0.9), blade, rot=(32, 0, 0))]))
+                        [P(f'finger{i}b', (x, 8.7, -0.9), blade, rot=(8, 0, 0))]))
     tx = cx + 3.1
     digits.append(P('thumb', (tx, 12.2, -1.8), [C(tx - 0.5, 9.8, -2.6, 1.1, 2.6, 1.4, brass)],
-                    [P('thumbb', (tx + 0.05, 9.9, -1.9), [C(tx - 0.2, 5.4, -2.4, 0.5, 4.6, 1, steel)], rot=(32, 0, 0))]))
+                    [P('thumbb', (tx + 0.05, 9.9, -1.9), [C(tx - 0.2, 5.4, -2.4, 0.5, 4.6, 1, steel)], rot=(8, 0, 0))]))
     return cubes, digits
 
 
@@ -1180,7 +1180,7 @@ MODELS = {
     'golden_king': (goldking, 12, {'idle': SIT, 'wave': WAVE}),
     'geek_squad': (geek, 12, {'idle': IDLE, 'attack': PUNCH, 'cast': CAST, 'fly': FLY}),
     'night_stalker': (stalker, 12, {
-        'idle': flex(IDLE, 9, 10), 'attack': hands(SWIPE, (0, 0), (0.2, -38), (0.34, -46), (0.44, 62), (0.7, 48), (0.9, 0)),
+        'idle': flex(IDLE, 4, 2), 'attack': hands(SWIPE, (0, 0), (0.2, -38), (0.34, -46), (0.44, 62), (0.7, 48), (0.9, 0)),
         'slash': hands(CLAWS, (0, 0), (0.4, -48), (0.6, 66), (0.85, -48), (1.1, 66), (1.35, 44), (1.7, 0)),
         'souls': hands(SOULS, (0, 0), (0.6, -30), (1.0, 34), (1.4, -34), (1.9, 36), (2.4, -36), (2.9, 40), (3.4, -40),
                        (4.0, 46), (4.6, -50), (5.0, 74), (5.4, 60), (6.0, 0)),
