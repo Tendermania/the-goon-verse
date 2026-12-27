@@ -299,7 +299,7 @@ def stalker():
     base_legs(a, M('252330', 'cloth'), black, steel)
     a.box('leggings', 'body', -4.7, 12, -2.85, 9.4, 2.7, 5.7, M('605d74', 'plate'))                         # belt behind the buckle
     a.pair('leggings', 'leg', -4.6, 9, -2.7, 5, 1.2, 5.4, M('b01c24'))
-    a.pair('leggings', 'leg', -4.2, 5.6, -3.1, 4, 3, 1.2, black)         # centred on the leg
+    a.pair('leggings', 'leg', -4.4, 5.6, -3.1, 4.4, 3, 1.2, black)         # centred on the leg
     base_boots(a, M('2e2a38', 'plate', '50485c'), M('c8ccd8', 'metal'), M('6a1420', 'plate', '2a0810'))
     return a
 
@@ -550,9 +550,22 @@ def grain(art, style, rng, smooth=False):
 SMOOTH = ('tweed',)
 
 
+def centre_seam(a):
+    """End every leg layer that reaches the middle on the same line, so the two legs meet in one straight seam."""
+    for slot in ('leggings', 'boots'):
+        for part, side in (('right_leg', -1), ('left_leg', 1)):
+            for c in a.parts[slot][part]:
+                (x, y, z), (w, h, d) = c.o, c.s
+                inner = x + w if side < 0 else x
+                if side * inner < 0.3:  # reaches, or all but reaches, the middle
+                    c.o, c.s = (x if side < 0 else 0, y, z), (-x if side < 0 else x + w, h, d)
+
+
 def build(name):
     a = SETS[name]()
     detail(a, light=name in PLAIN, **DETAIL[name]())
+    if name == 'dreamweave':
+        centre_seam(a)
     cubes = [c for s in SLOTS for p in PIVOT for c in a.parts[s][p]]
     width = 128
     pos, height = pack(cubes, width)
