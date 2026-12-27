@@ -270,20 +270,19 @@ def _without_glasses(a):
 
 
 def _tidy(a):
-    """Hand touch-ups on the 32x36 face: clean edges and eye corners, solid flat brows."""
+    """Hand touch-ups on the 32x36 face: clean edges and eye corners."""
     a[10:, 0], a[10:, -1] = a[10:, 2], a[10:, -3]           # hair from the sheet left a black strip
     a[10:, 1], a[10:, -2] = a[10:, 2], a[10:, -3]
     skin_px = np.median(a[10:12, 8:24].reshape(-1, 3), axis=0)
-    grain = np.random.default_rng(7).choice((0.95, 1.0, 1.05), (36, 32))[..., None]
-    a[10:17, 1:31] = (skin_px * grain)[10:17, 1:31]         # brow area, clean
     dark = a.sum(axis=2) < 210                              # creases left by the painted frames
     dark[:, :10] = dark[:, 22:] = False
-    dark[:17] = dark[22:] = False
+    dark[:16] = dark[24:] = False                          # through the nostril dots
     a[dark] = (skin_px * 0.86)
-    brow = np.array((30, 18, 14), np.float32)
-    for x0, x1 in ((3, 13), (19, 29)):
-        a[12, x0 + 1:x1 - 1] = brow * 1.5
-        a[13:15, x0:x1] = brow
+    grain = np.random.default_rng(7).choice((0.95, 1.0, 1.05), (36, 32))[..., None]
+    for cols in (slice(0, 3), slice(29, 32)):              # plain skin down both edges, brow to cheek
+        a[11:24, cols] = (skin_px * 0.94 * grain)[11:24, cols]
+    bridge = a[16:20, 13:19]                                            # stray pixels on the nose
+    bridge[bridge.sum(axis=2) < 300] = skin_px * 0.92
     return a
 
 
