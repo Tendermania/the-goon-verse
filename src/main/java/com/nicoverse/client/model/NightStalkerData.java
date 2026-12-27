@@ -53,30 +53,30 @@ public final class NightStalkerData {
                 .texOffs(36, 58).addBox(-0.55F, -0.1F, -0.8F, 1.1F, 2.4F, 1.5F), PartPose.offset(-2.15F, 7.2F, -0.8F));
         PartDefinition p6 = p5.addOrReplaceChild("finger0b", CubeListBuilder.create()
                 .texOffs(25, 50).addBox(-0.3F, -0.1F, -0.6F, 0.6F, 5.4F, 1.1F)
-                .texOffs(82, 58).addBox(-0.2F, 5.1F, -1F, 0.4F, 1.8F, 0.9F)
-                .texOffs(86, 58).addBox(-0.12F, 6.7F, -1.4F, 0.24F, 1.4F, 0.7F), PartPose.offset(0.0F, 2.1F, -0.1F));
+                .texOffs(82, 58).addBox(-0.2F, 5.1F, 0.0F, 0.4F, 1.8F, 0.9F)
+                .texOffs(86, 58).addBox(-0.12F, 6.7F, 0.6F, 0.24F, 1.4F, 0.7F), PartPose.offsetAndRotation(0.0F, 2.1F, -0.1F, 0.5585F, 0.0F, 0.0F));
         PartDefinition p7 = p4.addOrReplaceChild("finger1", CubeListBuilder.create()
                 .texOffs(43, 58).addBox(-0.55F, -0.1F, -0.8F, 1.1F, 2.4F, 1.5F), PartPose.offset(-0.72F, 7.2F, -0.8F));
         PartDefinition p8 = p7.addOrReplaceChild("finger1b", CubeListBuilder.create()
                 .texOffs(26, 41).addBox(-0.3F, -0.1F, -0.6F, 0.6F, 6.4F, 1.1F)
-                .texOffs(89, 58).addBox(-0.2F, 6.1F, -1F, 0.4F, 1.8F, 0.9F)
-                .texOffs(93, 58).addBox(-0.12F, 7.7F, -1.4F, 0.24F, 1.4F, 0.7F), PartPose.offset(0.0F, 2.1F, -0.1F));
+                .texOffs(89, 58).addBox(-0.2F, 6.1F, 0.0F, 0.4F, 1.8F, 0.9F)
+                .texOffs(93, 58).addBox(-0.12F, 7.7F, 0.6F, 0.24F, 1.4F, 0.7F), PartPose.offsetAndRotation(0.0F, 2.1F, -0.1F, 0.5585F, 0.0F, 0.0F));
         PartDefinition p9 = p4.addOrReplaceChild("finger2", CubeListBuilder.create()
                 .texOffs(50, 58).addBox(-0.55F, -0.1F, -0.8F, 1.1F, 2.4F, 1.5F), PartPose.offset(0.72F, 7.2F, -0.8F));
         PartDefinition p10 = p9.addOrReplaceChild("finger2b", CubeListBuilder.create()
                 .texOffs(31, 41).addBox(-0.3F, -0.1F, -0.6F, 0.6F, 6.6F, 1.1F)
-                .texOffs(96, 58).addBox(-0.2F, 6.3F, -1F, 0.4F, 1.8F, 0.9F)
-                .texOffs(100, 58).addBox(-0.12F, 7.9F, -1.4F, 0.24F, 1.4F, 0.7F), PartPose.offset(0.0F, 2.1F, -0.1F));
+                .texOffs(96, 58).addBox(-0.2F, 6.3F, 0.0F, 0.4F, 1.8F, 0.9F)
+                .texOffs(100, 58).addBox(-0.12F, 7.9F, 0.6F, 0.24F, 1.4F, 0.7F), PartPose.offsetAndRotation(0.0F, 2.1F, -0.1F, 0.5585F, 0.0F, 0.0F));
         PartDefinition p11 = p4.addOrReplaceChild("finger3", CubeListBuilder.create()
                 .texOffs(57, 58).addBox(-0.55F, -0.1F, -0.8F, 1.1F, 2.4F, 1.5F), PartPose.offset(2.15F, 7.2F, -0.8F));
         PartDefinition p12 = p11.addOrReplaceChild("finger3b", CubeListBuilder.create()
                 .texOffs(30, 50).addBox(-0.3F, -0.1F, -0.6F, 0.6F, 5.7F, 1.1F)
-                .texOffs(103, 58).addBox(-0.2F, 5.4F, -1F, 0.4F, 1.8F, 0.9F)
-                .texOffs(107, 58).addBox(-0.12F, 7F, -1.4F, 0.24F, 1.4F, 0.7F), PartPose.offset(0.0F, 2.1F, -0.1F));
+                .texOffs(103, 58).addBox(-0.2F, 5.4F, 0.0F, 0.4F, 1.8F, 0.9F)
+                .texOffs(107, 58).addBox(-0.12F, 7F, 0.6F, 0.24F, 1.4F, 0.7F), PartPose.offsetAndRotation(0.0F, 2.1F, -0.1F, 0.5585F, 0.0F, 0.0F));
         PartDefinition p13 = p4.addOrReplaceChild("thumb", CubeListBuilder.create()
                 .texOffs(64, 58).addBox(-0.5F, -0.2F, -0.8F, 1.1F, 2.6F, 1.4F), PartPose.offset(3.1F, 5.8F, -1.8F));
         PartDefinition p14 = p13.addOrReplaceChild("thumbb", CubeListBuilder.create()
-                .texOffs(120, 50).addBox(-0.25F, -0.1F, -0.5F, 0.5F, 4.6F, 1.0F), PartPose.offset(0.05F, 2.3F, -0.1F));
+                .texOffs(120, 50).addBox(-0.25F, -0.1F, -0.5F, 0.5F, 4.6F, 1.0F), PartPose.offsetAndRotation(0.05F, 2.3F, -0.1F, 0.5585F, 0.0F, 0.0F));
         PartDefinition p15 = p1.addOrReplaceChild("left_arm", CubeListBuilder.create()
                 .texOffs(83, 18).addBox(-1.0F, -2.0F, -2.5F, 5.0F, 6.0F, 5.0F), PartPose.offset(6.0F, -10.0F, 0.0F));
         PartDefinition p16 = p15.addOrReplaceChild("left_forearm", CubeListBuilder.create()

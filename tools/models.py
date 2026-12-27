@@ -674,13 +674,13 @@ def slasher_claw(cx):
         x = cx + off
         long = (0, 1.0, 1.2, 0.3)[i]
         blade = [C(x - 0.3, 3.4 - long, -1.5, 0.6, 5.4 + long, 1.1, steel),
-                 C(x - 0.2, 1.8 - long, -1.9, 0.4, 1.8, 0.9, steel),
-                 C(x - 0.12, 0.6 - long, -2.3, 0.24, 1.4, 0.7, W('f4f8ff', 'metal'))]
+                 C(x - 0.2, 1.8 - long, -0.9, 0.4, 1.8, 0.9, steel),
+                 C(x - 0.12, 0.6 - long, -0.3, 0.24, 1.4, 0.7, W('f4f8ff', 'metal'))]
         digits.append(P(f'finger{i}', (x, 10.8, -0.8), [C(x - 0.55, 8.5, -1.6, 1.1, 2.4, 1.5, brass)],
-                        [P(f'finger{i}b', (x, 8.7, -0.9), blade)]))
+                        [P(f'finger{i}b', (x, 8.7, -0.9), blade, rot=(32, 0, 0))]))
     tx = cx + 3.1
     digits.append(P('thumb', (tx, 12.2, -1.8), [C(tx - 0.5, 9.8, -2.6, 1.1, 2.6, 1.4, brass)],
-                    [P('thumbb', (tx + 0.05, 9.9, -1.9), [C(tx - 0.2, 5.4, -2.4, 0.5, 4.6, 1, steel)])]))
+                    [P('thumbb', (tx + 0.05, 9.9, -1.9), [C(tx - 0.2, 5.4, -2.4, 0.5, 4.6, 1, steel)], rot=(32, 0, 0))]))
     return cubes, digits
 
 

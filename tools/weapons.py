@@ -20,6 +20,7 @@ def hexc(h):
 class Model:
     first_person = 0.68
     interpolate = True
+    hands = {}
 
     def __init__(self):
         self.els = []
@@ -421,6 +422,10 @@ def corners(e):
 GUI_ROT = (12, -28, -45)
 
 
+def entry_for(rotation, translation, scale):
+    return {'rotation': list(rotation), 'translation': translation, 'scale': [round(scale, 3)] * 3}
+
+
 def display(model):
     pts = np.concatenate([corners(e) for e in model.els]) - 8
 
@@ -437,12 +442,14 @@ def display(model):
     gk, gt = fit(GUI_ROT, 16.0)
     fk, ft = fit((0, 180, -45), 15.0)
     # vanilla's "handheld" pose for a diagonal sprite, with the model's own 45 degrees taken out
-    return {'gui': entry(GUI_ROT, gt, gk), 'fixed': entry((0, 180, -45), ft, fk),
+    out = {'gui': entry(GUI_ROT, gt, gk), 'fixed': entry((0, 180, -45), ft, fk),
             'ground': entry((0, 0, 0), [0, 2, 0], 0.45),
             'thirdperson_righthand': entry((0, -90, 10), [0, 4.0, 0.5], 0.85),
             'thirdperson_lefthand': entry((0, 90, -10), [0, 4.0, 0.5], 0.85),
             'firstperson_righthand': entry((0, -90, -20), [1.13, 3.2, 1.13], model.first_person),
             'firstperson_lefthand': entry((0, 90, 20), [1.13, 3.2, 1.13], model.first_person)}
+    out.update(model.hands)
+    return out
 
 
 def write(model, name, assets):
@@ -565,6 +572,11 @@ def nightmare_claw():
     m.box(0, 4.6, 0, 7.2, 2.4, 3.2, leather)
     for y in (-0.4, 4.4):
         m.box(0, y, 0, 6, 0.8, 4.4, brass)
+    # worn on the fist, not held: the blades run on from the knuckles and hook towards the back
+    worn = entry_for((-90, 0, 0), [0, -1.3, -3.7], 0.85)
+    ahead = entry_for((-55, 0, 0), [1.13, 3.2, 1.13], 0.62)
+    m.hands = {'thirdperson_righthand': worn, 'thirdperson_lefthand': worn,
+               'firstperson_righthand': ahead, 'firstperson_lefthand': ahead}
     for i, x in enumerate((-2.9, -1, 1, 2.9)):
         lift = (0, 1.4, 1.4, 0.2)[i]
         m.box(x, 7, 0, 1.4, 2, 1.8, brass).box(x, 9, 0, 1, 7 + lift, 1.2, steel)
