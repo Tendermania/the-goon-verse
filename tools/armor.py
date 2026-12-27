@@ -311,8 +311,6 @@ def stalker():
     a.mirror('chestplate', 'body', -5.2, 7, 2.8, 3, 16, 0.8, M('5a1018', 'cloth'))          # torn cape
     a.box('chestplate', 'body', -2.2, 10.4, 2.9, 4.4, 12.6, 0.7, M('3c0c14', 'cloth'))
     a.pair('chestplate', 'arm', -10, 22, -3.3, 6.2, 2.8, 6.6, black)
-    a.spikes('chestplate', 'arm', [(-8.6, 24.4, -1.4, 1.5), (-11.2, 27.2, -1.8, 1), (-12, 30.2, -1.8, 0.7)],
-             [steel])
     a.pair('chestplate', 'arm', -8.5, 16, -2.5, 4.9, 3.2, 5, sweater)
     a.pair('chestplate', 'arm', -8.7, 12.6, -2.7, 5.2, 3.6, 5.4, black)
     base_legs(a, M('252330', 'cloth'), black, steel)
@@ -399,9 +397,7 @@ def regalia():
     a.box('chestplate', 'body', -5.2, 18, -3.8, 10.4, 6.6, 1.3, white, decal=sigil)
     a.pair('chestplate', 'arm', -12, 21.4, -4, 8.4, 3.8, 8, white)
     a.pair('chestplate', 'arm', -10.4, 25, -3, 6, 2.2, 6, red)
-    a.spikes('chestplate', 'arm', [(-10.4, 26.6, -1.6, 1.8), (-13.2, 29.6, -1.8, 1.2), (-14, 32.4, -1.8, 0.8)],
-             [gold])
-    a.spikes('chestplate', 'arm', [(-10.4, 26.6, 1.8, 1.8), (-13.2, 29, 2.4, 1.2), (-14, 31.4, 2.8, 0.8)],
+    a.spikes('chestplate', 'arm', [(-10.4, 26.6, 0, 1.8), (-13.2, 29.4, 0, 1.2), (-14, 32.2, 0, 0.8)],
              [gold])
     a.pair('chestplate', 'arm', -8.5, 15.8, -2.55, 4.9, 3.4, 5.1, red)
     a.pair('chestplate', 'arm', -9.2, 12.2, -3.2, 6, 4, 6.4, white)
