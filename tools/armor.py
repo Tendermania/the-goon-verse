@@ -269,8 +269,6 @@ def tweed():
     a.box('chestplate', 'body', -5, 23.6, 2.6, 10, 4.2, 1, red)
     a.mirror('chestplate', 'body', -5.4, 5, 2.8, 4.8, 18.6, 0.9, M('2a1c3c', 'plate', 'c89030'))  # gown tails
     a.pair('chestplate', 'arm', -10.4, 22, -3.5, 6.6, 3, 7, red)              # epaulettes
-    a.spikes('chestplate', 'arm', [(-9.4, 24.6, 0.6, 1.4), (-11.6, 28.4, 1.4, 1.2), (-12.6, 31.6, 2.2, 0.8)],
-             [gold, white, white], tip=eye)                                   # quills
     for z in (-2.6, 0, 2.4):  # epaulette fringe
         a.pair('chestplate', 'arm', -10.6, 19.8, z, 0.8, 2.2, 0.9, gold)
     a.pair('chestplate', 'arm', -8.8, 12.4, -2.85, 5.3, 5.8, 5.7, wool)
