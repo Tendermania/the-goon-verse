@@ -580,10 +580,6 @@ def stalker():
         upper.pop()  # the sweater is sleeveless: no cuff at the shoulder
         fore = [C(x0 + 0.2, 16.67, -2.3, 4.6, 1.33, 4.6, flesh, **upper_ink),
                 C(x0 + 0.35, 14, -2.15, 4.3, 2.67, 4.3, flesh, **upper_ink)]
-        # depth: bicep and forearm swell out of the limb
-        upper.append(C(x0 + 0.8, 19.6, -2.75, 3.4, 2.2, 0.4, flesh, **upper_ink))
-        upper.append(C(x0 + 0.8, 19.6, 2.35, 3.4, 2.6, 0.4, flesh, **upper_ink))
-        fore.append(C(x0 + 0.7, 15.2, -2.5, 3.6, 2.0, 0.4, flesh, **upper_ink))
         digits = []
         if sx < 0:
             cubes, digits = slasher_claw(-7.5)
