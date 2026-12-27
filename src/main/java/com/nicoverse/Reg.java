@@ -233,7 +233,7 @@ public final class Reg {
     public static final RegistryObject<EntityType<Critter>> BONG_WALKER =
             mob("bong_walker", Critter::new, MobCategory.CREATURE, 1.0F, 2.2F, 0xcfeef4, 0x8a50e0);
     public static final RegistryObject<EntityType<MurphyQuest>> MURPHYQUEST =
-            mob("murphyquest", MurphyQuest::new, MobCategory.MONSTER, 1.6F, 3.7F, 0x6e6a6e, 0x121216);
+            mob("murphyquest", MurphyQuest::new, MobCategory.MONSTER, 1.6F, 3.4F, 0x6e6a6e, 0x121216);
     public static final RegistryObject<EntityType<Jagg>> JAGG =
             mob("jagg", Jagg::new, MobCategory.MONSTER, 1.8F, 3.9F, 0xa41c14, 0xd8d4cc);
     public static final RegistryObject<EntityType<FuseFiend>> FUSE_FIEND =

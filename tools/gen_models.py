@@ -13,10 +13,8 @@ sys.path.insert(0, HERE)
 from models import MODELS  # noqa: E402
 import weapons  # noqa: E402
 import stalker_art  # noqa: E402
-import quest_art  # noqa: E402
 
 MODELS['night_stalker'] = (stalker_art.stalker,) + MODELS['night_stalker'][1:]
-MODELS['murphyquest'] = (quest_art.quest,) + MODELS['murphyquest'][1:]
 
 ROOT = os.path.dirname(HERE)
 ASSETS = os.path.join(ROOT, 'src/main/resources/assets/nicoverse')

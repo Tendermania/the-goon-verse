@@ -38,8 +38,6 @@ class Face:
 
 def contact_shadow(f):
     """Darken pixels tucked under or beside another box, so every layer reads as raised."""
-    if f.cube.mat.get('exact'):
-        return np.ones((f.h, f.w))              # borrowed item art is shown as it is
     if f.cube.mat.get('fn') is skin and abs(float(f.cube.o[0]) + float(f.cube.s[0]) / 2) > 5:
         return np.ones((f.h, f.w))              # arms stay unbroken: no shadow lines where their boxes meet
     others = [c for c in getattr(f.cube, 'near', ()) if c is not f.cube and min(c.s) > 0.1]
