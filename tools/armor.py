@@ -307,13 +307,19 @@ def stalker():
     a.pair('chestplate', 'arm', -10, 22, -3.3, 6.2, 2.8, 6.6, black)
     a.pair('chestplate', 'arm', -10, 20.6, -3.1, 5.4, 1.6, 6.2, black)                     # closes the shoulder gap
     a.pair('chestplate', 'arm', -8.5, 16, -2.5, 4.9, 3.2, 5, sweater)
-    a.pair('chestplate', 'arm', -8.7, 12.6, -2.7, 5.2, 3.6, 5.4, black)
+    a.pair('chestplate', 'arm', -8.7, 11.8, -2.7, 5.2, 4.4, 5.4, black)           # down over the wrist
     base_legs(a, M('252330', 'cloth'), black, M('dce2f0', 'flat'), clasp=(11.65, 3.05, 0.3))   # buckle centred on the belt
     a.box('leggings', 'body', -4.6, 11.6, -2.85, 9.2, 3.1, 5.55, M('605d74', 'plate'))                         # belt behind the buckle
-    a.pair('leggings', 'leg', -4.45, 9, -2.55, 5, 1.2, 5.1, M('b01c24', 'cloth'))
+    a.pair('leggings', 'leg', -4.45, 9, -2.55, 4.45, 1.2, 5.1, M('b01c24', 'cloth'))
     a.pair('leggings', 'leg', -4.4, 5.6, -3.1, 4.4, 3, 1.2, black)         # centred on the leg
-    base_boots(a, M('2e2a38', 'cloth'), M('c8ccd8', 'metal'), SCARF,   # knit: no lopsided edge lines
-               band=(-4.5, -2.65, 5.2, 5.3))   # snug, so its top does not show as ledges
+    for part, side in (('right_leg', -1), ('left_leg', 1)):  # trouser legs as wide as the boots below
+        for c in a.parts['leggings'][part]:
+            if abs(c.s[0] - 4.35) < 0.01:
+                c.o, c.s = (c.o[0] - (0.1 if side < 0 else 0), c.o[1], c.o[2]), (c.s[0] + 0.1, c.s[1], c.s[2])
+    # boots: one column, each layer the same size and butted to the next, so no ledges or slits
+    for y, h, mat in ((-0.2, 1.24, M('c8ccd8', 'metal')), (1.0, 3.44, M('2e2a38', 'cloth')), (4.4, 2, SCARF)):
+        front = -3.6 if y < 0 else -2.55  # only the sole reaches forward, as a toe
+        a.pair('boots', 'leg', -4.45, y, front, 4.45, h, 2.55 - front, mat)
     return a
 
 
@@ -575,7 +581,8 @@ def centre_seam(a):
                 (x, y, z), (w, h, d) = c.o, c.s
                 inner = x + w if side < 0 else x
                 if side * inner < 0.3:  # reaches, or all but reaches, the middle
-                    c.o, c.s = (x if side < 0 else 0, y, z), (-x if side < 0 else x + w, h, d)
+                    lap = 0.12  # a hair past the middle, so nothing shows through the seam
+                    c.o, c.s = (x if side < 0 else -lap, y, z), ((-x if side < 0 else x + w) + lap, h, d)
 
 
 def trim_shoulders(a, edge=4.75):
@@ -594,6 +601,9 @@ def separate_faces(a, gap=0.06):
         done = [c for s in SLOTS for c in a.parts[s]['body']] if part.endswith('arm') else []
         for slot in SLOTS:
             for c in a.parts[slot][part]:
+                if slot == 'boots':  # built to butt together; nudging them would reopen ledges
+                    done.append(c)
+                    continue
                 lo, hi = list(c.o), [o + s for o, s in zip(c.o, c.s)]
                 for _ in range(8):
                     moved = False
@@ -603,7 +613,7 @@ def separate_faces(a, gap=0.06):
                             if any(min(hi[i], top[i]) - max(lo[i], p.o[i]) < 0.05 for i in range(3) if i != ax):
                                 continue
                             for face, other, out in ((lo, p.o, -1), (hi, top, 1)):
-                                seam = ax == 0 and part.endswith('leg') and abs(face[ax]) < 1e-6
+                                seam = ax == 0 and part.endswith('leg') and abs(face[ax]) < 0.15
                                 if not seam and abs(face[ax] - other[ax]) < gap * 0.6:
                                     face[ax] = other[ax] + out * gap
                                     moved = True
