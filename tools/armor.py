@@ -293,6 +293,7 @@ def stalker():
     a.box('chestplate', 'body', -4.85, 22.4, -3.4, 9.7, 2.8, 6.8, M('141418', 'cloth'))
     a.box('chestplate', 'body', -4.75, 14.6, -3.1, 9.5, 1.9, 0.4, sweater)             # low red stripe
     a.pair('chestplate', 'arm', -10, 22, -3.3, 6.2, 2.8, 6.6, black)
+    a.pair('chestplate', 'arm', -10, 20.6, -3.1, 5.4, 1.6, 6.2, black)                     # closes the shoulder gap
     a.pair('chestplate', 'arm', -8.5, 16, -2.5, 4.9, 3.2, 5, sweater)
     a.pair('chestplate', 'arm', -8.7, 12.6, -2.7, 5.2, 3.6, 5.4, black)
     base_legs(a, M('252330', 'cloth'), black, steel)
