@@ -320,7 +320,7 @@ def stalker():
             if abs(c.s[0] - 4.35) < 0.01:
                 c.o, c.s = (c.o[0] - (0.1 if side < 0 else 0), c.o[1], c.o[2]), (c.s[0] + 0.1, c.s[1], c.s[2])
     # boots: one column, each layer the same size and butted to the next, so no ledges or slits
-    for y, h, mat in ((-0.2, 0.75, M('6a6680', 'cloth')),  # gray cushion
+    for y, h, mat in ((-0.2, 0.75, M('4a4760', 'cloth')),  # gray cushion
                       (0.55, 1.25, M('c8ccd8', 'metal')), (1.7, 2.74, M('2e2a38', 'cloth')), (4.4, 2, SCARF)):
         front = -3.6 if y < 1.5 else -2.55  # only the sole reaches forward, as a toe
         a.pair('boots', 'leg', -4.45, y, front, 4.45, h, 2.55 - front, mat)
