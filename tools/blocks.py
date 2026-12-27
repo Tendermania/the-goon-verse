@@ -106,19 +106,20 @@ def decay_top():
 
 
 def circuit_top():
-    t = Tex(['143a2a', '184532', '1c4e38', '215a41'], 23)
-    trace, node = '35b87a', '9affd0'
-    for x in range(N):
-        t.put(x, 7, trace)
-    for y in range(N):
-        t.put(12, y, trace)
-    for x, y in ((3, 8), (3, 9), (4, 10), (5, 10), (6, 10), (12, 3), (11, 2), (10, 1)):
-        t.put(x, y, trace)
-    for x, y in ((12, 7), (3, 7), (6, 10), (10, 1)):
-        t.put(x, y, node)
-    for x, y in ((3, 2), (7, 12)):  # two chips
+    """A circuit board with short traces only, so nothing draws a line from block to block."""
+    t = Tex(['11322a', '153e30', '1a4a36', '20583e', '276848'], 23, shares=[1, 2, 3, 2, 1])
+    trace, node = '2f9a6c', '8af4c4'
+    for run in (((1, 9), (2, 9), (3, 10), (4, 10)), ((11, 2), (11, 3), (12, 4), (13, 4)), ((8, 7), (9, 7), (10, 8), (10, 9)),
+                ((2, 14), (3, 14), (4, 15)), ((14, 13), (14, 12), (13, 11))):
+        for x, y in run:
+            t.put(x, y, trace)
+        t.put(*run[-1], node)
+    for x, y in ((2, 2), (7, 11)):  # two chips
         t.stamp(x, y, ['.g.g.', 'lllld', 'lkkkd', 'ddddd', '.g.g.'],
                 {'g': 'd8b85a', 'l': '4a505c', 'k': '2c303a', 'd': '1a1d24'})
+    for x, y in ((9, 1), (14, 7), (5, 6)):  # solder points
+        t.put(x, y, 'e8c860')
+        t.put(x + 1, y + 1, '0c241c')
     return t
 
 
@@ -138,23 +139,69 @@ def gym_top():
     return t
 
 
-def nightmare_top():
-    t = Tex(['1a1028', '221733', '2a1d3e', '33244a', '3e2d59', '4a3668'], 25, shares=[1, 2, 3, 3, 2, 1])
-    for x, y in ((1, 1), (9, 6), (4, 11), (13, 13), (12, 0)):  # lumps of soil, lit from the top left
-        t.stamp(x, y, ['.lm', 'lmd', 'md.'], {'l': '58427a', 'm': '3e2d59', 'd': '130b1e'})
-    for x, y in ((0, 6), (1, 7), (2, 7), (3, 8), (4, 8), (5, 7), (6, 6), (10, 11), (11, 10), (12, 10), (13, 9),
-                 (14, 9), (15, 8), (7, 2), (8, 3), (8, 4)):  # root veins
-        t.put(x, y, '6a3c8c')
-        t.put(x, y + 1, '150c22')
-    for x, y in ((6, 13), (11, 3), (2, 3)):  # hollows
-        t.stamp(x, y, ['dd.', 'ddl'], {'d': '0f0819', 'l': '4a3668'})
-    t.stamp(9, 13, ['wb..', '.bbw', '..d.'], {'w': 'd8cfba', 'b': 'a89e8a', 'd': '5a5248'})
-    for x, y in ((5, 4), (14, 6), (2, 14)):
-        t.put(x, y, 'e8c0ff')
-        t.put(x + 1, y, '9a5ccc')
-        t.put(x, y + 1, '6a3c8c')
-    t.scatter(9, '6e5492', '120a1c')
+def nightmare_ground(seed):
+    """Churned grave earth: dead roots and sunken holes, different for every variant."""
+    t = Tex(['0e0816', '181024', '221733', '2d1f42', '3a2a54', '4a3668'], seed, shares=[1, 3, 4, 3, 2, 1])
+    rng = t.rng
+    for _ in range(3):  # twisted roots
+        x, y = (int(v) for v in rng.integers(N, size=2))
+        for _ in range(int(rng.integers(5, 9))):
+            t.put(x, y, '6a3c8c')
+            t.put(x, y + 1, '0b0612')
+            x, y = x + 1, y + int(rng.integers(-1, 2))
+    for _ in range(2):
+        x, y = (int(v) for v in rng.integers(N, size=2))
+        t.stamp(x, y, ['.dd.', 'dddl', '.ll.'], {'d': '08040e', 'l': '4a3668'})
     return t
+
+
+BONE = {'w': 'e8e2cc', 'b': 'bab2a0', 'd': '6e6678', 'k': '08040e', 'g': 'c060ff', 'e': '7affd8'}
+
+
+def nightmare_top():
+    t = nightmare_ground(25)
+    t.stamp(9, 10, ['wb...d', '.dbbw.', '...d..'], BONE)
+    for x, y in ((3, 3), (12, 4), (5, 13)):  # spores
+        t.put(x, y, 'e8c0ff')
+        t.put(x, y + 1, '8a48bc')
+    return t
+
+
+def nightmare_skull():
+    t = nightmare_ground(31)
+    t.stamp(4, 4, ['..wwwb..', '.wwwwbb.', '.wkkwkkd', '.wkgwkgd', '.bbwkbbd', '..bkbkd.', '..dbdbd.', '...ddd..'], BONE)
+    return t
+
+
+def nightmare_hand():
+    t = nightmare_ground(44)
+    t.stamp(3, 2, ['..w...w...', '..b.w.b...', '..b.b.d.w.', 'w.d.b.b.b.', 'b..bd.d.d.', '.b..bbbbd.', '.dbbwwbd..',
+                   '....bwbd..', '.....bd...', '....ddd...'], BONE)
+    return t
+
+
+def nightmare_fissure():
+    t = nightmare_ground(57)
+    path = ((1, 2), (2, 3), (3, 3), (4, 4), (4, 5), (5, 6), (6, 6), (7, 7), (8, 8), (8, 9), (9, 10), (10, 10),
+            (11, 11), (12, 12), (12, 13), (13, 14), (5, 7), (4, 8), (3, 9), (9, 7), (10, 6), (11, 6))
+    for x, y in path:
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            t.put(x + dx, y + dy, '4c1a78')
+    for x, y in path:
+        t.put(x, y, 'b44cff')
+    for x, y in ((4, 4), (7, 7), (9, 10), (11, 11)):
+        t.put(x, y, 'f4d0ff')
+    return t
+
+
+def nightmare_eyes():
+    t = nightmare_ground(63)
+    t.stamp(4, 5, ['..kkkk..', '.kkkkkk.', 'kkekkekk', 'kkkkkkkk', '.kkkkkk.', '..llll..'], {**BONE, 'l': '4a3668'})
+    return t
+
+
+NIGHTMARE_VARIANTS = (('nightmare_soil', 34), ('nightmare_soil_skull', 2), ('nightmare_soil_hand', 2),
+                      ('nightmare_soil_fissure', 3), ('nightmare_soil_eyes', 2))
 
 
 # ------------------------------------------------------------------ decorative
@@ -343,6 +390,44 @@ def mattress():
     return s.image(), top.image()
 
 
+def data_trunk():
+    """Bundled cables wound into bark, with status lights."""
+    side = Tex(['12141c', '181b26'], 51)
+    for x, tone in enumerate('0123210123210221'):
+        side.rect(x, 0, 1, N, ('141722', '1d2130', '272c3e', '333950')[int(tone)])
+    side.scatter(26, '0e1018', '3c435c')
+    for x, y0, n in ((2, 1, 9), (8, 6, 10), (13, 11, 7)):  # live cables
+        for y in range(y0, y0 + n):
+            side.put(x, y, '1f9a8a')
+        side.put(x, y0, '9afff0')
+        side.put(x, y0 + n - 1, '46d8c4')
+    for x, y, c in ((5, 3, 'ff5ad0'), (10, 12, 'ffe060'), (14, 4, '5ac8ff'), (1, 13, 'ff5ad0')):
+        side.put(x, y, c)
+        side.put(x, y + 1, '0a0c12')
+    end = Tex(['1d2130', '232838'], 52)
+    bevel(end, '333950', '10121a')
+    for inset, c in ((2, '1f9a8a'), (4, '333950'), (6, '46d8c4')):
+        bevel(end, c, c, inset)
+    end.rect(7, 7, 2, 2, 'c8fff6')
+    return side.image(), end.image()
+
+
+def data_leaves():
+    """Clusters of little glowing tiles with gaps between, like leaves made of pixels."""
+    t = Tex(['0f5a62', '137078'], 53)
+    holes = np.zeros((N, N), bool)
+    tones = {'w': 'd8fffb', 'l': '6ff0dc', 'm': '34c4bc', 'd': '1a8a92'}
+    for x, y in ((0, 0), (5, 1), (10, 0), (13, 4), (2, 5), (8, 5), (0, 10), (6, 9), (11, 9), (3, 13), (9, 13), (14, 13)):
+        t.stamp(x, y, ['wlm', 'lmd', 'md.'], tones)
+    for x, y in ((4, 3), (8, 2), (14, 1), (6, 6), (12, 7), (1, 8), (15, 11), (4, 11), (9, 11), (13, 15), (1, 15), (7, 15)):
+        holes[y, x] = holes[y, (x + 1) % N] = holes[(y + 1) % N, x] = True
+    for x, y in ((3, 2), (11, 5), (7, 12)):
+        t.put(x, y, 'ff6ad8')
+    im = np.array(t.image())
+    im[holes, 3] = 0
+    return Image.fromarray(im, 'RGBA')
+
+
 def textures():
     """name -> image; turfs add _side and _bottom, fitted props add _top."""
     T = {}
@@ -360,9 +445,12 @@ def textures():
     T['dreamstone_ore'] = ore(3, DREAM, ('452c9a', '7a5ae8', 'ac94ff', 'ece4ff'))
     T['titan_ore'] = ore(4, BASALT, ('8a1c14', 'd8402c', 'ff8a5a', 'ffe0c8'))
     T.update(fools_gold=fools_gold(), neon_block=neon(), rgb_crystal=crystal(), roach_scale_block=scales(),
-             arcade_cabinet=arcade(),
+             arcade_cabinet=arcade(), data_leaves=data_leaves(),
              void_white=void(['e6e6ee', 'ededf4', 'f2f2f8'], 'ffffff', 35, 8),
              void_black=void_black())
+    T['data_trunk'], T['data_trunk_end'] = data_trunk()
+    for name, fn in (('skull', nightmare_skull), ('hand', nightmare_hand), ('fissure', nightmare_fissure), ('eyes', nightmare_eyes)):
+        T['nightmare_soil_' + name] = fn().image()
     for name, fn in (('energy_can', can), ('protein_tub', tub), ('hotel_bed', mattress)):
         T[name], T[name + '_top'] = fn()
     return T

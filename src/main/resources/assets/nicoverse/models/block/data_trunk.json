@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "side": "nicoverse:block/data_trunk",
+  "end": "nicoverse:block/data_trunk_end"
+ }
+}

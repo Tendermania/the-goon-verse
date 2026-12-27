@@ -9,6 +9,7 @@
   "nicoverse:neon_block",
   "nicoverse:rgb_crystal",
   "nicoverse:arcade_cabinet",
-  "nicoverse:roach_scale_block"
+  "nicoverse:roach_scale_block",
+  "nicoverse:data_trunk"
  ]
 }

@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "axis=y": {
+   "model": "nicoverse:block/data_trunk"
+  },
+  "axis=x": {
+   "model": "nicoverse:block/data_trunk",
+   "x": 90,
+   "y": 90
+  },
+  "axis=z": {
+   "model": "nicoverse:block/data_trunk",
+   "x": 90
+  }
+ }
+}

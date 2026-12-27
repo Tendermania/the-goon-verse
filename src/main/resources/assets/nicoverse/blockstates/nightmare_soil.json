@@ -1,7 +1,106 @@
 {
  "variants": {
-  "": {
-   "model": "nicoverse:block/nightmare_soil"
-  }
+  "": [
+   {
+    "model": "nicoverse:block/nightmare_soil",
+    "y": 0,
+    "weight": 34
+   },
+   {
+    "model": "nicoverse:block/nightmare_soil",
+    "y": 90,
+    "weight": 34
+   },
+   {
+    "model": "nicoverse:block/nightmare_soil",
+    "y": 180,
+    "weight": 34
+   },
+   {
+    "model": "nicoverse:block/nightmare_soil",
+    "y": 270,
+    "weight": 34
+   },
+   {
+    "model": "nicoverse:block/nightmare_soil_skull",
+    "y": 0,
+    "weight": 2
+   },
+   {
+    "model": "nicoverse:block/nightmare_soil_skull",
+    "y": 90,
+    "weight": 2
+   },
+   {
+    "model": "nicoverse:block/nightmare_soil_skull",
+    "y": 180,
+    "weight": 2
+   },
+   {
+    "model": "nicoverse:block/nightmare_soil_skull",
+    "y": 270,
+    "weight": 2
+   },
+   {
+    "model": "nicoverse:block/nightmare_soil_hand",
+    "y": 0,
+    "weight": 2
+   },
+   {
+    "model": "nicoverse:block/nightmare_soil_hand",
+    "y": 90,
+    "weight": 2
+   },
+   {
+    "model": "nicoverse:block/nightmare_soil_hand",
+    "y": 180,
+    "weight": 2
+   },
+   {
+    "model": "nicoverse:block/nightmare_soil_hand",
+    "y": 270,
+    "weight": 2
+   },
+   {
+    "model": "nicoverse:block/nightmare_soil_fissure",
+    "y": 0,
+    "weight": 3
+   },
+   {
+    "model": "nicoverse:block/nightmare_soil_fissure",
+    "y": 90,
+    "weight": 3
+   },
+   {
+    "model": "nicoverse:block/nightmare_soil_fissure",
+    "y": 180,
+    "weight": 3
+   },
+   {
+    "model": "nicoverse:block/nightmare_soil_fissure",
+    "y": 270,
+    "weight": 3
+   },
+   {
+    "model": "nicoverse:block/nightmare_soil_eyes",
+    "y": 0,
+    "weight": 2
+   },
+   {
+    "model": "nicoverse:block/nightmare_soil_eyes",
+    "y": 90,
+    "weight": 2
+   },
+   {
+    "model": "nicoverse:block/nightmare_soil_eyes",
+    "y": 180,
+    "weight": 2
+   },
+   {
+    "model": "nicoverse:block/nightmare_soil_eyes",
+    "y": 270,
+    "weight": 2
+   }
+  ]
  }
 }

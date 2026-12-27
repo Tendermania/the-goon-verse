@@ -39,18 +39,7 @@ public class DecorFeature extends Feature<DecorFeature.Config> {
         BlockState under = level.getBlockState(p.below());
         if (!under.isFaceSturdy(level, p.below(), Direction.UP) || !under.getFluidState().isEmpty()) return false;
         switch (kind) {
-            case "data_tree" -> {
-                int h = 5 + r.nextInt(5);
-                for (int y = 0; y < h; y++) set(level, p.above(y), y % 3 == 2 ? Reg.NEON_BLOCK.get().defaultBlockState()
-                        : Blocks.BLACK_CONCRETE.defaultBlockState());
-                for (int x = -2; x <= 2; x++)
-                    for (int z = -2; z <= 2; z++) {
-                        if (Math.abs(x) == 2 && Math.abs(z) == 2) continue;
-                        set(level, p.offset(x, h, z), Blocks.LIME_STAINED_GLASS.defaultBlockState());
-                        if (Math.abs(x) < 2 && Math.abs(z) < 2) set(level, p.offset(x, h + 1, z),
-                                Blocks.CYAN_STAINED_GLASS.defaultBlockState());
-                    }
-            }
+            case "data_tree" -> dataTree(level, r, p);
             case "rgb_cluster" -> {
                 for (int i = 0; i < 5; i++) {
                     BlockPos q = p.offset(r.nextInt(3) - 1, 0, r.nextInt(3) - 1);
@@ -245,6 +234,48 @@ public class DecorFeature extends Feature<DecorFeature.Config> {
             }
         }
         return true;
+    }
+
+    /** A cable-bark trunk on spreading roots, two or three boughs, and ragged glowing crowns with trailing strands. */
+    private void dataTree(WorldGenLevel level, RandomSource r, BlockPos p) {
+        BlockState trunk = Reg.DATA_TRUNK.get().defaultBlockState();
+        int h = 6 + r.nextInt(4);
+        for (int y = 0; y < h; y++) set(level, p.above(y), trunk);
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            if (r.nextInt(3) != 0) set(level, p.relative(d), trunk.setValue(RotatedPillarBlock.AXIS, d.getAxis()));
+        }
+        crown(level, r, p.above(h), 2);
+        int boughs = 2 + r.nextInt(2), turn = r.nextInt(4);
+        for (int i = 0; i < boughs; i++) {
+            Direction d = Direction.from2DDataValue(turn + i);
+            BlockPos q = p.above(h - 3 - i % 2);
+            for (int step = 0; step < 2; step++) {
+                q = q.relative(d);
+                set(level, q, trunk.setValue(RotatedPillarBlock.AXIS, d.getAxis()));
+            }
+            set(level, q.above(), trunk);
+            crown(level, r, q.above(2), 1);
+        }
+    }
+
+    private void crown(WorldGenLevel level, RandomSource r, BlockPos c, int radius) {
+        BlockState leaves = Reg.DATA_LEAVES.get().defaultBlockState();
+        for (int x = -radius; x <= radius; x++)
+            for (int y = -1; y <= radius; y++)
+                for (int z = -radius; z <= radius; z++) {
+                    double d = x * x + z * z + y * y * 1.8;
+                    if (d > radius * radius + 0.8 || (d > radius * radius - 0.5 && r.nextInt(3) == 0)) continue;
+                    BlockPos q = c.offset(x, y, z);
+                    if (level.getBlockState(q).isAir()) set(level, q, leaves);
+                }
+        set(level, c, Reg.NEON_BLOCK.get().defaultBlockState()); // a lit core showing through the gaps
+        for (Direction d : Direction.Plane.HORIZONTAL) { // trailing strands
+            if (r.nextInt(3) == 0) continue;
+            BlockPos q = c.relative(d, radius).below();
+            for (int i = 0, n = 1 + r.nextInt(radius + 1); i < n && level.getBlockState(q.below(i)).isAir(); i++) {
+                set(level, q.below(i), leaves);
+            }
+        }
     }
 
     private void set(WorldGenLevel level, BlockPos p, BlockState s) {

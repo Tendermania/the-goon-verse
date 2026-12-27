@@ -58,10 +58,14 @@ PROPS = {'energy_can': (6, 9), 'protein_tub': (10, 12), 'hotel_bed': (16, 9)}
 def block_models():
     names = ['confetti_turf', 'decay_grass', 'fools_gold', 'circuit_turf', 'nightmare_soil', 'gym_turf', 'pixel_ore', 'rgb_ore', 'dreamstone_ore', 'titan_ore',
              'neon_block', 'rgb_crystal', 'arcade_cabinet', 'energy_can', 'protein_tub', 'glitch_bloom', 'moonpetal',
-             'void_white', 'void_black', 'hotel_bed', 'roach_scale_block']
+             'void_white', 'void_black', 'hotel_bed', 'roach_scale_block', 'data_trunk', 'data_leaves']
     for b in names:
         tex = n('block/' + b)
-        if b in CROSS:
+        if b == 'data_trunk':
+            model = {'parent': 'minecraft:block/cube_column', 'textures': {'side': tex, 'end': tex + '_end'}}
+        elif b == 'data_leaves':
+            model = {'parent': 'minecraft:block/cube_all', 'render_type': 'minecraft:cutout_mipped', 'textures': {'all': tex}}
+        elif b in CROSS:
             model = {'parent': 'minecraft:block/cross', 'render_type': 'minecraft:cutout', 'textures': {'cross': tex}}
         elif b in PROPS:
             w, h = PROPS[b]
@@ -76,7 +80,17 @@ def block_models():
         else:
             model = {'parent': 'minecraft:block/cube_all', 'textures': {'all': tex}}
         dump(os.path.join(A, 'models/block', b + '.json'), model)
-        dump(os.path.join(A, 'blockstates', b + '.json'), {'variants': {'': {'model': tex}}})
+        states = {'axis=y': {'model': tex}, 'axis=x': {'model': tex, 'x': 90, 'y': 90}, 'axis=z': {'model': tex, 'x': 90}} \
+            if b == 'data_trunk' else {'': {'model': tex}}
+        if b == 'nightmare_soil':  # the game picks one of several tops for each block
+            picks = []
+            for v, weight in blocks.NIGHTMARE_VARIANTS:
+                if v != b:
+                    dump(os.path.join(A, 'models/block', v + '.json'), {'parent': 'minecraft:block/cube_bottom_top', 'textures': {
+                        'top': n('block/' + v), 'side': tex + '_side', 'bottom': tex + '_bottom'}})
+                picks += [{'model': n('block/' + v), 'y': turn, 'weight': weight} for turn in (0, 90, 180, 270)]
+            states = {'': picks}
+        dump(os.path.join(A, 'blockstates', b + '.json'), {'variants': states})
         item = {'parent': 'minecraft:item/generated', 'textures': {'layer0': tex}} if b in CROSS \
             else {'parent': n('block/' + b)}
         dump(os.path.join(A, 'models/item', b + '.json'), item)
@@ -221,7 +235,7 @@ def lang():
         L['item.nicoverse.regalia_' + p] = v
     for b in ('confetti_turf', 'decay_grass', 'fools_gold', 'circuit_turf', 'nightmare_soil', 'gym_turf', 'pixel_ore', 'rgb_ore', 'dreamstone_ore', 'titan_ore',
               'neon_block', 'rgb_crystal', 'arcade_cabinet', 'energy_can', 'protein_tub', 'glitch_bloom', 'moonpetal',
-              'void_white', 'void_black', 'hotel_bed', 'roach_scale_block'):
+              'void_white', 'void_black', 'hotel_bed', 'roach_scale_block', 'data_trunk', 'data_leaves'):
         L['block.nicoverse.' + b] = b.replace('_', ' ').title().replace('Rgb', 'RGB')
     L['block.nicoverse.hotel_bed'] = 'Stained Mattress'
     L.update({
@@ -382,7 +396,7 @@ def loot():
                     {'function': 'minecraft:apply_bonus', 'enchantment': 'minecraft:fortune', 'formula': 'minecraft:ore_drops'},
                     {'function': 'minecraft:explosion_decay'}]}]}])]})
     self_drop = ['confetti_turf', 'circuit_turf', 'nightmare_soil', 'gym_turf', 'neon_block', 'rgb_crystal', 'arcade_cabinet',
-                 'glitch_bloom', 'moonpetal', 'roach_scale_block']
+                 'glitch_bloom', 'moonpetal', 'roach_scale_block', 'data_trunk', 'data_leaves']
     for b in self_drop + ['energy_can', 'protein_tub']:
         item = {'energy_can': 'energy_drink', 'protein_tub': 'protein_shake'}.get(b, b)
         dump(os.path.join(D, 'loot_tables/blocks', b + '.json'),
@@ -441,7 +455,7 @@ def tags():
     tag(os.path.join(MC, 'tags/blocks/dirt.json'), turf)
     tag(os.path.join(MC, 'tags/blocks/mineable/shovel.json'), turf)
     tag(os.path.join(MC, 'tags/blocks/mineable/pickaxe.json'),
-        ores + [n('fools_gold'), n('neon_block'), n('rgb_crystal'), n('arcade_cabinet'), n('roach_scale_block')])
+        ores + [n('fools_gold'), n('neon_block'), n('rgb_crystal'), n('arcade_cabinet'), n('roach_scale_block'), n('data_trunk')])
     tag(os.path.join(MC, 'tags/blocks/needs_iron_tool.json'), [n('pixel_ore'), n('rgb_ore')])
     tag(os.path.join(MC, 'tags/blocks/needs_diamond_tool.json'), [n('dreamstone_ore'), n('titan_ore')])
     tag(os.path.join(RES, 'data/forge/tags/blocks/ores.json'), ores)

@@ -91,6 +91,11 @@ public final class Reg {
             () -> new AmethystBlock(stone(MapColor.COLOR_CYAN, 1.5F).lightLevel(s -> 12).sound(SoundType.AMETHYST)));
     public static final RegistryObject<Block> ARCADE_CABINET = block("arcade_cabinet",
             () -> new Block(stone(MapColor.COLOR_BLACK, 2.0F).lightLevel(s -> 9).sound(SoundType.METAL)));
+    public static final RegistryObject<Block> DATA_TRUNK = block("data_trunk", () -> new net.minecraft.world.level.block.RotatedPillarBlock(
+            stone(MapColor.COLOR_BLACK, 2.0F).lightLevel(s -> 5).sound(SoundType.NETHERITE_BLOCK)));
+    public static final RegistryObject<Block> DATA_LEAVES = block("data_leaves", () -> new Block(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_CYAN).strength(0.3F).lightLevel(s -> 11).sound(SoundType.AZALEA_LEAVES).noOcclusion()
+            .isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false)));
     public static final RegistryObject<Block> ENERGY_CAN = block("energy_can", () -> new SmallPropBlock(
             BlockBehaviour.Properties.of().instabreak().sound(SoundType.METAL).noOcclusion(), 6, 9));
     public static final RegistryObject<Block> PROTEIN_TUB = block("protein_tub", () -> new SmallPropBlock(
