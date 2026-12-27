@@ -627,8 +627,37 @@ def stalker():
             lo, hi = (bx, min(bx + bw, -0.3)) if sx < 0 else (max(bx, 0.3), bx + bw)
             c.o, c.s = (lo, by, bz), (hi - lo, bh, bd)
         parts.append(P(f'{side}_leg', (cx, 12, 0), thigh, [P(f'{side}_shin', (cx, 6, 0), shin)]))
+    _separate(parts)
     _neighbours(parts)
     return parts
+
+
+def _separate(parts, step=0.008):
+    """No two overlapping boxes may share a face plane, or their textures flicker through each other:
+    each box is grown by a hair until every face of it has its own depth."""
+    def clash(a, b):
+        for axis in range(3):
+            others = [k for k in range(3) if k != axis]
+            if all(min(a[1][k], b[1][k]) - max(a[0][k], b[0][k]) > 0.02 for k in others):
+                if abs(a[0][axis] - b[0][axis]) < step * 0.75 or abs(a[1][axis] - b[1][axis]) < step * 0.75:
+                    return True
+        return False
+
+    def walk(p):
+        placed = []
+        for c in p.cubes:
+            for k in range(60):
+                lo = [float(o) - k * step for o in c.o]
+                hi = [float(o + d) + k * step for o, d in zip(c.o, c.s)]
+                if not any(clash((lo, hi), other) for other in placed):
+                    break
+            c.o, c.s = tuple(lo), tuple(h - l for h, l in zip(hi, lo))
+            placed.append((lo, hi))
+        for child in p.children:
+            walk(child)
+
+    for p in parts:
+        walk(p)
 
 
 def _neighbours(parts):
