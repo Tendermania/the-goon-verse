@@ -525,8 +525,6 @@ def stalker():
                C(-4.5, 32.67, -4.5, 9, 2.33, 8.33, pix(beanie_knit)),
                C(-3.67, 35, -3.67, 7.34, 1.33, 6.67, pix(beanie_knit)),
                C(-2.33, 36.33, -2.33, 4.67, 0.67, 4.0, pix(beanie_knit))]
-    head_c.append(C(-4, 30.67, -4.78, 8, 4.33, 0.05, pix(brand),
-                    back=_clear(), left=_clear(), right=_clear(), top=_clear(), bottom=_clear()))
     # a cloud of single curls breaking up the flat sides and back of the hair
     for i in range(46):
         a = i * 2.39996
