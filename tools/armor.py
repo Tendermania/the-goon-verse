@@ -309,10 +309,10 @@ def stalker():
     a.pair('chestplate', 'arm', -8.5, 16, -2.5, 4.9, 3.2, 5, sweater)
     a.pair('chestplate', 'arm', -8.7, 12.6, -2.7, 5.2, 3.6, 5.4, black)
     base_legs(a, M('252330', 'cloth'), black, M('dce2f0', 'flat'), clasp=(11.65, 3.05, 0.3))   # buckle centred on the belt
-    a.box('leggings', 'body', -4.7, 11.6, -2.85, 9.4, 3.1, 5.7, M('605d74', 'plate'))                         # belt behind the buckle
-    a.pair('leggings', 'leg', -4.45, 9, -2.6, 5, 1.2, 5.2, M('b01c24'))
+    a.box('leggings', 'body', -4.6, 11.6, -2.85, 9.2, 3.1, 5.55, M('605d74', 'plate'))                         # belt behind the buckle
+    a.pair('leggings', 'leg', -4.45, 9, -2.55, 5, 1.2, 5.1, M('b01c24', 'cloth'))
     a.pair('leggings', 'leg', -4.4, 5.6, -3.1, 4.4, 3, 1.2, black)         # centred on the leg
-    base_boots(a, M('2e2a38', 'plate', '50485c'), M('c8ccd8', 'metal'), M('6a1420', 'plate', '2a0810'),
+    base_boots(a, M('2e2a38', 'cloth'), M('c8ccd8', 'metal'), SCARF,   # knit: no lopsided edge lines
                band=(-4.5, -2.65, 5.2, 5.3))   # snug, so its top does not show as ledges
     return a
 
