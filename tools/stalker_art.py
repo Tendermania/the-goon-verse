@@ -451,12 +451,25 @@ def brand(f):
 _SHEET = {}
 
 
+def _ink_map():
+    """Where the sheet is inked: anything clearly darker than the skin around it, so fine lines count."""
+    if 'ink' not in _SHEET:
+        grey = np.asarray(Image.open(os.path.join(HERE, 'sheets', 'night_stalker.png')).convert('L'), np.float32)
+        smooth = ndimage.gaussian_filter(grey, 0.7)
+        dark = (ndimage.gaussian_filter(grey, 11) - smooth > 17) | (smooth < 62)
+        lab, _ = ndimage.label(dark)
+        dark &= np.bincount(lab.ravel())[lab] > 24                  # specks of sheet noise are not ink
+        _SHEET['ink'] = Image.fromarray((dark * 255).astype(np.uint8))
+    return _SHEET['ink']
+
+
 def inked(box, span=(11.0, 24.0)):
-    """Skin with the sheet's tattoo redrawn pixel by pixel; box covers the arm from span top to bottom."""
+    """Skin at its usual grain with the sheet's tattoo drawn finely over it; box covers the arm from span
+    top to bottom."""
     def fn(f):
-        if 'img' not in _SHEET:
-            _SHEET['img'] = Image.open(os.path.join(HERE, 'sheets', 'night_stalker.png')).convert('L')
-        out = tone(SKIN, skin_base(f))
+        coarse = Face(f.side, f.cube, 4, f.rng)
+        base = tone(SKIN, skin_base(coarse))
+        out = base[(np.arange(f.h) * coarse.h) // f.h][:, (np.arange(f.w) * coarse.w) // f.w]
         if not f.wall:
             return rgba(out)
         x0, y0, x1, y1 = box
@@ -464,18 +477,14 @@ def inked(box, span=(11.0, 24.0)):
         (_, cy, _), (_, ch, _) = f.cube.o, f.cube.s
         top = y0 + (hi - (cy + ch)) / (hi - lo) * (y1 - y0)
         bot = y0 + (hi - cy) / (hi - lo) * (y1 - y0)
-        part = _SHEET['img'].crop((x0 + 4, int(top), x1 - 4, int(round(bot))))
-        dark = part.point(lambda v: 255 if v < 88 else 0).resize((f.w, f.h), Image.BOX)
-        amount = np.array(dark, np.float32) / 255
+        part = _ink_map().crop((x0 + 4, int(top), x1 - 4, int(round(bot))))
+        amount = np.array(part.resize((f.w, f.h), Image.BOX), np.float32) / 255
         row_y = top + (np.arange(f.h) + 0.5) / f.h * (bot - top)          # sheet height of each row
-        joint = (row_y > 458) & (row_y < 508) & ((amount > 0.22).mean(axis=1) > 0.6)
+        joint = (row_y > 458) & (row_y < 508) & ((amount > 0.25).mean(axis=1) > 0.6)
         amount[joint] = 0                                      # the sheet's elbow outline is not a tattoo
-        ink = np.array((62, 44, 48), np.float32)
-        out[amount > 0.5] = ink
-        soft = (amount > 0.22) & (amount <= 0.5)
-        out[soft] = out[soft] * 0.55 + ink * 0.45
-        return rgba(out)
-    return pix(fn, ppu=4)
+        alpha = np.clip((amount - 0.18) / 0.42, 0, 1)[..., None] * 0.93
+        return rgba(out * (1 - alpha) + np.array((54, 37, 42), np.float32) * alpha)
+    return pix(fn, ppu=12)
 
 
 def sleeve_cloth(f):
@@ -626,11 +635,6 @@ def stalker():
                 fore += [C(px, 13.65, -3.3, 0.4, 0.45, 0.3, steel_m), C(px, 10.85, -3.25, 0.4, 0.4, 0.3, steel_m)]
             fore += [C(-9.0, 11.5, -3.0, 0.5, 1.9, 0.3, brass), C(-6.5, 11.5, -3.0, 0.5, 1.9, 0.3, brass),
                      C(-10.45, 11.6, -1.0, 0.3, 1.8, 2.0, hide)]
-        else:
-            fore += [C(x0 + 0.35, 11, -2.45, 4.3, 1.33, 1.6, flesh),       # curled fingers
-                     C(x0 - 0.05, 11.9, -2.0, 0.8, 1.6, 2.0, flesh)]       # thumb
-            fore += [C(x0 + 1.35 + i * 1.07, 11.05, -2.55, 0.12, 1.2, 0.12, black) for i in range(3)]
-            fore += [C(x0 + 0.45 + i * 1.07, 12.0, -2.5, 0.8, 0.55, 0.3, flesh) for i in range(4)]   # knuckles
         arms.append(P(f'{side}_arm', (sx * 6, 22, 0), upper,
                       [P(f'{side}_forearm', (cx, 18, 0), fore, digits)]))
 
