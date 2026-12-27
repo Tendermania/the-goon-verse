@@ -272,13 +272,6 @@ def tweed():
 
 
 # ------------------------------------------------------------------ Murphy Stalker: beanie, red lenses, claws
-def scratches(t, w, h):
-    for x0 in (w // 2 - 1, w // 2 + 2):  # two clean diagonal rips
-        for k in range(min(h - 2, 4)):
-            if x0 + k < w:
-                t[1 + k, x0 + k] = (14, 10, 14)
-
-
 def stalker():
     a = Set()
     knit, band = M('262432', 'cloth'), M('3a3748', 'plate', '14121c')
@@ -296,17 +289,16 @@ def stalker():
     a.box('helmet', 'head', -0.8, 28, -5, 1.6, 0.6, 0.6, black)
     a.box('helmet', 'head', -4.4, 23.4, -5, 8.8, 2.4, 1.4, M('6a1420', 'plate', '2a0810'))   # half mask
     base_chest(a, sweater)
-    a.box('chestplate', 'body', -4.75, 17.4, -3.1, 9.5, 7.1, 0.4, sweater, decal=scratches)
-    a.box('chestplate', 'body', -3.4, 23.2, -3.4, 6.8, 2, 6.8, band)
-    a.box('chestplate', 'body', -4.9, 14.4, -3.2, 9.8, 2.2, 6.4, black)
-    a.mirror('chestplate', 'body', -5.2, 7, 2.8, 3, 16, 0.8, M('5a1018', 'cloth'))          # torn cape
-    a.box('chestplate', 'body', -2.2, 10.4, 2.9, 4.4, 12.6, 0.7, M('3c0c14', 'cloth'))
+    a.box('chestplate', 'body', -4.75, 17.4, -3.1, 9.5, 7.1, 0.4, sweater)
+    a.box('chestplate', 'body', -4.85, 22.4, -3.4, 9.7, 2.8, 6.8, M('141418', 'cloth'))
+    a.box('chestplate', 'body', -4.75, 14.6, -3.1, 9.5, 1.9, 0.4, sweater)             # low red stripe
     a.pair('chestplate', 'arm', -10, 22, -3.3, 6.2, 2.8, 6.6, black)
     a.pair('chestplate', 'arm', -8.5, 16, -2.5, 4.9, 3.2, 5, sweater)
     a.pair('chestplate', 'arm', -8.7, 12.6, -2.7, 5.2, 3.6, 5.4, black)
     base_legs(a, M('252330', 'cloth'), black, steel)
+    a.box('leggings', 'body', -4.7, 12, -2.85, 9.4, 2.2, 5.7, band)                         # belt behind the buckle
     a.pair('leggings', 'leg', -4.6, 9, -2.7, 5, 1.2, 5.4, M('b01c24'))
-    a.pair('leggings', 'leg', -4.8, 5.6, -3.1, 5, 3, 1.2, black)
+    a.pair('leggings', 'leg', -4.2, 5.6, -3.1, 4, 3, 1.2, black)         # centred on the leg
     base_boots(a, M('2e2a38', 'plate', '50485c'), M('c8ccd8', 'metal'), M('6a1420', 'plate', '2a0810'))
     return a
 
@@ -417,21 +409,22 @@ def regalia():
 
 
 # ------------------------------------------------------------------ depth
-def detail(a, plate, rim, stud, crest=True, lames=True, light=False):
+def detail(a, plate, rim, stud, crest=True, lames=True, light=False, throat=True, knee=(-3.8, 3.6, -3, 2)):
     """Layered armour over a set: collar, stacked plates, joint cops, hip plates and rivets."""
     if crest:  # a ridge over the crown and a layered guard over each ear
         a.box('helmet', 'head', -1, 32.8, -4.4, 2, 0.8, 9, rim)
         a.mirror('helmet', 'head', -5.4, 26.2, -1.6, 0.7, 3.4, 3.4, plate)
     # the gorget: a collar in two steps
     a.box('chestplate', 'body', -4.2, 23.6, -3.5, 8.4, 1.4, 1.2, plate)
-    a.box('chestplate', 'body', -2.8, 22.6, -4, 5.6, 1.2, 0.8, rim)
+    if throat:
+        a.box('chestplate', 'body', -2.8, 22.6, -4, 5.6, 1.2, 0.8, rim)
     a.mirror('chestplate', 'body', -4.9, 23.6, -2.4, 1.2, 1.8, 5, rim)
     if light:  # just enough for depth: under-plate and stud on the shoulder, knee cop, layered toe
         a.pair('chestplate', 'arm', -10.2, 19.4, -3.1, 5.6, 1.4, 6.2, plate)
         a.pair('chestplate', 'arm', -8.2, 22.4, -4.1, 1.4, 1.4, 1, stud)
         a.pair('chestplate', 'arm', -9, 12.6, -3.1, 5.6, 0.8, 6.2, rim)
-        a.pair('leggings', 'leg', -3.8, 5.6, -3.4, 3.6, 2.6, 1.2, rim)
-        a.pair('leggings', 'leg', -3, 6, -3.9, 2, 1.8, 0.6, plate)
+        a.pair('leggings', 'leg', knee[0], 5.6, -3.4, knee[1], 2.6, 1.2, rim)
+        a.pair('leggings', 'leg', knee[2], 6, -3.9, knee[3], 1.8, 0.6, plate)
         a.pair('leggings', 'leg', -5.2, 8.8, -2.2, 1, 3.4, 4.4, plate)
         a.pair('boots', 'leg', -4.2, 1.2, -3.9, 4.4, 1.2, 1.4, plate)
         return
@@ -460,7 +453,8 @@ DETAIL = {
     'tweed': lambda: dict(plate=M('6a3e28'), rim=M('c89030', 'metal'), stud=M('f2c040', 'metal'),
                           crest=False),
     'dreamweave': lambda: dict(plate=M('2a2834'), rim=M('6a1420'), stud=M('c8d0e0', 'metal'),
-                               crest=False, lames=False),
+                               crest=False, lames=False, throat=False,
+                              knee=(-3.8, 3.2, -3, 1.6)),  # knee caps centred on the leg as seen, -2.2
     'titan': lambda: dict(plate=M('6a6a7c'), rim=M('3a3848'), stud=M('b8b8c8', 'metal'),
                           crest=False),
     'regalia': lambda: dict(plate=M('dcd6e0'), rim=M('e0a830', 'metal'), stud=M('c02028'),
