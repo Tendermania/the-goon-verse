@@ -290,8 +290,8 @@ def stalker():
     a.box('helmet', 'head', -4.2, 33.6, -3.8, 8.4, 2.2, 8.4, knit)
     a.box('helmet', 'head', -2.8, 35.6, -0.6, 5.6, 1.8, 6, knit)
     a.box('helmet', 'head', -5.1, 29.6, -5.1, 10.2, 2.2, 10.2, band)
-    a.box('helmet', 'head', -4.9, 23.3, 3.1, 9.8, 1.4, 1.8, M('1a1822', 'cloth'))            # hood hem over the nape
-    a.mirror('helmet', 'head', -4.9, 23.3, -3.4, 1.8, 1.4, 6.6, M('1a1822', 'cloth'))
+    a.box('helmet', 'head', -4.8, 23.3, 3.2, 9.6, 1.4, 1.6, M('1a1822', 'cloth'))            # hood hem over the nape
+    a.mirror('helmet', 'head', -4.8, 23.3, -3.4, 1.6, 1.4, 6.6, M('1a1822', 'cloth'))
     a.mirror('helmet', 'head', -4.9, 24, -4.9, 1.1, 6, 1.6, M('1a1822', 'cloth'))            # black strips, up into the beanie
     for x in (-3.8, 0.6):  # square glasses, strip to strip: bars that butt together round each burning lens
         for dx, dy, w, h in ((0, 2.6, 3.2, 0.7), (0, -0.35, 3.2, 1.05), (0, 0.7, 0.65, 1.9), (2.55, 0.7, 0.65, 1.9)):
@@ -301,7 +301,7 @@ def stalker():
     a.box('helmet', 'head', -4.4, 23.4, -5, 8.8, 2.4, 1.4, SCARF)                   # scarf
     base_chest(a, sweater)
     a.box('chestplate', 'body', -4.75, 17.4, -3.1, 9.5, 7.1, 0.4, sweater)
-    a.box('chestplate', 'body', -4.85, 22, -3.4, 9.7, 3.2, 6.8, M('141418', 'cloth'))
+    a.box('chestplate', 'body', -4.85, 22, -3.4, 9.7, 2.65, 6.8, M('141418', 'cloth'))
     a.box('chestplate', 'body', -4.75, 14.6, -3.1, 9.5, 1.9, 0.4, sweater)             # low red stripe
     a.box('chestplate', 'body', -4.65, 14.6, 2.75, 9.3, 1.9, 0.4, sweater)             # and behind, over the cuffs
     a.pair('chestplate', 'arm', -10, 22, -3.3, 6.2, 2.8, 6.6, black)
@@ -423,7 +423,7 @@ def regalia():
 
 
 # ------------------------------------------------------------------ depth
-def detail(a, plate, rim, stud, crest=True, lames=True, light=False, throat=True, knee=(-3.8, 3.6, -3, 2), hips=True, cuffs=True):
+def detail(a, plate, rim, stud, crest=True, lames=True, light=False, throat=True, knee=(-3.8, 3.6, -3, 2), hips=True, cuffs=True, dot=-8.2):
     """Layered armour over a set: collar, stacked plates, joint cops, hip plates and rivets."""
     if crest:  # a ridge over the crown and a layered guard over each ear
         a.box('helmet', 'head', -1, 32.8, -4.4, 2, 0.8, 9, rim)
@@ -436,7 +436,7 @@ def detail(a, plate, rim, stud, crest=True, lames=True, light=False, throat=True
         a.mirror('chestplate', 'body', -4.9, 23.6, -2.4, 1.2, 1.8, 5, rim)
     if light:  # just enough for depth: under-plate and stud on the shoulder, knee cop, layered toe
         a.pair('chestplate', 'arm', -10.2, 19.4, -3.1, 5.6, 1.4, 6.2, plate)
-        a.pair('chestplate', 'arm', -8.2, 22.4, -4.1, 1.4, 1.4, 1, stud)
+        a.pair('chestplate', 'arm', dot, 22.4, -4.1, 1.4, 1.4, 1, stud)
         if cuffs:
             a.pair('chestplate', 'arm', -9, 12.6, -3.1, 5.6, 0.8, 6.2, rim)
         a.pair('leggings', 'leg', knee[0], 5.6, -3.4, knee[1], 2.6, 1.2, rim)
@@ -470,7 +470,7 @@ DETAIL = {
     'tweed': lambda: dict(plate=M('6a3e28'), rim=M('c89030', 'metal'), stud=M('f2c040', 'metal'),
                           crest=False),
     'dreamweave': lambda: dict(plate=M('2a2834'), rim=M('6a1420'), stud=M('c8d0e0', 'metal'),
-                               crest=False, lames=False, throat=False, hips=False, cuffs=False,
+                               crest=False, lames=False, throat=False, hips=False, cuffs=False, dot=-7.4,
                               knee=(-3.8, 3.2, -3, 1.6)),  # knee caps centred on the leg as seen, -2.2
     'titan': lambda: dict(plate=M('6a6a7c'), rim=M('3a3848'), stud=M('b8b8c8', 'metal'),
                           crest=False),
