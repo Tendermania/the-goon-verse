@@ -282,7 +282,7 @@ def scratches(t, w, h):
 def stalker():
     a = Set()
     knit, band = M('262432', 'cloth'), M('3a3748', 'plate', '14121c')
-    sweater, black = M('66141b', 'stripes', '141418'), M('1c1a24', 'plate', '50485c')
+    sweater, black = M('b01c24', 'stripes', '141418'), M('1c1a24', 'plate', '50485c')
     lens, steel, brass = M('ff3040', 'glow'), M('dce2f0', 'metal'), M('7a5a30', 'plate', 'c8983c')
     helm(a, M('1a1822', 'cloth'))
     a.box('helmet', 'head', -4.9, 31.4, -4.9, 9.8, 2.4, 9.8, knit)
@@ -473,7 +473,7 @@ SETS = {'pixel': roach, 'tweed': tweed, 'dreamweave': stalker, 'titan': quest, '
 
 # ------------------------------------------------------------------ atlas + java
 # the light that runs in veins through some sets' plates
-VEINS = {'pixel': '3affa0', 'dreamweave': 'ff3040', 'titan': '48b0ff'}
+VEINS = {'pixel': '3affa0', 'titan': '48b0ff'}
 
 
 def vein(t, colour, rng):
