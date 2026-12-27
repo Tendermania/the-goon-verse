@@ -9,13 +9,12 @@ from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import armor_jagg  # noqa: E402
 from gen_models import face_rects, pack, render, jf  # noqa: E402
 from models import C, P  # noqa: E402
 from pixelart import rgb, shift  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
-S = 2  # texels per model unit; everything is painted one block of S x S per unit, like the game's own armor
+S = 2  # texels per model unit; everything is painted finer than the game's own armor
 PIVOT = {'head': (0, 24, 0), 'body': (0, 24, 0), 'right_arm': (-5, 22, 0), 'left_arm': (5, 22, 0),
          'right_leg': (-1.9, 12, 0), 'left_leg': (1.9, 12, 0)}
 SLOTS = ('helmet', 'chestplate', 'leggings', 'boots')
@@ -34,60 +33,84 @@ def ramp5(h):
 
 
 def pixels(mat, w, h, rng):
-    """One face at one pixel per model unit: (h, w, 3) colours."""
+    """One face, a pixel to each half unit: (h, w, 3) colours."""
     colour, style, trim = mat
     tones = ramp5(colour)
-    k = np.full((h, w), 2)
     y, x = np.mgrid[0:h, 0:w]
     if style == 'void':
         return np.broadcast_to(tones[0] * 0.55, (h, w, 3)).copy()
     if style == 'glow':
-        out = tones[k]
-        out[0, 0] = tones[4]  # one spark on an otherwise saturated light
-        if w > 2:
-            out[-1, -1] = tones[1]
+        out = tones[np.full((h, w), 2)]
+        core = (x >= w // 3) & (x <= (2 * w - 1) // 3) & (y >= h // 3) & (y <= (2 * h - 1) // 3)
+        out[core] = tones[3]
+        out[0, 0] = tones[4]
+        out[-1], out[:, -1] = out[-1] * 0.78, out[:, -1] * 0.78
         return out
+
+    def blend(level):
+        """A tone anywhere along the ramp, so shading can move in half steps."""
+        level = np.clip(level, 0, 4)
+        lo = np.floor(level).astype(int)
+        f = (level - lo)[..., None]
+        return tones[lo] * (1 - f) + tones[np.minimum(lo + 1, 4)] * f
+
+    # light falls from above: every surface runs from a bright head to a shaded foot
+    level = 2.55 - 1.0 * (y / max(1, h - 1)) - 0.25 * (x / max(1, w - 1))
+    level = np.round(level * 2) / 2
     if style == 'stripes':
-        out = ramp5(trim)[k]
-        band = (y // 2) % 2 == 0
-        out[band] = tones[2]
+        other = ramp5(trim)
+        band = (y // 4) % 2 == 0
+        k = np.clip(np.round(level), 1, 3).astype(int)
+        out = np.where(band[..., None], tones[k], other[k])
+        out[(y % 4 == 3)] = out[(y % 4 == 3)] * 0.8
+        out[rng.random((h, w)) < 0.16] *= 0.86
         out[:, -1] = out[:, -1] * 0.72
-        out[rng.random((h, w)) < 0.14] *= 0.84
         return out
     if style == 'cloth':
-        r = rng.random((h, w))
-        k[r < 0.2] = 1
-        k[r > 0.86] = 3
-        if h > 2:
-            k[-1] = 1
-        return tones[k]
-    # plates: lit from the top left, a few clusters of wear, a bevel all round
-    for _ in range(w * h // 7):
+        weave = np.where((x + y) % 2 == 0, 0.22, -0.22)
+        fold = np.sin(x * 1.3 + rng.random() * 6) * 0.35
+        level = level + weave + fold
+        if h > 3:
+            level[-1] -= 0.8
+        return blend(level)
+    for _ in range(w * h // 14):  # nicks and glints
         cy, cx = int(rng.integers(h)), int(rng.integers(w))
-        step = 1 if rng.random() < 0.55 else 3
-        k[cy, cx] = step
-        k[min(h - 1, cy + int(rng.integers(2))), min(w - 1, cx + 1)] = step
+        d = -1.0 if rng.random() < 0.6 else 0.9
+        level[cy, cx] += d
+        level[min(h - 1, cy + 1), min(w - 1, cx + 1)] += d * 0.5
     if style == 'metal':
-        k[(x + y) % 5 == 0] = 3
-        k[(x + y) % 5 == 2] = 1
-    if h > 1:
-        k[0], k[-1] = 3, 1
-    if w > 2:
-        k[1:-1, 0], k[1:-1, -1] = 3, 1
-    if w > 1 and h > 1:
-        k[0, 0], k[-1, -1] = 4, 0
-    out = tones[k]
-    if trim and w >= 3 and h >= 3:
+        band = (x + y) % 7
+        level = level + np.where(band < 2, 1.0, np.where(band == 4, -0.8, 0))
+    # two steps of bevel: a bright lip and a soft second line, the same in shadow below
+    if h > 2:
+        level[0] += 1.2
+        level[-1] -= 1.1
+    if w > 3:
+        level[:, 0] += 0.7
+        level[:, -1] -= 0.9
+    if h > 5 and w > 5:
+        level[1, 1:-1] += 0.45
+        level[-2, 1:-1] -= 0.55
+        level[2:-2, 1] += 0.3
+        level[2:-2, -2] -= 0.4
+    out = blend(level)
+    if trim and w >= 5 and h >= 5:
         edge = ramp5(trim)
         ring = (x == 0) | (y == 0) | (x == w - 1) | (y == h - 1)
         lit = (x == 0) | (y == 0)
         out[ring & lit] = edge[3]
         out[ring & ~lit] = edge[1]
+        second = ~ring & ((x == 1) | (y == 1) | (x == w - 2) | (y == h - 2))
+        under = (x == 1) | (y == 1)
+        out[second & under] = out[second & under] * 0.62   # the shadow the raised rim throws
+        out[second & ~under] = edge[2]
         out[0, 0], out[-1, -1] = edge[4], edge[0]
-        inner = ~ring & ((x == 1) | (y == 1))
-        out[inner] = out[inner] * 0.68  # the shadow the raised rim throws
+        if w >= 9 and h >= 9:  # rivets in the corners
+            for ry, rx in ((3, 3), (3, w - 4), (h - 4, 3), (h - 4, w - 4)):
+                out[ry, rx], out[ry + 1, rx + 1] = edge[4], out[ry + 1, rx + 1] * 0.5
     elif trim:
         out[-1] = ramp5(trim)[2]
+        out[0] = ramp5(trim)[3]
     return out
 
 
@@ -323,11 +346,11 @@ def quest():
     a.box('chestplate', 'body', -3.8, 17, 2.6, 7.6, 7, 1.8, stone)
     for x, y, h in ((-3.4, 22, 5), (-0.8, 23, 7), (2, 21, 5.4)):                 # crystals off the back
         a.box('chestplate', 'body', x, y, 4.2, 1.6, h, 1.6, gem, glow=True)
-    a.pair('chestplate', 'arm', -12, 20.2, -4.2, 8.4, 5.8, 8.4, stone)           # boulder pauldrons
-    a.pair('chestplate', 'arm', -12.6, 25, -3.4, 7, 2.6, 6.8, grey)
-    a.spikes('chestplate', 'arm', [(-10.4, 27.4, 0, 2.4), (-12.4, 30.6, 0.4, 1.6), (-13, 33, 0.8, 1)],
+    a.pair('chestplate', 'arm', -10, 20.8, -3.3, 6.2, 4.2, 6.6, stone)           # pauldrons, close to the body
+    a.pair('chestplate', 'arm', -10.3, 24.4, -2.8, 5.2, 1.5, 5.6, grey)
+    a.spikes('chestplate', 'arm', [(-8.8, 26, 0, 1.8), (-10, 28.4, 0.4, 1.2), (-10.4, 30.2, 0.8, 0.8)],
              [dark, stone], tip=gem)
-    a.pair('chestplate', 'arm', -12.3, 22, -1.6, 0.6, 3.2, 3.2, gem, glow=True)
+    a.pair('chestplate', 'arm', -10.3, 21.6, -1.2, 0.5, 2.6, 2.6, gem, glow=True)
     a.pair('chestplate', 'arm', -8.6, 16, -2.7, 5, 3, 5.4, dark)
     a.pair('chestplate', 'arm', -10, 11.2, -3.8, 6.6, 5.8, 7.6, grey)            # stone fists
     a.pair('chestplate', 'arm', -10.4, 12.4, -1.6, 0.6, 3.2, 3.2, gem, glow=True)
@@ -341,7 +364,107 @@ def quest():
     return a
 
 
-SETS = {'pixel': roach, 'tweed': tweed, 'dreamweave': stalker, 'titan': quest, 'regalia': None}  # regalia: armor_jagg.py
+# ------------------------------------------------------------------ Jagg: the crowned champion
+def sigil(t, w, h):
+    red = ramp5('c02018')[2]
+    mid = w // 2
+    t[1:h - 1, mid - 1:mid + 1] = red
+    t[h - 3, mid - 3:mid + 3] = red
+    t[h - 4, mid - 3] = t[h - 4, mid + 2] = red
+
+
+def regalia():
+    a = Set()
+    white = M('dcd6e0', 'plate', 'e0a830')
+    plain, gold = M('d4d0dc'), M('e8b838', 'metal')
+    red, deep = M('a81820', 'plate', 'e0a830'), M('6a0c14', 'cloth')
+    ruby, eye = M('ff3030', 'glow'), M('ff5030', 'glow')
+    helm(a, white, M('160608', 'void'))
+    a.mirror('helmet', 'head', -3.2, 27, -4.8, 2.2, 1.2, 0.6, eye, glow=True)
+    a.box('helmet', 'head', -0.8, 24, -5.2, 1.6, 6, 1, gold)                     # nose guard
+    a.box('helmet', 'head', -5.2, 30.4, -5.2, 10.4, 2, 10.4, red)
+    for x, h in ((-5, 4.2), (-2.6, 2.6), (-0.9, 6), (1.2, 2.6), (3.4, 4.2)):     # the crown
+        a.box('helmet', 'head', x, 32.4, -5, 1.6, h, 1.6, gold)
+        a.box('helmet', 'head', x + 0.3, 32.4 + h, -4.7, 1, 0.8, 1, gold)
+    a.mirror('helmet', 'head', -5, 32.4, -1.2, 1.4, 3.6, 1.6, gold)
+    a.mirror('helmet', 'head', -5, 32.4, 3, 1.4, 2.8, 1.6, gold)
+    a.box('helmet', 'head', -1.2, 30.2, -5.7, 2.4, 2.4, 0.6, ruby, glow=True)
+    for s in (-1, 1):
+        a.horn('helmet', 'head', [(s * 5.4, 28, 0, 2.4), (s * 8.2, 29.6, -0.4, 1.8), (s * 9.4, 32.8, -1, 1.2),
+                                  (s * 9, 35.6, -1.6, 0.8)], [plain, plain, gold])
+    base_chest(a, red)
+    a.box('chestplate', 'body', -5.2, 18, -3.8, 10.4, 6.6, 1.3, white, decal=sigil)
+    a.pair('chestplate', 'arm', -12, 21.4, -4, 8.4, 3.8, 8, white)
+    a.pair('chestplate', 'arm', -10.4, 25, -3, 6, 2.2, 6, red)
+    a.spikes('chestplate', 'arm', [(-10.4, 26.6, -1.6, 1.8), (-13.2, 29.6, -1.8, 1.2), (-14, 32.4, -1.8, 0.8)],
+             [gold])
+    a.spikes('chestplate', 'arm', [(-10.4, 26.6, 1.8, 1.8), (-13.2, 29, 2.4, 1.2), (-14, 31.4, 2.8, 0.8)],
+             [gold])
+    a.pair('chestplate', 'arm', -8.5, 15.8, -2.55, 4.9, 3.4, 5.1, red)
+    a.pair('chestplate', 'arm', -9.2, 12.2, -3.2, 6, 4, 6.4, white)
+    a.box('chestplate', 'body', -6.2, 21.8, 2.8, 12.4, 3, 1.4, white)
+    a.box('chestplate', 'body', -6.4, 7, 3.4, 12.8, 15.2, 0.9, red)              # the cape
+    for x, y, h in ((-7, 2.4, 4.8), (-2.4, 3.6, 3.6), (2.2, 2, 5.2)):
+        a.box('chestplate', 'body', x, y, 3.8, 4.8, h, 0.9, deep)
+    base_legs(a, red, gold, ruby)
+    a.box('leggings', 'body', -2.6, 5.4, -3.3, 5.2, 6.2, 0.7, red, decal=sigil)
+    base_boots(a, white, M('7a6a60'), red)
+    a.pair('boots', 'leg', -3.2, 1.8, -3.1, 2.4, 2.2, 0.6, ruby, glow=True)
+    return a
+
+
+# ------------------------------------------------------------------ depth
+def detail(a, plate, rim, stud, crest=True, lames=True):
+    """Layered armour over a set: collar, stacked plates, joint cops, hip plates and rivets."""
+    if crest:  # a ridge over the crown and a layered guard over each ear
+        a.box('helmet', 'head', -1, 32.8, -4.4, 2, 0.8, 9, rim)
+        a.box('helmet', 'head', -0.5, 33.6, -3.2, 1, 0.6, 6.6, stud)
+        a.mirror('helmet', 'head', -5.4, 26.2, -1.6, 0.7, 3.4, 3.4, plate)
+        a.mirror('helmet', 'head', -5.9, 27, -0.8, 0.6, 1.8, 1.8, rim)
+    # the gorget: a collar in two steps
+    a.box('chestplate', 'body', -4.2, 23.6, -3.5, 8.4, 1.4, 1.2, plate)
+    a.box('chestplate', 'body', -2.8, 22.6, -4, 5.6, 1.2, 0.8, rim)
+    a.mirror('chestplate', 'body', -4.9, 23.6, -2.4, 1.2, 1.8, 5, rim)
+    if lames:  # overlapping bands down the belly, each a little proud of the one below
+        for i, (w, y) in enumerate(((8.4, 16.4), (7.4, 15.1), (6.4, 13.8))):
+            a.box('chestplate', 'body', -w / 2, y, -3.5 + i * 0.25, w, 1.5, 1, plate)
+    for i, y in enumerate((14.6, 17.4, 20.2)):  # the spine
+        a.box('chestplate', 'body', -1, y, 2.5 + i * 0.3, 2, 2.2, 1, rim)
+    # shoulders: two more plates stepping down under the pauldron, with a stud
+    a.pair('chestplate', 'arm', -10.2, 19.4, -3.1, 5.6, 1.4, 6.2, plate)
+    a.pair('chestplate', 'arm', -9.6, 18.2, -2.8, 4.6, 1.3, 5.6, rim)
+    a.pair('chestplate', 'arm', -8.2, 22.4, -4.1, 1.4, 1.4, 1, stud)
+    a.pair('chestplate', 'arm', -9.4, 15.4, -1.2, 1, 2.2, 2.4, rim)          # elbow
+    a.pair('chestplate', 'arm', -9, 14.6, -3.1, 5.6, 0.8, 6.2, rim)          # bracer bands
+    a.pair('chestplate', 'arm', -9, 12.6, -3.1, 5.6, 0.8, 6.2, rim)
+    # hips and knees
+    a.pair('leggings', 'leg', -5.2, 8.6, -2.2, 1, 3.8, 4.4, plate)
+    a.pair('leggings', 'leg', -5.6, 9.6, -1.6, 0.7, 2.8, 3.2, rim)
+    a.pair('leggings', 'leg', -4.4, 8.6, -3, 4.4, 3, 0.8, plate)
+    a.pair('leggings', 'leg', -3.8, 5.6, -3.4, 3.6, 2.6, 1.2, rim)
+    a.pair('leggings', 'leg', -3, 6, -3.9, 2, 1.8, 0.6, plate)
+    a.pair('leggings', 'leg', -2.5, 6.4, -4.3, 1, 1, 0.5, stud)
+    # boots: a shin ridge, a layered toe and a heel spur
+    a.pair('boots', 'leg', -2.7, 1.8, -3.1, 1.4, 3.2, 0.7, rim)
+    a.pair('boots', 'leg', -4.2, 1.2, -3.9, 4.4, 1.2, 1.4, plate)
+    a.pair('boots', 'leg', -3.4, 2.4, -3.5, 2.8, 0.8, 0.8, rim)
+    a.pair('boots', 'leg', -2.8, 1.6, 2.6, 1.6, 1.6, 1, stud)
+
+
+DETAIL = {
+    'pixel': lambda: dict(plate=M('7a3014', 'plate', 'd8842c'), rim=M('d8842c'), stud=M('ffc850', 'metal')),
+    'tweed': lambda: dict(plate=M('6a3e28', 'plate', 'c89030'), rim=M('c89030', 'metal'), stud=M('f2c040', 'metal'),
+                          crest=False),
+    'dreamweave': lambda: dict(plate=M('2a2834', 'plate', '6a6078'), rim=M('6a1420'), stud=M('c8d0e0', 'metal'),
+                               crest=False, lames=False),
+    'titan': lambda: dict(plate=M('6a6a7c', 'plate', 'a8a8b8'), rim=M('3a3848'), stud=M('b8b8c8', 'metal'),
+                          crest=False),
+    'regalia': lambda: dict(plate=M('dcd6e0', 'plate', 'e0a830'), rim=M('e0a830', 'metal'), stud=M('c02028'),
+                            crest=False),
+}
+
+
+SETS = {'pixel': roach, 'tweed': tweed, 'dreamweave': stalker, 'titan': quest, 'regalia': regalia}
 
 
 # ------------------------------------------------------------------ atlas + java
@@ -401,9 +524,8 @@ def occlusion(tile, cube, side, others):
 
 
 def build(name):
-    if name == 'regalia':
-        return armor_jagg.build(name)
     a = SETS[name]()
+    detail(a, **DETAIL[name]())
     cubes = [c for s in SLOTS for p in PIVOT for c in a.parts[s][p]]
     width = 128
     pos, height = pack(cubes, width)
@@ -421,12 +543,19 @@ def build(name):
             w, h = int(round((fx + fw) * S)) - x0, int(round((fy + fh) * S)) - y0
             if w <= 0 or h <= 0:
                 continue
-            cw, ch = max(1, int(round(fw))), max(1, int(round(fh)))
+            cw, ch = w, h
             art = np.asarray(pixels(c.mat, cw, ch, rng), np.float32).copy()
             if c.decal and side == 'front':
-                c.decal(art, cw, ch)
+                uw, uh = max(1, int(round(fw))), max(1, int(round(fh)))
+                mark = np.full((uh, uw, 3), -1.0, np.float32)
+                c.decal(mark, uw, uh)
+                big = np.asarray(Image.fromarray(np.uint8(mark[..., 0] >= 0) * 255).resize((cw, ch), Image.NEAREST)) > 0
+                col = np.stack([np.asarray(Image.fromarray(mark[..., i].clip(0, 255).astype(np.uint8))
+                                           .resize((cw, ch), Image.NEAREST)) for i in range(3)], -1)
+                art[big] = col[big]
+                art[big & ~np.roll(big, 1, 0)] = np.minimum(255, art[big & ~np.roll(big, 1, 0)] * 1.35)
             lit = None
-            if name in VEINS and c.mat[1] == 'plate' and cw >= 4 and ch >= 4 and rng.random() < 0.4:
+            if name in VEINS and c.mat[1] == 'plate' and cw >= 7 and ch >= 7 and rng.random() < 0.4:
                 lit = vein(art, VEINS[name], rng)
             small = np.dstack([art.clip(0, 255).astype(np.uint8), np.full((ch, cw), 255, np.uint8)])
             if c.mat[1] not in ('glow', 'void'):
