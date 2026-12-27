@@ -432,7 +432,8 @@ def detail(a, plate, rim, stud, crest=True, lames=True, light=False, throat=True
     a.box('chestplate', 'body', -4.2, 23.6, -3.5, 8.4, 1.4, 1.2, plate)
     if throat:
         a.box('chestplate', 'body', -2.8, 22.6, -4, 5.6, 1.2, 0.8, rim)
-    a.mirror('chestplate', 'body', -4.9, 23.6, -2.4, 1.2, 1.8, 5, rim)
+    if throat:
+        a.mirror('chestplate', 'body', -4.9, 23.6, -2.4, 1.2, 1.8, 5, rim)
     if light:  # just enough for depth: under-plate and stud on the shoulder, knee cop, layered toe
         a.pair('chestplate', 'arm', -10.2, 19.4, -3.1, 5.6, 1.4, 6.2, plate)
         a.pair('chestplate', 'arm', -8.2, 22.4, -4.1, 1.4, 1.4, 1, stud)
