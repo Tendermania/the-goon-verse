@@ -184,6 +184,7 @@ def paint(mat, side, w, h, S, rng, cube=None):
     if kind == 'pix':  # hand-pixelled on its own whole-pixel grid, then blown up
         face = stalker_art.Face(side, cube, mat['ppu'], rng)
         tile, lit = mat['fn'](face)
+        tile[..., :3] *= stalker_art.contact_shadow(face)[..., None]
         ys, xs = (np.arange(h) * face.h) // h, (np.arange(w) * face.w) // w
         if lit is not None:
             mat['_glow'] = lit[ys][:, xs]

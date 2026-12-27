@@ -35,6 +35,27 @@ class Face:
         self.wall = side not in ('top', 'bottom')
 
 
+def contact_shadow(f):
+    """Darken pixels tucked under or beside another box, so every layer reads as raised."""
+    others = [c for c in getattr(f.cube, 'near', ()) if c is not f.cube and min(c.s) > 0.1]
+    normal = {'front': (0, 0, -1), 'back': (0, 0, 1), 'right': (-1, 0, 0), 'left': (1, 0, 0),
+              'top': (0, 1, 0), 'bottom': (0, -1, 0)}[f.side]
+    across = (1, 0, 0) if f.side not in ('left', 'right') else (0, 0, 1)
+    up = (0, 1, 0) if f.wall else (0, 0, 1)
+    dark = np.zeros((f.h, f.w))
+    for rise, slide, weight in ((0.0, 0.0, 0.2), (0.4, 0.0, 0.34), (0.85, 0.0, 0.16),
+                                (-0.4, 0.0, 0.08), (0.0, 0.45, 0.11), (0.0, -0.45, 0.11)):
+        p = [a + n * 0.14 + u * rise + t * slide for a, n, u, t in zip((f.x, f.y, f.z), normal, up, across)]
+        inside = np.zeros((f.h, f.w), bool)
+        for c in others:
+            hit = True
+            for axis in range(3):
+                hit = hit & (p[axis] > c.o[axis]) & (p[axis] < c.o[axis] + c.s[axis])
+            inside |= hit
+        dark += inside * weight
+    return 1.0 - 0.5 * np.clip(dark, 0, 0.85)
+
+
 def pix(fn, ppu=PPU):
     return dict(kind='pix', colors=(), fn=fn, ppu=ppu)
 
@@ -82,25 +103,42 @@ def rgba(rgb, alpha=None, glow=None):
 
 
 # ------------------------------------------------------------------ cloth, leather, skin, hair
-SKIN, HAIR, BEANIE, DENIM = 'bd8560', '2a1c18', '22202a', '23222c'
-RED, GREEN, LEATHER, STEEL = '8e1822', '17463a', '4a3226', 'b8bcc8'
+# shades sampled from the artist's sheet, so the pixel version is as dark as the original
+SKIN, HAIR, BEANIE, DENIM = '9c6848', '17100e', '17161b', '121216'
+RED, BLACK, LEATHER, STEEL = '68141c', '141316', '3a281e', 'b8bcc8'
 
 
 def knit_sweater(f):
-    """Two-unit hoops with a row of little V stitches."""
-    band = np.floor((22.0 - f.y) / 2.0 + 1e-6).astype(int) % 2  # 0 red, 1 green
+    """Two-unit red and black hoops with rows of little V stitches."""
+    band = np.floor((22.0 - f.y) / 2.0 + 1e-6).astype(int) % 2  # 0 red, 1 black
     level = 2.35 - 0.55 * np.clip((24 - f.y) / 12, 0, 1)
     across = f.i if f.side != 'top' else f.j
-    level = level + np.where((across + f.j // 1) % 2 == 0, 0.2, -0.15) + speckle(f, 0.15)
+    stitch = (f.j + np.abs(across % 4 - 2)) % 3                      # rows of knitted chevrons
+    level = level + np.where(stitch == 0, -0.45, np.where(stitch == 1, 0.35, 0.0)) + speckle(f, 0.2)
     level[(np.abs((22.0 - f.y) % 2.0) < 0.34) & f.wall] -= 0.75      # the seam where two hoops meet
     level[(np.abs((22.0 - f.y) % 2.0 - 0.5) < 0.17) & f.wall] += 0.35
     if f.side == 'front':
         for fold in (-3.2, 2.9):                                   # soft creases from the arms
             line = np.abs(f.x - (fold + (20 - f.y) * 0.16 * np.sign(fold))) < 0.18
-            level[line & (f.y > 15) & (f.y < 21)] -= 0.6
+            level[line & (f.y > 15) & (f.y < 21)] -= 0.9
+            level[np.roll(line, 1, axis=1) & (f.y > 15) & (f.y < 21)] += 0.6
+    if f.wall and f.side in ('front', 'back'):
+        level = level + np.where(np.abs(f.x) > 3.9, -0.55, 0.0) + np.where(np.abs(f.x - 1.2) < 1.0, 0.25, 0.0)
+        bunch = (f.y < 15) & (np.sin(f.x * 1.9 + f.y * 3.1) > 0.55)   # the knit gathering at the waist
+        level = level - bunch * 0.6
     if f.side in ('left', 'right') and f.w > 3:
         level[:, f.w // 2] -= 0.6                                    # side seam
-    return rgba(np.where((band == 0)[..., None], tone(RED, level), tone(GREEN, level)))
+    out = np.where((band == 0)[..., None], tone(RED, level), tone(BLACK, level))
+    if f.side in ('front', 'back'):  # old claw tears, with loose threads along their edges
+        x0, y0 = (1.0, 16.6) if f.side == 'front' else (-3.6, 21.6)
+        for k in range(3):
+            along = f.x - x0 - k * 0.9
+            d = (f.y - y0) + along * 1.5
+            cut = (np.abs(d) < 0.24) & (along > 0) & (along < 1.6 - 0.2 * k)
+            fray = (np.abs(d) >= 0.24) & (np.abs(d) < 0.55) & (along > 0) & (along < 1.6 - 0.2 * k)
+            out[cut] = (18, 8, 12)
+            out[fray & ((f.i + f.j) % 2 == 0)] *= 1.45
+    return rgba(out)
 
 
 def ribbing(colour, top=2.5):
@@ -127,7 +165,11 @@ def beanie_brim(f):
 
 
 def denim(f):
-    level = lit(f, 2.55, 0.8) + np.where((f.i + f.j) % 2 == 0, 0.18, -0.18) + speckle(f, 0.2)
+    twill = np.where((f.i + f.j) % 3 == 0, 0.4, -0.15)
+    level = lit(f, 2.55, 0.8) + twill + speckle(f, 0.3)
+    if f.side == 'front':
+        worn = ((np.abs(np.abs(f.x) - 2.1) < 1.0) & (np.abs(f.y - 8.2) < 1.5))   # faded thighs
+        level = level + worn * np.where((f.i + 2 * f.j) % 3 != 0, 0.7, 0.2)
     if f.wall:
         for knee in (6.6, 3.4):                                      # creases behind knee and ankle
             level[np.abs(f.y - knee - 0.25 * np.sin(f.x * 2.3 + f.z)) < 0.18] -= 0.7
@@ -167,7 +209,14 @@ def skin_base(f, top=2.45):
     level = lit(f, top, 0.45)
     if f.wall:  # one gradient down the whole limb, so stacked boxes do not band
         level = top - 0.55 * np.clip((24 - f.y) / 13, 0, 1)
-    level = level + speckle(f, 0.12)
+    level = level + speckle(f, 0.22)
+    if f.wall and f.w > 8:  # shoulder cap, bicep, elbow crease and forearm
+        mid = np.abs(f.x - np.mean(f.x))
+        arm = np.abs(f.x) > 4.9
+        level = level + arm * np.where(np.abs(f.y - (22.3 - 0.45 * mid)) < 0.2, -0.6, 0.0)
+        level = level + arm * np.where((np.abs(f.y - 20.4) < 0.9) & (mid < 1.2), 0.35, 0.0)
+        level = level + arm * np.where(np.abs(f.y - 17.9) < 0.2, -0.8, 0.0)
+        level = level + arm * np.where((np.abs(f.y - 16.4) < 0.7) & (mid < 1.0), 0.3, 0.0)
     if f.side in ('left', 'right'):
         level -= 0.15
     if f.wall and f.w > 8:  # rounded limbs: shaded edges, a highlight down the middle
@@ -182,12 +231,12 @@ def skin(f):
 
 def curls(f):
     """Clumps of tight curls: a dark gap, a warm lit crescent above it."""
-    level = np.full((f.h, f.w), 1.7) + speckle(f, 0.35)
+    level = np.full((f.h, f.w), 1.55) + speckle(f, 0.45)
     step = 3
     for gy in range(0, f.h + step, step):
         for gx in range(0, f.w + step, step):
             cx, cy = gx + int(f.rng.integers(-1, 2)), gy + int(f.rng.integers(-1, 2))
-            for dx, dy, k in ((0, 0, 1.5), (1, 0, 0.9), (-1, 1, 0.7), (1, 1, -1.2), (0, 1, -0.7)):
+            for dx, dy, k in ((0, 0, 2.0), (1, 0, 1.2), (-1, 1, 0.9), (1, 1, -1.5), (0, 1, -1.0)):
                 if 0 <= cx + dx < f.w and 0 <= cy + dy < f.h:
                     level[cy + dy, cx + dx] += k
     if f.side == 'bottom':
@@ -376,6 +425,27 @@ def stalker():
                C(-2.33, 36.33, -2.33, 4.67, 0.67, 4.67, pix(beanie_knit))]
     head_c.append(C(-4, 30.67, -4.78, 8, 4.33, 0.05, pix(brand),
                     back=_clear(), left=_clear(), right=_clear(), top=_clear(), bottom=_clear()))
+    # depth: brow ridge, moustache and chin beard stand off the face
+    head_c += [C(-3.33, 29.33, -4.25, 2.67, 0.67, 0.3, pix(face)), C(0.67, 29.33, -4.25, 2.67, 0.67, 0.3, pix(face)),
+               C(-1.67, 26.0, -4.3, 3.34, 0.67, 0.35, pix(face)), C(-1.33, 24.0, -4.35, 2.67, 1.0, 0.4, pix(face))]
+    # a cloud of single curls breaking up the flat sides and back of the hair
+    for i in range(46):
+        a = i * 2.39996
+        u, v = np.cos(a), ((i * 0.618) % 1)
+        s = (0.67, 1.0, 0.67)[i % 3]
+        if i % 2:
+            x, z = (-5.45 if i % 4 == 1 else 4.75), -1.6 + (u + 1) * 2.9
+        else:
+            x, z = -4.6 + (u + 1) * 4.2, 4.9
+        head_c.append(C(round(x * 3) / 3, round((24.3 + v * 5.8) * 3) / 3, round(z * 3) / 3, s, s, s, hair))
+    # ribs knitted proud of the hat
+    ribs, folds = pix(beanie_knit), pix(beanie_brim)
+    for x in (-4.0, -2.33, -0.67, 1.0, 2.67):
+        head_c.append(C(x + 0.33, 30.67, 4.62, 0.67, 2, 0.3, folds))
+        head_c.append(C(x + 0.33, 32.67, 4.45, 0.67, 2.33, 0.3, ribs))
+    for z in (-3.33, -1.67, 0.0, 1.67, 3.0):
+        for bx, tx in ((-4.95, -4.75), (4.65, 4.45)):
+            head_c += [C(bx, 30.67, z, 0.3, 2, 0.67, folds), C(tx, 32.67, z, 0.3, 2.33, 0.67, ribs)]
     head_p = P('head', (0, 24, 0), head_c)
 
     # torso: sweater, collar, hem, armholes, lettering, belt
@@ -383,11 +453,17 @@ def stalker():
             C(-2.67, 23.33, -3, 5.34, 1.0, 1, ribbing(RED)), C(-2.67, 23.33, 2, 5.34, 1.0, 1, ribbing(RED)),
             C(-3.33, 23.67, -2.3, 1, 0.67, 4.6, ribbing(RED)), C(2.33, 23.67, -2.3, 1, 0.67, 4.6, ribbing(RED)),
             C(-1.67, 23.9, -1.6, 3.34, 0.8, 3.2, flesh),
-            C(-4.67, 12.9, -2.45, 9.34, 1.1, 4.9, ribbing(GREEN, 2.3)),
+            C(-4.67, 12.9, -2.45, 9.34, 1.1, 4.9, ribbing(BLACK, 2.3)),
             C(-4.75, 11.9, -2.55, 9.5, 1.1, 5.1, leather('231f26')),
             C(-1.17, 11.75, -2.95, 2.34, 1.4, 0.5, steel_m), C(-0.5, 12.1, -3.1, 1, 0.7, 0.2, black)]
     body += [C(x, 11.7, -2.75, 0.67, 1.5, 0.3, jeans) for x in (-3.67, 3.0)]
-    body.append(C(-4.5, 17.85, -2.68, 9, 3, 0.05, pix(covenant, ppu=4),
+    # depth: chest and shoulder blades under the knit, rolled armholes, a sagging hem, belt studs
+    body += [C(-4.33, 20.0, -2.62, 8.66, 2.33, 0.3, knit), C(-4.33, 19.67, 2.32, 8.66, 3.0, 0.3, knit),
+             C(-4.83, 13.9, -2.4, 9.66, 0.67, 4.8, knit)]
+    for x in (-5.12, 4.45):
+        body.append(C(x, 18.0, -2.66, 0.67, 6.0, 5.32, ribbing(RED, 2.2)))
+    body += [C(x, 12.2, -2.72, 0.34, 0.5, 0.2, steel_m) for x in (-4.3, -2.6, 2.3, 4.0)]
+    body.append(C(-4.5, 17.85, -2.95, 9, 3, 0.05, pix(covenant, ppu=4),
                   back=_clear(), left=_clear(), right=_clear(), top=_clear(), bottom=_clear()))
 
     # arms: rounded shoulder, inked upper arm, elbow, forearm, fist
@@ -401,19 +477,29 @@ def stalker():
         upper = [C(x0, 19.33, -2.5, 5, 4.67, 5, flesh, **upper_ink),
                  C(x0 + 0.25, 23.9, -2.25, 4.5, 0.43, 4.5, flesh),
                  C(x0 + 0.3, 18, -2.2, 4.4, 1.33, 4.4, flesh, **upper_ink),
-                 C(cx - 2.67 if sx < 0 else cx + 0.0, 22.6, -2.75, 2.67, 1.0, 5.5, ribbing(GREEN, 2.2))]
+                 C(cx - 2.67 if sx < 0 else cx + 0.0, 22.6, -2.75, 2.67, 1.0, 5.5, ribbing(BLACK, 2.2))]
         upper.pop()  # the sweater is sleeveless: no cuff at the shoulder
         fore = [C(x0 + 0.2, 16.67, -2.3, 4.6, 1.33, 4.6, flesh, **upper_ink),
                 C(x0 + 0.35, 14, -2.15, 4.3, 2.67, 4.3, flesh, **upper_ink)]
+        # depth: bicep and forearm swell out of the limb
+        upper.append(C(x0 + 0.8, 19.6, -2.75, 3.4, 2.2, 0.4, flesh, **upper_ink))
+        upper.append(C(x0 + 0.8, 19.6, 2.35, 3.4, 2.6, 0.4, flesh, **upper_ink))
+        fore.append(C(x0 + 0.7, 15.2, -2.5, 3.6, 2.0, 0.4, flesh, **upper_ink))
         digits = []
         if sx < 0:
             cubes, digits = slasher_claw(-7.5)
             fore += cubes
+            brass = leather('b08840', stitch=False)
+            for px in (-9.6, -8.2, -6.8, -5.8):                      # rivets round both brass bands
+                fore += [C(px, 13.65, -3.3, 0.4, 0.45, 0.3, steel_m), C(px, 10.85, -3.25, 0.4, 0.4, 0.3, steel_m)]
+            fore += [C(-9.0, 11.5, -3.0, 0.5, 1.9, 0.3, brass), C(-6.5, 11.5, -3.0, 0.5, 1.9, 0.3, brass),
+                     C(-10.45, 11.6, -1.0, 0.3, 1.8, 2.0, hide)]
         else:
             fore += [C(x0 + 0.25, 11.67, -2.25, 4.5, 2.33, 4.5, flesh, **upper_ink),
                      C(x0 + 0.35, 11, -2.45, 4.3, 1.33, 1.6, flesh),       # curled fingers
                      C(x0 - 0.05, 11.9, -2.0, 0.8, 1.6, 2.0, flesh)]       # thumb
             fore += [C(x0 + 1.35 + i * 1.07, 11.05, -2.55, 0.12, 1.2, 0.12, black) for i in range(3)]
+            fore += [C(x0 + 0.45 + i * 1.07, 12.0, -2.5, 0.8, 0.55, 0.3, flesh) for i in range(4)]   # knuckles
         arms.append(P(f'{side}_arm', (sx * 6, 22, 0), upper,
                       [P(f'{side}_forearm', (cx, 18, 0), fore, digits)]))
 
@@ -423,7 +509,10 @@ def stalker():
     for side, sx in (('right', -1), ('left', 1)):
         x0 = -4.1 if sx < 0 else 0.1
         cx = x0 + 2
-        thigh = [C(x0, 6, -2, 4, 6, 4, jeans)]
+        thigh = [C(x0, 6, -2, 4, 6, 4, jeans),
+                 C(x0 + 0.5, 6.0, -2.3, 3.0, 1.67, 0.35, pix(denim)),      # knee patch
+                 C(x0 + 0.6, 10.0, 2.0, 2.8, 0.5, 0.3, black),             # back pocket flap
+                 C(x0 + (0.0 if sx < 0 else 3.6) - (0.2 if sx < 0 else -0.2), 7.7, -1.2, 0.4, 2.3, 2.4, jeans)]
         out = x0 - 0.12 if sx < 0 else x0 + 3.87  # outer face of the shoe
         shin = [C(x0 + 0.15, 3.33, -1.85, 3.7, 2.9, 3.7, jeans),
                 C(x0 - 0.05, 2.33, -2.1, 4.1, 1.2, 4.2, ribbing(DENIM, 2.6)),
@@ -432,10 +521,28 @@ def stalker():
                 C(x0 - 0.1, 0.33, -3.2, 4.2, 0.67, 5.5, white),
                 C(x0 - 0.05, 0, -3.1, 4.1, 0.34, 5.3, cushion),
                 C(x0 + 1.0, 1.9, -2.5, 2, 0.34, 0.4, white), C(x0 + 1.0, 1.35, -2.75, 2, 0.34, 0.4, white)]
+        shin += [C(x0 + 1.2, 2.4, -2.45, 1.6, 0.67, 0.4, black), C(x0 + 1.4, 1.2, 2.2, 1.2, 1.1, 0.3, white),
+                 C(x0 + 0.8, 1.62, -2.65, 2.4, 0.2, 0.3, white)]                 # tongue, heel tab, lace
+        shin += [C(x0 + 0.1 + k * 0.8, 0.33, -3.3, 0.4, 0.34, 0.15, cushion) for k in range(5)]   # tread
         for k in range(3):                                                # three stripes, stepping up
             shin.append(C(out, 1.0, -1.7 + k * 1.1, 0.25, 0.8 + 0.35 * k, 0.45, white))
         parts.append(P(f'{side}_leg', (cx, 12, 0), thigh, [P(f'{side}_shin', (cx, 6, 0), shin)]))
+    _neighbours(parts)
     return parts
+
+
+def _neighbours(parts):
+    """Tell each box what can shade it: its own limb, and for the trunk the head above it."""
+    def walk(p, extra):
+        kin = p.cubes + extra
+        for child in p.children:
+            kin = kin + ([c for c in child.cubes] if child.name.startswith(('finger', 'thumb', 'head')) else [])
+        for c in p.cubes:
+            c.near = kin
+        for child in p.children:
+            walk(child, p.cubes if child.name.endswith(('forearm', 'shin')) else [])
+    for p in parts:
+        walk(p, [])
 
 
 def _clear():
