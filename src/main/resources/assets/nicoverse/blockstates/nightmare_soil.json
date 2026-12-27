@@ -22,26 +22,6 @@
     "weight": 34
    },
    {
-    "model": "nicoverse:block/nightmare_soil_skull",
-    "y": 0,
-    "weight": 2
-   },
-   {
-    "model": "nicoverse:block/nightmare_soil_skull",
-    "y": 90,
-    "weight": 2
-   },
-   {
-    "model": "nicoverse:block/nightmare_soil_skull",
-    "y": 180,
-    "weight": 2
-   },
-   {
-    "model": "nicoverse:block/nightmare_soil_skull",
-    "y": 270,
-    "weight": 2
-   },
-   {
     "model": "nicoverse:block/nightmare_soil_hand",
     "y": 0,
     "weight": 2

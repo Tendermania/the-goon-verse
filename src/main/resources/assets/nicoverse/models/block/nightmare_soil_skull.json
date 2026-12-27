@@ -1,8 +1,0 @@
-{
- "parent": "minecraft:block/cube_bottom_top",
- "textures": {
-  "top": "nicoverse:block/nightmare_soil_skull",
-  "side": "nicoverse:block/nightmare_soil_side",
-  "bottom": "nicoverse:block/nightmare_soil_bottom"
- }
-}

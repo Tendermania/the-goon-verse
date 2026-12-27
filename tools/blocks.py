@@ -167,12 +167,6 @@ def nightmare_top():
     return t
 
 
-def nightmare_skull():
-    t = nightmare_ground(31)
-    t.stamp(4, 4, ['..wwwb..', '.wwwwbb.', '.wkkwkkd', '.wkgwkgd', '.bbwkbbd', '..bkbkd.', '..dbdbd.', '...ddd..'], BONE)
-    return t
-
-
 def nightmare_hand():
     t = nightmare_ground(44)
     t.stamp(3, 2, ['..w...w...', '..b.w.b...', '..b.b.d.w.', 'w.d.b.b.b.', 'b..bd.d.d.', '.b..bbbbd.', '.dbbwwbd..',
@@ -186,11 +180,11 @@ def nightmare_fissure():
             (11, 11), (12, 12), (12, 13), (13, 14), (5, 7), (4, 8), (3, 9), (9, 7), (10, 6), (11, 6))
     for x, y in path:
         for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            t.put(x + dx, y + dy, '4c1a78')
+            t.put(x + dx, y + dy, '2c1648')
     for x, y in path:
-        t.put(x, y, 'b44cff')
+        t.put(x, y, '5e3292')
     for x, y in ((4, 4), (7, 7), (9, 10), (11, 11)):
-        t.put(x, y, 'f4d0ff')
+        t.put(x, y, '8a5cc0')
     return t
 
 
@@ -200,7 +194,7 @@ def nightmare_eyes():
     return t
 
 
-NIGHTMARE_VARIANTS = (('nightmare_soil', 34), ('nightmare_soil_skull', 2), ('nightmare_soil_hand', 2),
+NIGHTMARE_VARIANTS = (('nightmare_soil', 34), ('nightmare_soil_hand', 2),
                       ('nightmare_soil_fissure', 3), ('nightmare_soil_eyes', 2))
 
 
@@ -449,7 +443,7 @@ def textures():
              void_white=void(['e6e6ee', 'ededf4', 'f2f2f8'], 'ffffff', 35, 8),
              void_black=void_black())
     T['data_trunk'], T['data_trunk_end'] = data_trunk()
-    for name, fn in (('skull', nightmare_skull), ('hand', nightmare_hand), ('fissure', nightmare_fissure), ('eyes', nightmare_eyes)):
+    for name, fn in (('hand', nightmare_hand), ('fissure', nightmare_fissure), ('eyes', nightmare_eyes)):
         T['nightmare_soil_' + name] = fn().image()
     for name, fn in (('energy_can', can), ('protein_tub', tub), ('hotel_bed', mattress)):
         T[name], T[name + '_top'] = fn()
