@@ -278,7 +278,17 @@ public final class WeaponFx {
         float p = age / (float) a.move.ticks, next = (age + 1) / (float) a.move.ticks;
         var random = level.random;
         switch (a.move) {
-            case PIXEL_SLASH -> arc(level, eye, look, right, up, a, p, next, 1.9, dust(0x2EE878, 1.1F), dust(0xFF48C8, 0.8F));
+            case PIXEL_SLASH -> {
+                arc(level, eye, look, right, up, a, p, next, 1.9, dust(0x2FE08A, 1.0F), ParticleTypes.ELECTRIC_SPARK);
+                if (p > 0.2F && p < 0.7F) { // forks of lightning jumping out of the swing
+                    Vec3 at = tip;
+                    for (int i = 0; i < 6; i++) {
+                        at = at.add(look.scale(0.18)).add((random.nextDouble() - 0.5) * 0.4,
+                                (random.nextDouble() - 0.5) * 0.4, (random.nextDouble() - 0.5) * 0.4);
+                        add(level, dust(0xD8FFE8, 0.5F), at, Vec3.ZERO);
+                    }
+                }
+            }
             case DREAM_SLASH -> {
                 arc(level, eye, look, right, up, a, p, next, 2.0, dust(0x7A58E8, 1.3F), dust(0x48E0E8, 0.9F));
                 if (p > 0.3F && p < 0.6F) add(level, ParticleTypes.END_ROD, tip, look.scale(0.08));

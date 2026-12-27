@@ -19,6 +19,7 @@ def hexc(h):
 
 class Model:
     first_person = 0.68
+    interpolate = True
 
     def __init__(self):
         self.els = []
@@ -35,6 +36,17 @@ class Model:
     def halo(self, x, y, z, w, h, d, colour):
         self.els.append(dict(lo=(8 + x - w / 2, y, 8 + z - d / 2), hi=(8 + x + w / 2, y + h, 8 + z + d / 2),
                              mat=(colour, 'halo'), rot=None, glow=True))
+        return self
+
+    def arc(self, x, y, side, phase, colour='d8ffe8'):
+        """A little zig-zag of lightning leaping off a blade edge."""
+        points = ((0.0, 0.0), (1.1, 0.7), (0.5, 1.5), (1.7, 2.3))
+        for (ax, ay), (bx, by) in zip(points, points[1:]):
+            for i in range(4):
+                dx, dy = ax + (bx - ax) * i / 4, ay + (by - ay) * i / 4
+                cx = 8 + x + side * dx
+                self.els.append(dict(lo=(cx - 0.2, y + dy, 7.78), hi=(cx + 0.2, y + dy + 0.4, 8.22),
+                                     mat=(colour, 'arc%d' % phase), rot=None, glow=True))
         return self
 
     def flame(self, x, y, z, w, h, d, colour):
@@ -78,6 +90,27 @@ def plasma(c, p, ph, edge):
     hot = c + (255 - c) * 0.85
     lift = np.clip(0.3 * swell + 0.34 * (1 - edge) + np.clip(waves(p, -ph, 1.6) - 0.62, 0, 1) * 1.6, 0, 1)
     return c + (hot - c) * lift[..., None]
+
+
+def bolt(y, seed, step, reach):
+    """A jagged line: sideways offset at height y, with a kink every `step` units."""
+    knots = np.random.default_rng(seed).uniform(-reach, reach, 64)
+    return np.interp(y / step + 16, np.arange(64), knots)
+
+
+def electric(c, p, frame):
+    """A dark charged crystal with white-hot forks that jump to new paths every frame."""
+    x, y, z = p[..., 0] - 8, p[..., 1], p[..., 2]
+    u = x + (z - 8) * 0.7  # so the narrow sides carry the current too
+    rgb = c * (0.3 + 0.1 * np.sin(y * 0.55 - frame * TAU / FRAMES))[..., None]
+    hot = c + (255 - c) * 0.9
+    for k, (step, reach, width) in enumerate(((1.7, 1.3, 0.24), (1.1, 1.9, 0.13))):
+        d = np.abs(u - bolt(y, 91 * frame + k + 1, step, reach))
+        glow_ = np.clip(1 - d / (width * 4), 0, 1)[..., None]
+        core = np.clip(1.6 - d / width, 0, 1)[..., None]
+        rgb = rgb + (np.clip(c * 1.5, 0, 255) - rgb) * glow_ * 0.8
+        rgb = rgb + (hot - rgb) * core
+    return rgb
 
 
 def energy(c, p, ph, edge, halo=False):
@@ -341,6 +374,16 @@ def build_atlas(model, name):
                 tile[..., :3] = np.clip(rgb, 0, 255)
                 tile[..., 3] = 255 if alpha is None else np.clip(alpha, 0, 255)
             continue
+        if style == 'electric' or style.startswith('arc'):
+            for f in range(FRAMES):
+                tile = atlas[f * size + y:f * size + y + h, x:x + w]
+                if style == 'electric':
+                    tile[..., :3] = np.clip(electric(hexc(colour), p, f), 0, 255)
+                    tile[..., 3] = 255
+                else:  # a stray arc: only there on some frames
+                    tile[..., :3] = hexc(colour)
+                    tile[..., 3] = 255 if (f + int(style[3:])) % 4 < 2 else 0
+            continue
         if style in POSITIONAL:
             tile = np.zeros((h, w, 4), np.uint8)
             tile[..., :3] = np.clip(positional((colour, style), p, rng), 0, 255)
@@ -424,7 +467,7 @@ def write(model, name, assets):
         elements.append(el)
     atlas.save(os.path.join(assets, 'textures/item', name + '.png'))
     with open(os.path.join(assets, 'textures/item', name + '.png.mcmeta'), 'w') as f:
-        json.dump({'animation': {'frametime': 2, 'interpolate': True}}, f)
+        json.dump({'animation': {'frametime': 2, 'interpolate': model.interpolate}}, f)
     with open(os.path.join(assets, 'models/item', name + '.json'), 'w') as f:
         json.dump({'render_type': 'minecraft:translucent', 'gui_light': 'front', 'textures': {'t': 'nicoverse:item/' + name, 'particle': 'nicoverse:item/' + name},
                    'elements': elements, 'display': display(model)}, f, separators=(',', ':'))
@@ -434,7 +477,10 @@ def write(model, name, assets):
 def pixel_sword():
     m = Model()
     steel, gold, leather = M('b9c4d4'), M('d8a840'), M('5a3426', 'grip')
-    neon, deep = M('3aa872', 'sleek'), M('24704e', 'sleek')
+    neon, deep = M('2fe08a', 'electric'), M('22b870', 'electric')
+    m.interpolate = False  # lightning snaps, it does not fade
+    for i, (x, y, side) in enumerate(((-2.4, 9.5, -1), (2.4, 13, 1), (-2.4, 17, -1), (1.8, 21, 1))):
+        m.arc(x, y, side, i)
     # pommel: a steel cup holding a pink energy stone
     m.box(0, -1.5, 0, 2.4, 0.9, 2.4, steel).orb(0, -2.6, 2.2, 'ff48c8')
     m.box(-1.35, -2.8, 0, 0.6, 2.2, 1, steel).box(1.35, -2.8, 0, 0.6, 2.2, 1, steel)
@@ -713,7 +759,7 @@ def preview(path, cell=220):
     sheet.save(path)
 
 
-def render(model, name, cell):
+def render(model, name, cell, frame=0):
     atlas, pos = build_atlas(model, name)
     tex = np.asarray(atlas)
     disp = display(model)['gui']
@@ -748,10 +794,10 @@ def render(model, name, cell):
             inside = (a >= 0) & (a <= 1) & (b >= 0) & (b <= 1)
             z = p[0, 2] + a * (p[1, 2] - p[0, 2]) + b * (p[2, 2] - p[0, 2])
             tx, ty, tw, th = pos[i, face]
-            col = tex[ty + np.clip((b * th).astype(int), 0, th - 1), tx + np.clip((a * tw).astype(int), 0, tw - 1)]
+            col = tex[frame * atlas.width + ty + np.clip((b * th).astype(int), 0, th - 1), tx + np.clip((a * tw).astype(int), 0, tw - 1)]
             light = 1.0 if e['glow'] else {'south': 0.95, 'north': 0.95, 'east': 0.7, 'west': 0.7, 'up': 1.1, 'down': 0.55}[face]
             sub = zbuf[ay:by + 1, ax:bx + 1]
-            vis = inside & (z > sub)
+            vis = inside & (z > sub) & (col[..., 3] > 0)
             out = col.astype(float)
             out[..., :3] = np.clip(out[..., :3] * light, 0, 255)
             dest = img[ay:by + 1, ax:bx + 1]
