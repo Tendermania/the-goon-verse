@@ -67,18 +67,27 @@ def pixels(mat, w, h, rng, plain=False):
         out[:, -1] = out[:, -1] * 0.72
         return out
     if plain and style in ('plate', 'metal'):
-        level = np.round(2.5 - 0.8 * (y / max(1, h - 1)))
+        level = np.round((2.6 - 1.0 * (y / max(1, h - 1))) * 2) / 2
+        for _ in range(w * h // 45):
+            cy, cx = int(rng.integers(h)), int(rng.integers(w))
+            level[cy, cx:cx + 2] += -0.8 if rng.random() < 0.6 else 0.7
         if h > 2:
-            level[0] += 1
+            level[0] += 1.1
             level[-1] -= 1
         if w > 3:
-            level[:, 0] += 0.5
-            level[:, -1] -= 0.5
+            level[:, 0] += 0.6
+            level[:, -1] -= 0.7
+        if h > 5 and w > 5:
+            level[1, 1:-1] += 0.3
+            level[-2, 1:-1] -= 0.4
         out = blend(level)
-        if trim and w >= 7 and h >= 7:  # trim only on the big plates, a clean single line
+        if trim and w >= 6 and h >= 6:
             edge = ramp5(trim)
             out[0], out[:, 0] = edge[3], edge[3]
             out[-1], out[:, -1] = edge[1], edge[1]
+            out[0, 0], out[-1, -1] = edge[4], edge[0]
+            out[1, 1:-1] = out[1, 1:-1] * 0.7
+            out[1:-1, 1] = out[1:-1, 1] * 0.7
         return out
     if style == 'cloth':
         weave = np.where((x + y) % 2 == 0, 0.22, -0.22)
@@ -217,6 +226,8 @@ def roach():
     a.spikes('chestplate', 'arm', [(-9, 24.6, 0, 2.2), (-11.8, 27.4, 0.4, 1.5), (-13.4, 30.4, 1, 0.9)],
              [plate, amber, bright])
     a.pair('chestplate', 'arm', -8.9, 12.2, -2.9, 5.4, 5.4, 5.8, shell)
+    a.spikes('chestplate', 'arm', [(-8.8, 16, 1.4, 1.7), (-11.2, 17.2, 3, 1.1), (-13, 19.2, 4.4, 0.8)],
+             [amber, bright])
     base_legs(a, plate, dark, amber)
     a.box('leggings', 'body', -0.7, 12.4, -3.6, 1.4, 1.4, 0.5, eye, glow=True)
     a.pair('leggings', 'leg', -4.8, 5.8, -3.2, 5, 3.4, 1.4, shell)
@@ -260,6 +271,8 @@ def tweed():
     a.pair('chestplate', 'arm', -10.4, 22, -3.5, 6.6, 3, 7, red)              # epaulettes
     a.spikes('chestplate', 'arm', [(-9.4, 24.6, 0.6, 1.4), (-11.6, 28.4, 1.4, 1.2), (-12.6, 31.6, 2.2, 0.8)],
              [gold, white, white], tip=eye)                                   # quills
+    for z in (-2.6, 0, 2.4):  # epaulette fringe
+        a.pair('chestplate', 'arm', -10.6, 19.8, z, 0.8, 2.2, 0.9, gold)
     a.pair('chestplate', 'arm', -8.8, 12.4, -2.85, 5.3, 5.8, 5.7, wool)
     a.pair('chestplate', 'arm', -9.1, 17, -3.1, 5.9, 1.6, 6.2, white)
     base_legs(a, cloth, M('2e1c12', 'plate', 'c89030'), gold)
@@ -342,8 +355,6 @@ def quest():
         a.box('chestplate', 'body', x, y, 4.2, 1.6, h, 1.6, gem, glow=True)
     a.pair('chestplate', 'arm', -10, 20.8, -3.3, 6.2, 4.2, 6.6, stone)           # pauldrons, close to the body
     a.pair('chestplate', 'arm', -10.3, 24.4, -2.8, 5.2, 1.5, 5.6, grey)
-    a.spikes('chestplate', 'arm', [(-8.8, 26, 0, 1.8), (-10, 28.4, 0.4, 1.2), (-10.4, 30.2, 0.8, 0.8)],
-             [dark, stone], tip=gem)
     a.pair('chestplate', 'arm', -10.3, 21.6, -1.2, 0.5, 2.6, 2.6, gem, glow=True)
     a.pair('chestplate', 'arm', -8.6, 16, -2.7, 5, 3, 5.4, dark)
     a.pair('chestplate', 'arm', -10, 11.2, -3.8, 6.6, 5.8, 7.6, grey)            # stone fists
@@ -408,7 +419,7 @@ def regalia():
 
 
 # ------------------------------------------------------------------ depth
-def detail(a, plate, rim, stud, crest=True, lames=True):
+def detail(a, plate, rim, stud, crest=True, lames=True, light=False):
     """Layered armour over a set: collar, stacked plates, joint cops, hip plates and rivets."""
     if crest:  # a ridge over the crown and a layered guard over each ear
         a.box('helmet', 'head', -1, 32.8, -4.4, 2, 0.8, 9, rim)
@@ -417,6 +428,15 @@ def detail(a, plate, rim, stud, crest=True, lames=True):
     a.box('chestplate', 'body', -4.2, 23.6, -3.5, 8.4, 1.4, 1.2, plate)
     a.box('chestplate', 'body', -2.8, 22.6, -4, 5.6, 1.2, 0.8, rim)
     a.mirror('chestplate', 'body', -4.9, 23.6, -2.4, 1.2, 1.8, 5, rim)
+    if light:  # just enough for depth: under-plate and stud on the shoulder, knee cop, layered toe
+        a.pair('chestplate', 'arm', -10.2, 19.4, -3.1, 5.6, 1.4, 6.2, plate)
+        a.pair('chestplate', 'arm', -8.2, 22.4, -4.1, 1.4, 1.4, 1, stud)
+        a.pair('chestplate', 'arm', -9, 12.6, -3.1, 5.6, 0.8, 6.2, rim)
+        a.pair('leggings', 'leg', -3.8, 5.6, -3.4, 3.6, 2.6, 1.2, rim)
+        a.pair('leggings', 'leg', -3, 6, -3.9, 2, 1.8, 0.6, plate)
+        a.pair('leggings', 'leg', -5.2, 8.8, -2.2, 1, 3.4, 4.4, plate)
+        a.pair('boots', 'leg', -4.2, 1.2, -3.9, 4.4, 1.2, 1.4, plate)
+        return
     if lames:  # overlapping bands down the belly, each a little proud of the one below
         for i, (w, y) in enumerate(((8.2, 16), (6.8, 14.2))):
             a.box('chestplate', 'body', -w / 2, y, -3.45 + i * 0.3, w, 1.9, 1, plate)
@@ -514,8 +534,7 @@ PLAIN = ('pixel', 'tweed', 'dreamweave')  # calmer sets: no added layers, flat p
 
 def build(name):
     a = SETS[name]()
-    if name not in PLAIN:
-        detail(a, **DETAIL[name]())
+    detail(a, light=name in PLAIN, **DETAIL[name]())
     cubes = [c for s in SLOTS for p in PIVOT for c in a.parts[s][p]]
     width = 128
     pos, height = pack(cubes, width)
