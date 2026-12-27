@@ -8,7 +8,8 @@ import numpy as np
 from PIL import Image, ImageEnhance
 from scipy import ndimage
 
-from models import C, P, quest_gauntlet
+import weapons
+from models import C, P
 from stalker_art import pix, tone, lit, speckle, rim, rgba, _separate, _neighbours
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -16,8 +17,8 @@ FACE_PPU = 4
 LIKENESS_PPU = 6                        # the face itself, finer, to stay close to the artist's
 
 # sampled from the artist's sheet
-SKIN, HAIR, SUIT, BLACK = '885842', '0d0c0e', '4a484e', '101012'
-PANTS, TRIM = '141416', '2b2b30'
+SKIN, HAIR, SUIT, BLACK = '885842', '0d0c0e', '37353c', '09090b'
+PANTS, TRIM, BEARD = '0f0f11', '25252a', '17100f'
 BLUE = '1650a8'
 LIFT = 4                                # how much longer the legs are than the old skeleton's
 
@@ -63,6 +64,12 @@ def curl(f):
     return rgba(tone('111013', level))
 
 
+def cloth(level):
+    """The tunic's colour, shaded without drifting pale."""
+    base = np.array([int(SUIT[k:k + 2], 16) for k in (0, 2, 4)], np.float32)
+    return base * np.interp(level, (0, 1, 2, 3, 4), (0.4, 0.66, 1.0, 1.17, 1.34))[..., None]
+
+
 def _patches(f, size, amount):
     """Soft blotches a few pixels wide: cloth that has been worn, not flat colour."""
     small = f.rng.choice((-amount, 0.0, amount), (f.h // size + 2, f.w // size + 2), p=(0.3, 0.4, 0.3))
@@ -75,7 +82,7 @@ def _weave(f, level):
     twill = np.where((f.i + f.j) % 6 == 0, -0.28, 0.0)
     out = level + warp + twill + _patches(f, 3, 0.24) + speckle(f, 0.22)
     scuff = f.rng.random((f.h, f.w))
-    out = out + np.where(scuff < 0.012, 0.9, 0.0) - np.where(scuff > 0.985, 0.8, 0.0)
+    out = out + np.where(scuff < 0.008, 0.5, 0.0) - np.where(scuff > 0.985, 0.8, 0.0)
     return out
 
 
@@ -94,7 +101,7 @@ def _cloth_level(f, top=2.25, span=(8.0, 32.0)):
     if f.wall:
         level = top - 0.8 * np.clip((span[1] - f.y) / (span[1] - span[0]), 0, 1)
     if f.side == 'top':
-        level = level + 0.45
+        level = level + 0.2
     if f.side == 'bottom':
         level = level - 1.1
     if f.side in ('left', 'right'):
@@ -157,14 +164,14 @@ def suit(f):
         ink |= np.abs(f.y - 29.6) < 0.6
     elif f.side == 'top':
         ink |= (ax < 0.7) & (f.z < -3)
-    out = tone(SUIT, level)
+    out = cloth(level)
     black = tone(BLACK, 2.1 + speckle(f, 0.2))
     out[ink] = black[ink]
     edge = ink & ~np.roll(ink, 1, axis=0)                                  # a lit lip on every strap
     out[edge] = tone(BLACK, np.full((f.h, f.w), 3.3))[edge]
     under = ~ink & np.roll(ink, 1, axis=0)                                 # and its shadow on the cloth
     under[0] = False
-    out[under] = tone(SUIT, level - 0.8)[under]
+    out[under] = cloth(level - 0.8)[under]
     return rgba(out)
 
 
@@ -176,11 +183,11 @@ def lower_suit(f):
         for y0 in (14.2, 15.9):
             d = f.y - y0 - np.abs(f.x) * 0.18
             level = level - np.where(np.abs(d) < 0.2, 0.6, 0.0) + np.where(np.abs(d - 0.34) < 0.17, 0.4, 0.0)
-    return rgba(tone(SUIT, level))
+    return rgba(cloth(level))
 
 
 def plain_suit(f):
-    return rgba(tone(SUIT, rim(f, _cloth_level(f), 0.45, 0.55)))
+    return rgba(cloth(rim(f, _cloth_level(f), 0.45, 0.55)))
 
 
 def sleeve(f):
@@ -194,12 +201,12 @@ def sleeve(f):
             level = level - np.where(np.abs(wave) < 0.2, 0.65, 0.0) + np.where(np.abs(wave - 0.4) < 0.18, 0.45, 0.0)
     if f.side in ('left', 'right') and f.w > 6:
         level[:, f.w // 2] -= 0.6
-    out = tone(SUIT, level)
+    out = cloth(level)
     if f.wall:
         band = np.abs(f.y - 29.2) < 0.6
         out[band] = tone(BLACK, 2.1 + speckle(f, 0.2))[band]
         lip = np.abs(f.y - 29.9) < 0.18
-        out[lip] = tone(SUIT, level + 0.7)[lip]
+        out[lip] = cloth(level + 0.7)[lip]
     return rgba(out)
 
 
@@ -212,7 +219,7 @@ def strap(f):
 
 
 def cuff(f):
-    return rgba(tone(SUIT, rim(f, _cloth_level(f, 1.7), 1.0, 0.8)))
+    return rgba(cloth(rim(f, _cloth_level(f, 1.7), 1.0, 0.8)))
 
 
 def hand_skin(f):
@@ -295,71 +302,67 @@ def plate(colour, top=2.5):
 
 
 # ------------------------------------------------------------------ the face
-_SHEET = {}
-HAIRBLACK = np.array((24, 20, 19), np.float32)
+# Painted on a 32 x 36 grid (four pixels to the unit). Ranges are columns of the left half; the right mirrors.
+BEARD_ROWS = {24: [(0, 0)], 25: [(0, 1), (11, 15)], 26: [(0, 1), (9, 15)], 27: [(0, 2), (8, 11)],
+              28: [(0, 2), (8, 9)], 29: [(0, 3), (8, 9)], 30: [(0, 4), (8, 10), (14, 15)],
+              31: [(0, 10), (13, 15)], 32: [(0, 15)], 33: [(0, 15)], 34: [(0, 15)], 35: [(0, 15)]}
+BROW_ROWS = {7: [(6, 11)], 8: [(4, 13)], 9: [(3, 5), (11, 13)]}
 
 
-def _portrait():
-    """The artist's face at six pixels to the unit: his brows, scar, nose, mouth and beard as drawn.
-    Only the painted spectacles come off (they are built in 3D), and the scraps of afro round the edge."""
-    if 'face' not in _SHEET:
-        src = np.asarray(Image.open(os.path.join(HERE, 'sheets', 'murphyquest.png')).convert('RGB')
-                         .crop((84, 110, 222, 263))).astype(np.float32)
-        yy, xx = np.mgrid[0:src.shape[0], 0:src.shape[1]]
-        sy, sx = yy + 110, xx + 84
-        total = src.sum(axis=2)
-        spec = (sy >= 159) & (sy <= 200) & (sx >= 86) & (sx <= 222)
-        nose = (sx >= 143) & (sx <= 168) & (sy >= 172)
-        frames = spec & ~(nose & (total > 170) & (total < 560))
-        hair = ((sy < 122) | (((sx < 96) | (sx > 208)) & (sy < 212))) & (total < 230)
-        bad = frames | hair
-        bad |= (sy < 138) & ((sx < 108) | (sx > 198)) & (total < 260)
-        warm = (src[..., 0] - src[..., 2] > 38) & (total > 260) & (total < 540)
-        good = ~bad & warm
-        _, (iy, ix) = ndimage.distance_transform_edt(~good, return_indices=True)
-        out = src.copy()
-        out[bad] = src[iy, ix][bad]
-        soft = ndimage.gaussian_filter(out, (3, 3, 0))
-        out[bad] = soft[bad]                                       # no streaks where the fill was stretched
-        rng = np.random.default_rng(21)
-        small = Image.fromarray(out.astype(np.uint8)).resize((8 * LIKENESS_PPU, 9 * LIKENESS_PPU), Image.LANCZOS)
-        small = ImageEnhance.Contrast(ImageEnhance.Sharpness(small).enhance(1.8)).enhance(1.1)
-        a = np.array(small.quantize(64, dither=Image.Dither.NONE).convert('RGB'), np.float32)
-        skin_px = a.sum(axis=2) > 200
-        a[skin_px] *= rng.choice((0.96, 1.0, 1.04), int(skin_px.sum()))[:, None]
-        for col, shade in ((0, 0.72), (1, 0.82), (2, 0.91)):        # the face turns away at its edges
-            for c in (col, a.shape[1] - 1 - col):
-                a[:, c][skin_px[:, c]] *= shade
-        # behind the spectacles: clean skin, lit down the middle, with the bridge of the nose
-        tan = np.median(a[7:11, 14:34].reshape(-1, 3), axis=0)
-        for row in range(17, 31):
-            for col in range(48):
-                edge = min(col, 47 - col)
-                if 17 <= col <= 30 and row >= 29:                    # keep the drawn nostrils and moustache
-                    continue
-                shade = (0.66, 0.76, 0.86, 0.92)[edge] if edge < 4 else 1.0
-                shade *= (0.9 if row < 19 else 1.0) * rng.choice((0.95, 1.0, 1.05))
-                if 21 <= col <= 26 and row >= 19:
-                    shade *= 1.14 if col in (23, 24) else 1.04 if col in (22, 25) else 0.84
-                a[row, col] = tan * shade
-        for x0 in (10, 30):                                          # closed eyes, for a view from below
-            a[21, x0:x0 + 8] = tan * 0.55
-            a[22, x0 + 1:x0 + 7] = (30, 18, 16)
-        dark = (a.sum(axis=2) < 110) & (np.arange(a.shape[0])[:, None] > 34)
-        flecks = dark & (rng.random(dark.shape) < 0.2)               # strands through the beard
-        a[flecks] = (58, 44, 38)
-        a[:3] *= np.array((0.66, 0.78, 0.9))[:, None, None]         # shade under the hair
-        _SHEET['face'] = np.clip(a * 0.93, 0, 255)
-    return _SHEET['face']
+def beard_colour(x, y, z):
+    """One beard for the front, the sides and under the chin, keyed to the model so it meets at every corner."""
+    strand = np.sin(np.floor((x + z) * 4) * 12.99 + np.floor(y * 2) * 4.14)
+    return tone(BEARD, 2.0 + np.where(strand > 0.45, 0.8, 0.0) - np.where(strand < -0.6, 0.8, 0.0))
+
+
+def _grid(rows):
+    mask = np.zeros((36, 32), bool)
+    for row, spans in rows.items():
+        for first, last in spans:
+            mask[row, first:last + 1] = True
+            mask[row, 31 - last:32 - first] = True
+    return mask
 
 
 def face(f):
-    img = _portrait()
-    cols = np.clip(((f.x + 4) * LIKENESS_PPU).astype(int), 0, img.shape[1] - 1)
-    rows = np.clip(((40 - f.y) * LIKENESS_PPU).astype(int), 0, img.shape[0] - 1)
-    out = img[rows, cols].copy()
+    level = np.full((36, 32), 2.35)
+    level[:3] -= 0.7                                    # under the hair
+    level[3] -= 0.3
+    for col, shade in ((0, 0.7), (1, 0.35)):
+        level[:, col] -= shade
+        level[:, 31 - col] -= shade
+    level[10, 3:14] -= 0.35                             # under the brows
+    level[10, 18:29] -= 0.35
+    level[22:25, 4:9] += 0.25                           # cheekbones
+    level[22:25, 23:28] += 0.25
+    level[14:24, 15:17] += 0.45                         # the nose: lit ridge, shaded flanks
+    level[18:24, 13] -= 0.45
+    level[18:24, 18] -= 0.45
+    level[24, 13:15] -= 1.1                             # nostrils
+    level[24, 17:19] -= 1.1
+    img = tone(SKIN, level)
+    img[16, 6:11] = img[16, 21:26] = (30, 18, 16)       # eyes, behind the glass
+    for row, col in ((3, 23), (4, 23), (5, 23), (6, 24), (10, 24), (11, 24)):
+        img[row, col] = (98, 46, 38)                    # the scar
+    img[_grid(BROW_ROWS)] = tone(HAIR, np.array(2.0))
+    img[27, 12:20] = (116, 66, 56)                      # lips
+    img[28, 12:20] = (42, 22, 20)
+    img[29, 12:20] = (146, 88, 70)
+    cols = np.clip(((f.x + 4) * FACE_PPU).astype(int), 0, 31)
+    rows = np.clip(((40 - f.y) * FACE_PPU).astype(int), 0, 35)
+    out = img[rows, cols].astype(np.float32)
+    hair = _grid(BEARD_ROWS)[rows, cols]
+    out[hair] = beard_colour(f.x, f.y, f.z)[hair]
     if f.side == 'bottom':
         out *= 0.7
+    return rgba(out)
+
+
+def chin(f):
+    """Under the head: beard beneath the jaw, neck behind it."""
+    out = tone(SKIN, lit(f, 1.5, 0.5))
+    hair = f.z < -1.0
+    out[hair] = beard_colour(f.x, f.y, f.z)[hair]
     return rgba(out)
 
 
@@ -372,12 +375,12 @@ def profile(f):
     level = level + np.where(np.abs(f.y - cheek) < 0.3, 0.4, 0.0) - np.where(np.abs(f.y - cheek + 1.2) < 0.55, 0.35, 0.0)
     out = tone(SKIN, level)
     ragged = 0.22 * np.sin(f.z * 5.1 + f.y * 2.3)
-    beard = (f.y < 32.0 + np.clip(-f.z - 2.6, 0, 1.4) * 0.9 + ragged) & (f.z < -1.3 + ragged)   # front of the jaw only
+    beard = (f.y < 33.8 - np.clip(f.z + 4, 0, 3) * 0.42) & (f.z < -1.0)        # meets the front at the cheek
     taper = np.clip((f.y - 33.7) / 2.2, 0, 1)                             # a short, pointed sideburn
     sideburn = (f.z > -2.5 + 0.55 * (1 - taper)) & (f.z < -1.0) & (f.y > 33.7 + 0.5 * (f.z + 2.0)) & (f.y < 37.6)
     hairline = 37.7 - np.clip(f.z + 3.0, 0, 3.0) * 0.45 + ragged          # thick through the temple
     afro = (f.y > hairline) | ((f.z > 1.0 + 0.3 * np.sin(f.y * 2.9)) & (f.y > 32.4 + ragged))
-    black = tone(HAIR, 1.5 + speckle(f, 0.6))
+    black = beard_colour(f.x, f.y, f.z)
     out[beard | sideburn] = black[beard | sideburn]
     out[afro] = hair[afro]
     return rgba(out)
@@ -415,7 +418,7 @@ def frame(f):
 # ------------------------------------------------------------------ geometry
 def _head():
     hair = pix(curl)
-    m = [C(-4, 31, -4, 8, 9, 8, pix(_above(profile), FACE_PPU), front=pix(_above(face), LIKENESS_PPU), bottom=pix(_above(neck)),
+    m = [C(-4, 31, -4, 8, 9, 8, pix(_above(profile), FACE_PPU), front=pix(_above(face), FACE_PPU), bottom=pix(_above(chin), FACE_PPU),
            top=hair, back=hair, left=pix(_above(profile), FACE_PPU), right=pix(_above(profile), FACE_PPU))]
     spec = pix(frame)
     # square 3D spectacles, pressed to the face, each frame one piece with its lens set inside
@@ -426,7 +429,7 @@ def _head():
     m += [C(-0.5, 36.2, -4.38, 1.0, 0.45, 0.4, spec),
           C(-4.28, 36.45, -4.37, 0.55, 0.45, 2.9, spec), C(3.73, 36.45, -4.37, 0.55, 0.45, 2.9, spec)]
     # the nose stands a little proud
-    m.append(C(-0.6, 33.7, -4.35, 1.2, 1.3, 0.4, pix(_above(face), LIKENESS_PPU)))
+    m.append(C(-0.6, 33.7, -4.35, 1.2, 1.3, 0.4, pix(_above(face), FACE_PPU)))
     # the afro: a solid rounded mass in steps ...
     m += [C(-5.5, 37.2, -2.0, 11, 3.3, 6.5, hair), C(-5.5, 34.5, 1.0, 11, 2.8, 3.5, hair),
           C(-4.3, 32.9, 1.4, 8.6, 1.8, 3.4, hair), C(-5.0, 39.5, -3.4, 10, 2.0, 7.4, hair),
@@ -463,10 +466,60 @@ def _head():
     return P('head', (0, 31, 0), m)
 
 
-def _gauntlet_cubes(parts):
-    for p in parts:
-        yield from (c for c in p.cubes if c.mat['kind'] == 'item')
-        yield from _gauntlet_cubes(p.children)
+def weapon_gauntlet(cx, k=1.05, top=19.6):
+    """The Murphy Gauntlet item on his forearm: its own boxes and its own painted pixels."""
+    model = weapons.build('murphy_gauntlet')
+    atlas, pos = weapons.build_atlas(model, 'murphy_gauntlet')
+    atlas = np.asarray(atlas).astype(np.float32)
+    base = top - 3 * k                                  # the item's y = 0
+
+    def mat(i, e):
+        side_of = {'front': 'north', 'back': 'south', 'left': 'west', 'right': 'east', 'top': 'down',
+                   'bottom': 'up'}
+
+        def paint(f):
+            name = side_of[f.side]
+            tl, tr, bl = weapons.face_quad(dict(e, rot=None), name)
+            x, y, z = 8 - (f.x - cx) / k, (base - f.y) / k, 8 + f.z / k
+            u = sum((a - o) * (b - o) for a, o, b in zip((x, y, z), tl, tr)) / ((tr - tl) ** 2).sum()
+            v = sum((a - o) * (b - o) for a, o, b in zip((x, y, z), tl, bl)) / ((bl - tl) ** 2).sum()
+            tx, ty, tw, th = pos[i, name]
+            col = atlas[ty + np.clip((v * th).astype(int), 0, th - 1), tx + np.clip((u * tw).astype(int), 0, tw - 1)]
+            glow = col.copy() if e['glow'] else None
+            return rgba(col[..., :3], glow=glow)
+        out = pix(_above(paint), weapons.S / k)
+        out['exact'] = True                             # no added shading: the item's look, unchanged
+        return out
+
+    def place(x, y, z=8):
+        return (cx - (x - 8) * k, base - y * k, (z - 8) * k)
+
+    cubes, lower, tips, thumb, thumbb, turn = [], [[], [], [], []], [[], [], [], []], [], [], None
+    for i, e in enumerate(model.els):
+        if e['mat'][1] == 'halo':
+            continue
+        (x0, y0, z0), (x1, y1, z1) = e['lo'], e['hi']
+        ox, oy, oz = place(x1, y1, z0)
+        cube = C(ox, oy, oz, (x1 - x0) * k, (y1 - y0) * k, (z1 - z0) * k, mat(i, e))
+        mid = (x0 + x1) / 2 - 8
+        if e['rot']:
+            thumbb.append(cube)
+            axis, turn, origin = e['rot']
+            hinge = place(*origin)
+        elif y0 >= 14.7:
+            tips[int(np.argmin([abs(mid - x) for x in (3.3, 1.1, -1.1, -3.3)]))].append(cube)
+        elif y0 >= 10.3 and y1 <= 14.9:
+            lower[int(np.argmin([abs(mid - x) for x in (3.3, 1.1, -1.1, -3.3)]))].append(cube)
+        elif mid < -4.5 and y1 <= 6.1:
+            thumb.append(cube)
+        else:
+            cubes.append(cube)
+    digits = []
+    for n, x in enumerate((3.3, 1.1, -1.1, -3.3)):
+        digits.append(P(f'finger{n}', place(8 + x, 10.4), lower[n],
+                        [P(f'finger{n}b', place(8 + x, 14.8), tips[n])]))
+    digits.append(P('thumb', place(3.8, 4.5), thumb, [P('thumbb', hinge, thumbb, rot=(0, 0, -turn))]))
+    return cubes, digits
 
 
 def quest():
@@ -497,7 +550,7 @@ def quest():
               C(at(10.0, 7.4), 31.0, -4.2, 7.4, 1.0, 8.4, pix(_above(plain_suit), FACE_PPU))]
         digits = []
         if sx < 0:
-            low, digits = quest_gauntlet(-13.5)
+            low, digits = weapon_gauntlet(-13.5)
             up.append(C(at(10.2, 6.6), 17.6, -3.3, 6.6, 0.9, 6.6, black))
         else:
             low = [C(at(10, 7), 12, -3.5, 7, 7, 7, pix(_above(sleeve), FACE_PPU)),
@@ -522,14 +575,6 @@ def quest():
                 C(at(0.5, 7.2), 0, -4.65, 7.2, 0.55, 8.3, plate(TRIM, 2.0)),     # sole
                 C(at(1.2, 5.8), 1.5, -4.85, 5.8, 0.75, 0.4, plate(TRIM, 2.4))]   # toe plate
         parts.append(P(f'{side}_leg', (sx * 3.5, 13 + LIFT, 0), thigh, [P(f'{side}_shin', (sx * 4, 9.5, 0), shin)]))
-    weapon = {id(c): (c.o, c.s) for c in _gauntlet_cubes(parts)}
-    for d in parts[0].children[1].children[0].children:
-        if d.name == 'thumb':
-            for c in d.cubes:
-                c.o = (c.o[0], float(c.o[1]) + 0.04, c.o[2])
-    weapon = {id(c): (c.o, c.s) for c in _gauntlet_cubes(parts)}
     _separate(parts)
-    for c in _gauntlet_cubes(parts):                             # its boxes keep the weapon's exact sizes
-        c.o, c.s = weapon[id(c)]
     _neighbours(parts)
     return parts
