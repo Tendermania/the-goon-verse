@@ -226,6 +226,9 @@ public final class ArmorData {
         root.addOrReplaceChild("body", CubeListBuilder.create()
                 .texOffs(91, 0).addBox(-4.6F, -0.5F, -2.7F, 9.2F, 9.9F, 5.4F)
                 .texOffs(24, 61).addBox(-2.4F, 1.2F, -3.1F, 4.8F, 8.0F, 0.5F)
+                .texOffs(19, 107).addBox(-0.8F, 7.2F, -3.4F, 1.6F, 1.0F, 0.4F)
+                .texOffs(24, 107).addBox(-0.8F, 4.9F, -3.4F, 1.6F, 1.0F, 0.4F)
+                .texOffs(29, 107).addBox(-0.8F, 2.6F, -3.4F, 1.6F, 1.0F, 0.4F)
                 .texOffs(98, 61).addBox(-5.0F, -0.6F, -3.5F, 3.0F, 6.2F, 1.0F)
                 .texOffs(107, 61).addBox(2.0F, -0.6F, -3.5F, 3.0F, 6.2F, 1.0F)
                 .texOffs(43, 97).addBox(-3.0F, -0.8F, -4.2F, 2.6F, 2.2F, 0.9F)
@@ -237,7 +240,7 @@ public final class ArmorData {
                 .texOffs(0, 0).addBox(-5.4F, 0.4F, 2.8F, 4.8F, 18.6F, 0.9F)
                 .texOffs(13, 0).addBox(0.6F, 0.4F, 2.8F, 4.8F, 18.6F, 0.9F)
                 .texOffs(0, 103).addBox(-4.2F, -1.0F, -3.5F, 8.4F, 1.4F, 1.2F)
-                .texOffs(19, 107).addBox(-2.8F, 0.2F, -4.0F, 5.6F, 1.2F, 0.8F)
+                .texOffs(34, 107).addBox(-2.8F, 0.2F, -4.0F, 5.6F, 1.2F, 0.8F)
                 .texOffs(112, 80).addBox(-4.9F, -1.4F, -2.4F, 1.2F, 1.8F, 5.0F)
                 .texOffs(0, 89).addBox(3.7F, -1.4F, -2.4F, 1.2F, 1.8F, 5.0F),
                 PartPose.offset(0.0F, 0.0F, 0.0F));

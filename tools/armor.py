@@ -234,11 +234,6 @@ def roach():
 
 
 # ------------------------------------------------------------------ Comedy Professor: a war scholar
-def buttons(t, w, h):
-    for y in range(2, h - 1, 2):
-        t[y, w // 2 - 1:w // 2 + 1] = ramp5('f2c040')[3]
-
-
 def tweed():
     a = Set()
     wool = M('6a3e28', 'plate', 'c89030')
@@ -257,7 +252,9 @@ def tweed():
     a.box('helmet', 'head', 7.4, 29.6, -0.7, 1.2, 6.4, 1.4, gold)
     a.box('helmet', 'head', 6.9, 26.6, -1.2, 2.2, 3.2, 2.4, red)
     base_chest(a, wool)
-    a.box('chestplate', 'body', -2.4, 14.8, -3.1, 4.8, 8, 0.5, M('3a2030', 'plate'), decal=buttons)
+    a.box('chestplate', 'body', -2.4, 14.8, -3.1, 4.8, 8, 0.5, M('3a2030', 'plate'))
+    for y in (15.8, 18.1, 20.4):  # buttons, dead centre
+        a.box('chestplate', 'body', -0.8, y, -3.4, 1.6, 1, 0.4, gold)
     a.mirror('chestplate', 'body', -5, 18.4, -3.5, 3, 6.2, 1, M('8a5a34', 'plate', 'f2c040'))  # lapels
     a.mirror('chestplate', 'body', -3, 22.6, -4.2, 2.6, 2.2, 0.9, red)        # the bow tie
     a.box('chestplate', 'body', -0.9, 22.8, -4.5, 1.8, 1.8, 0.9, gold)
