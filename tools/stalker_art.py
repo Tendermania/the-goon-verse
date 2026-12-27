@@ -501,7 +501,7 @@ def stalker():
                C(-4.4, 28.45, -4.29, 0.48, 0.55, 3.69, frame), C(3.92, 28.45, -4.29, 0.48, 0.55, 3.69, frame)]
     head_c += [C(-5, 26, 0.6, 1, 4.7, 2.7, hair), C(4, 26, 0.6, 1, 4.7, 2.7, hair),
                C(-4.67, 28.67, -0.8, 0.67, 2, 1.67, hair), C(4.0, 28.67, -0.8, 0.67, 2, 1.67, hair),  # over the ears
-               C(-4.6, 24.7, 3, 9.2, 6, 0.8, hair)]
+               C(-3.6, 24.7, 3, 7.2, 6, 0.8, hair), C(-4.45, 25.8, 2.9, 8.9, 3.9, 0.75, hair)]
     head_c += [C(x, 23.3, 2.5, 1.67, 1.7, 1.2, hair) for x in (-2.55, 0.88)]   # nape curls over the collar
     for x, y, z, w, h, d in ((4.0, 29.67, -4.0, 0.45, 1.0, 1.0), (4.0, 29.0, -3.0, 0.6, 1.0, 1.0),
                              (4.0, 29.67, -2.67, 0.95, 1.0, 1.0), (4.0, 28.85, -2.0, 0.75, 1.0, 1.0),
@@ -546,15 +546,33 @@ def stalker():
         w = 0.45 + 0.25 * (side - 0.75) * 4 * 0.5
         head_c += [C(x, y, z, w, side, side, hair), C(-x - w, y, z, w, side, side, hair)]
     # one full mass under the back curls, so no notch or gap shows between them
-    head_c += [C(-4.5, 24.9, 3.0, 9.0, 5.77, 1.7, hair), C(-3.9, 24.2, 2.9, 7.8, 0.9, 1.5, hair)]
-    head_c += [C(x, 24.9, 2.2, 0.95, 5.77, 2.2, hair) for x in (-4.95, 4.0)]
+    head_c += [C(-3.3, 25.0, 3.0, 6.6, 5.5, 1.45, hair), C(-4.1, 26.0, 2.9, 8.2, 3.5, 1.1, hair),
+               C(-2.6, 24.2, 2.9, 5.2, 0.9, 1.1, hair)]
+    head_c += [C(x, 25.9, 2.2, 0.8, 4.0, 1.35, hair) for x in (-4.8, 4.0)]
     # the back swells out in rounded steps through the middle; the sides and front are untouched
-    head_c += [C(-3.6, 25.3, 4.3, 7.2, 4.4, 0.9, hair), C(-2.7, 25.9, 5.0, 5.4, 3.2, 0.65, hair)]
+    head_c += [C(-3.0, 25.6, 4.1, 6.0, 4.0, 0.65, hair), C(-2.1, 26.2, 4.55, 4.2, 2.8, 0.4, hair)]
     for x, y, z, size in ((-3.9, 27.9, 4.1, 1.3), (-3.2, 25.6, 4.4, 1.4), (-2.4, 28.7, 4.5, 1.2), (-2.1, 26.9, 5.0, 1.25),
                           (-1.1, 24.8, 4.0, 1.3), (-0.7, 28.1, 5.0, 1.15), (-0.3, 26.0, 5.1, 1.2), (0.7, 29.0, 4.2, 1.1),
                           (0.9, 27.2, 5.2, 1.1), (1.4, 25.2, 4.3, 1.35), (2.1, 28.2, 4.5, 1.25), (2.4, 26.3, 4.8, 1.2),
                           (-1.6, 29.3, 3.9, 1.0), (-3.0, 24.6, 3.6, 1.1), (2.6, 24.6, 3.6, 1.1)):
-        head_c.append(C(x, y, z, size, size, size * 0.8, hair))
+        tuck = 0.45 + 0.35 * max(abs(x + size * 0.5) - 1.8, 0.0)      # further in toward the corners
+        head_c.append(C(x * 0.93, y, z - tuck, size, size, size * 0.8, hair))
+    # round the back line in profile: slice the hair and cap each slice by its height
+    sliced = []
+    for c in head_c:
+        (bx, by, bz), (bw, bh, bd) = c.o, c.s
+        if c.mat != hair or bz + bd <= 3.0:
+            sliced.append(c)
+            continue
+        n = max(1, int(np.ceil(bh / 0.8 - 1e-6)))
+        for i in range(n):
+            y, h = by + bh * i / n, bh / n
+            cap = float(np.interp(y + h * 0.5, (24.2, 24.9, 25.8, 26.8, 27.8, 28.8, 29.7, 30.6),
+                                  (3.3, 3.95, 4.5, 4.85, 4.85, 4.55, 4.05, 3.6)))
+            end = min(bz + bd, cap)
+            start = min(bz, end - min(bd, 0.5))
+            sliced.append(C(bx, y, start, bw, h, end - start, c.mat))
+    head_c = sliced
     head_p = P('head', (0, 24, 0), head_c)
 
     # torso: sweater, collar, hem, armholes, lettering, belt
