@@ -283,6 +283,9 @@ SCARF = M('5c101c', 'cloth')   # not shaded by the glasses above it, which left 
 HOLDER = M('6a6680', 'cloth')  # plain gray behind the knee pads
 
 
+SOLE = M('c8ccd8', 'flat')    # plain white, so no shaded rim makes one shoe look taller
+
+
 def stalker():
     a = Set()
     knit, band = M('262432', 'cloth'), M('3a3748', 'plate', '14121c')
@@ -321,9 +324,11 @@ def stalker():
                 c.o, c.s = (c.o[0] - (0.1 if side < 0 else 0), c.o[1], c.o[2]), (c.s[0] + 0.1, c.s[1], c.s[2])
     # boots: one column, each layer the same size and butted to the next, so no ledges or slits
     for y, h, mat in ((-0.2, 0.75, M('4a4760', 'cloth')),  # gray cushion
-                      (0.55, 1.25, M('c8ccd8', 'metal')), (1.7, 2.74, M('2e2a38', 'cloth')), (4.4, 2, SCARF)):
+                      (0.55, 1.25, SOLE), (1.7, 2.74, M('2e2a38', 'cloth')), (4.4, 2, SCARF)):
         front = -3.6 if y < 1.5 else -2.55  # only the sole reaches forward, as a toe
         a.pair('boots', 'leg', -4.45, y, front, 4.45, h, 2.55 - front, mat)
+    for r, l in zip(a.parts['boots']['right_leg'], a.parts['boots']['left_leg']):  # both shoes exactly level
+        l.o, l.s = (l.o[0], r.o[1], r.o[2]), (l.s[0], r.s[1], r.s[2])
     return a
 
 
@@ -672,7 +677,7 @@ def build(name):
             if name in VEINS and c.mat[1] == 'plate' and cw >= 7 and ch >= 7 and rng.random() < (0.2 if name in PLAIN else 0.4):
                 lit = vein(art, VEINS[name], rng)
             small = np.dstack([art.clip(0, 255).astype(np.uint8), np.full((ch, cw), 255, np.uint8)])
-            if c.mat[1] not in ('glow', 'void') and c.mat != HOLDER and not (c.mat == SCARF and side in ('front', 'top')) and not (
+            if c.mat[1] not in ('glow', 'void') and c.mat not in (HOLDER, SOLE) and not (c.mat == SCARF and side in ('front', 'top')) and not (
                     name == 'dreamweave' and c.mat[1] == 'stripes'):  # plate shadows smudged the sweater
                 small = occlusion(small, c, side, home[id(c)])
             if name == 'dreamweave' and id(c) in arms and c.mat[1] == 'plate' and c.mat[2] and cw >= 6 and ch >= 6:

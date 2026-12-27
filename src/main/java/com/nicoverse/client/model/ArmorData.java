@@ -454,10 +454,10 @@ public final class ArmorData {
                 .texOffs(0, 83).addBox(-2.55F, 5.592F, -2.558F, 4.57F, 2.0F, 5.1F),
                 PartPose.offset(-1.9F, 12.0F, 0.0F));
         root.addOrReplaceChild("left_leg", CubeListBuilder.create()
-                .texOffs(23, 92).addBox(-2.02F, 11.434F, -3.616F, 4.57F, 0.75F, 6.15F)
-                .texOffs(21, 83).addBox(-2.02F, 10.168F, -3.632F, 4.57F, 1.25F, 6.15F)
-                .texOffs(44, 83).addBox(-2.02F, 7.56F, -2.55F, 4.57F, 2.74F, 5.1F)
-                .texOffs(65, 83).addBox(-2.02F, 5.584F, -2.566F, 4.57F, 2.0F, 5.1F),
+                .texOffs(23, 92).addBox(-2.02F, 11.442F, -3.608F, 4.57F, 0.75F, 6.15F)
+                .texOffs(21, 83).addBox(-2.02F, 10.176F, -3.624F, 4.57F, 1.25F, 6.15F)
+                .texOffs(44, 83).addBox(-2.02F, 7.52F, -2.59F, 4.57F, 2.74F, 5.1F)
+                .texOffs(65, 83).addBox(-2.02F, 5.592F, -2.558F, 4.57F, 2.0F, 5.1F),
                 PartPose.offset(1.9F, 12.0F, 0.0F));
         root.addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
         return LayerDefinition.create(mesh, 128, 128);
