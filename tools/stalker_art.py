@@ -270,6 +270,37 @@ def face(f):
     return rgba(out)
 
 
+def side_head(f):
+    """A profile: temple, cheek and jaw in skin with a sideburn and beard line, curls from the ear back."""
+    if f.side not in ('left', 'right'):
+        return curls(f)
+    hair = curls(f)[0][..., :3]
+    level = 2.3 - 0.5 * np.clip((30.67 - f.y) / 7, 0, 1) + speckle(f, 0.2)
+    level = level - np.where((np.abs(f.y - 26.4 - (f.z + 4) * 0.12) < 0.2) & (f.z < -1.0), 0.45, 0.0)  # cheekbone
+    out = tone(SKIN, level)
+    beard = f.y < 24.7 + np.clip(f.z + 2.2, 0, 3) * 0.45                        # along the jaw
+    stubble = ~beard & (f.y < 25.4 + np.clip(f.z + 2.2, 0, 3) * 0.45)
+    sideburn = (f.z > -1.0) & (f.z < -0.2) & (f.y > 26.3)
+    hairline = f.y > 30.0 - 0.3 * np.sin(f.z * 3.0)
+    behind = f.z > 0.9 + 0.35 * np.sin(f.y * 2.7)
+    out[stubble & ((f.i + f.j) % 2 == 0)] *= 0.62
+    covered = beard | sideburn | hairline | behind
+    out[covered] = hair[covered]
+    return rgba(out)
+
+
+def ear(f):
+    level = skin_base(f, 2.5)
+    if f.side in ('left', 'right') and f.w > 3 and f.h > 4:
+        u = f.i if f.side == 'left' else f.w - 1 - f.i      # 0 at the face end
+        level[0] += 0.6                                      # lit rim
+        level[(u == f.w - 3) & (f.j > 1) & (f.j < f.h - 3)] -= 1.2   # the curl of the ear
+        level[(f.j == 2) & (u < f.w - 3) & (u > 1)] -= 1.0
+        level[(f.j == f.h - 4) & (u == f.w - 4)] -= 1.0
+        level[-2:] += 0.3                                    # lobe
+    return rgba(tone(SKIN, level))
+
+
 # ------------------------------------------------------------------ lettering and emblems
 FONT = {'a': ('...', '.##', '#.#', '#.#', '.##'), 'd': ('..#', '.##', '#.#', '#.#', '.##'),
         'i': ('#', '.', '#', '#', '#'), 's': ('...', '.##', '##.', '.##', '##.'),
@@ -380,8 +411,9 @@ def stalker():
     cushion = leather('55506a', stitch=False)
 
     # head: face, ears, nose, glasses, curls and the beanie
-    head_c = [C(-4, 24, -4, 8, 9, 8, hair, front=pix(face, FACE_PPU), bottom=flesh)]
-    head_c += [C(sx, 26, -1, 0.7, 2.3, 1.7, flesh) for sx in (-4.6, 3.9)]
+    head_c = [C(-4, 24, -4, 8, 9, 8, hair, front=pix(face, FACE_PPU), bottom=flesh,
+                left=pix(side_head, FACE_PPU), right=pix(side_head, FACE_PPU))]
+    head_c += [C(sx, 26.0, -0.2, 0.75, 2.5, 1.5, pix(ear, FACE_PPU)) for sx in (-4.65, 3.9)]
     head_c.append(C(-0.67, 26.67, -4.55, 1.34, 1.67, 0.6, flesh))
     frame, edge = leather('17161c', stitch=False), -4.75
     for x0 in (-4.0, 0.33):
@@ -390,12 +422,13 @@ def stalker():
     head_c += [C(-0.34, 28.4, edge, 0.68, 0.34, 0.5, frame),
                C(-4.45, 28.4, -4.6, 0.55, 0.34, 0.5, frame), C(3.9, 28.4, -4.6, 0.55, 0.34, 0.5, frame),
                C(-4.45, 28.4, -4.3, 0.34, 0.34, 3.4, frame), C(4.11, 28.4, -4.3, 0.34, 0.34, 3.4, frame)]
-    head_c += [C(-5, 26, -2, 1, 4.7, 6.5, hair), C(4, 26, -2, 1, 4.7, 6.5, hair),
+    head_c += [C(-5, 26, 1.33, 1, 4.7, 3.17, hair), C(4, 26, 1.33, 1, 4.7, 3.17, hair),
+               C(-4.67, 28.67, -0.2, 0.67, 2, 1.67, hair), C(4.0, 28.67, -0.2, 0.67, 2, 1.67, hair),  # over the ears
                C(-4.6, 24.7, 4, 9.2, 6, 1.2, hair)]
-    for i, (x, y, z) in enumerate(((-5.9, 27.6, -1.4), (-5.6, 25.6, 0.8), (-5.8, 26.4, 2.6), (4.2, 27.9, -0.8),
-                                   (4.0, 25.4, 0.2), (4.1, 26.6, 2.4), (-5.2, 24.4, 2.6), (3.4, 24.2, 3.0),
-                                   (-3.6, 23.9, 3.9), (-0.9, 23.6, 4.2), (1.9, 24.0, 3.9), (-4.9, 29.0, -3.2),
-                                   (3.2, 29.0, -3.2), (-2.6, 27.4, 4.3), (0.9, 27.8, 4.4))):
+    for i, (x, y, z) in enumerate(((-5.9, 27.6, 1.4), (-5.6, 25.6, 1.8), (-5.8, 26.4, 2.8), (4.2, 27.9, 1.6),
+                                   (4.0, 25.4, 1.6), (4.1, 26.6, 2.6), (-5.2, 24.4, 2.6), (3.4, 24.2, 3.0),
+                                   (-3.6, 23.9, 3.9), (-0.9, 23.6, 4.2), (1.9, 24.0, 3.9), (-4.9, 29.0, 1.2),
+                                   (3.2, 29.0, 1.2), (-2.6, 27.4, 4.3), (0.9, 27.8, 4.4))):
         s = 1.67 + 0.33 * (i % 2)
         head_c.append(C(x, y, z, s, s, s, hair))
     head_c += [C(-4.67, 30.67, -4.67, 9.34, 2, 9.34, pix(beanie_brim)),
@@ -413,7 +446,7 @@ def stalker():
         u, v = np.cos(a), ((i * 0.618) % 1)
         s = (0.67, 1.0, 0.67)[i % 3]
         if i % 2:
-            x, z = (-5.45 if i % 4 == 1 else 4.75), -1.6 + (u + 1) * 2.9
+            x, z = (-5.45 if i % 4 == 1 else 4.75), 1.4 + (u + 1) * 1.6
         else:
             x, z = -4.6 + (u + 1) * 4.2, 4.9
         head_c.append(C(round(x * 3) / 3, round((24.3 + v * 5.8) * 3) / 3, round(z * 3) / 3, s, s, s, hair))
