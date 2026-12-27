@@ -286,6 +286,11 @@ def _tidy(a):
     return _weather(a)
 
 
+def lower_skin(y, rng):
+    """Skin tone levels below the glasses; y is the model height of each pixel."""
+    return 2.3 - 0.5 * np.clip((30.67 - y) / 7, 0, 1) + rng.choice((-0.2, 0.0, 0.2), y.shape, p=(0.24, 0.52, 0.24))
+
+
 def _weather(a):
     """Temple shading above, and a lower face that runs smoothly into the profile."""
     rng = np.random.default_rng(11)
@@ -298,14 +303,15 @@ def _weather(a):
     a[where] *= shade[where][:, None]
     # lower face: the same calm skin as the side of the head, moustache and beard untouched
     jaw = (rows >= 22) & (a.sum(axis=2) > 230)
-    calm = tone(SKIN, 2.3 - 0.5 * np.clip((30.67 - (33 - rows / FACE_PPU)) / 7, 0, 1)
-                + rng.choice((-0.2, 0.0, 0.2), (36, 32), p=(0.24, 0.52, 0.24)))[..., :3]
-    weight = np.where(edge < 3, 1.0, np.where(edge < 6, 0.8, 0.6))
+    calm = tone(SKIN, lower_skin(33 - (rows + 0.5) / FACE_PPU, rng))[..., :3]
+    weight = np.where(edge < 6, 1.0, 0.7)
     a[jaw] += (calm - a)[jaw] * weight[jaw][:, None]
     hair = np.array((24, 16, 14), np.float32)
+    for x0, x1 in ((3, 12), (20, 29)):
+        a[12:15, x0:x1] = hair * rng.choice((0.85, 1.0, 1.15), (3, x1 - x0))[..., None]
     # brow tails: stray hairs that thin out and drop a little instead of stopping dead
-    for row, col, amount in ((12, 3, 0.7), (13, 2, 0.9), (13, 1, 0.55), (14, 2, 0.75), (14, 1, 0.7), (14, 0, 0.3),
-                             (15, 2, 0.35), (15, 1, 0.5), (15, 0, 0.45), (16, 0, 0.25), (12, 2, 0.3)):
+    for row, col, amount in ((12, 2, 0.6), (13, 2, 0.9), (13, 1, 0.55), (14, 2, 0.75), (14, 1, 0.7), (14, 0, 0.3),
+                             (15, 2, 0.35), (15, 1, 0.5), (15, 0, 0.45), (16, 0, 0.25)):
         for c in (col, 31 - col):
             a[row, c] += (hair - a[row, c]) * amount
     return np.clip(a, 0, 255)
@@ -345,6 +351,7 @@ def side_head(f):
     level = 2.3 - 0.5 * np.clip((30.67 - f.y) / 7, 0, 1) + speckle(f, 0.25)
     bone = 27.0 - np.clip(f.z + 4, 0, 4) * 0.18                                  # soft cheekbone and hollow
     level = level + np.where(np.abs(f.y - bone) < 0.3, 0.4, 0.0) - np.where(np.abs(f.y - bone + 1.1) < 0.5, 0.35, 0.0)
+    level = np.where(f.y < 27.5, lower_skin(f.y, f.rng), level)
     out = tone(SKIN, level)
     # thick through the temple, dropping further the nearer it gets to the ear
     hairline = f.y > 29.7 - np.clip(f.z + 3.2, 0, 3.2) * 0.34 - 0.25 * np.sin(f.z * 3.4)
