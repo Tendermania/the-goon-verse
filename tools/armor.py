@@ -429,7 +429,7 @@ def regalia():
 
 
 # ------------------------------------------------------------------ depth
-def detail(a, plate, rim, stud, crest=True, lames=True, light=False, throat=True, knee=(-3.8, 3.6, -3, 2), hips=True, cuffs=True, dot=-8.2):
+def detail(a, plate, rim, stud, crest=True, lames=True, light=False, throat=True, knee=(-3.8, 3.6, -3, 2), hips=True, cuffs=True, dot=-8.2, toe=True):
     """Layered armour over a set: collar, stacked plates, joint cops, hip plates and rivets."""
     if crest:  # a ridge over the crown and a layered guard over each ear
         a.box('helmet', 'head', -1, 32.8, -4.4, 2, 0.8, 9, rim)
@@ -450,7 +450,8 @@ def detail(a, plate, rim, stud, crest=True, lames=True, light=False, throat=True
         a.pair('leggings', 'leg', knee[2], 6, -3.9, knee[3], 1.8, 0.6, plate)
         if hips:
             a.pair('leggings', 'leg', -5.2, 8.8, -2.2, 1, 3.4, 4.4, plate)
-        a.pair('boots', 'leg', -4.2, 1.2, -3.9, 4.4, 1.2, 1.4, plate)
+        if toe:
+            a.pair('boots', 'leg', -4.2, 1.2, -3.9, 4.4, 1.2, 1.4, plate)
         return
     if lames:  # overlapping bands down the belly, each a little proud of the one below
         for i, (w, y) in enumerate(((8.2, 16), (6.8, 14.2))):
@@ -477,7 +478,7 @@ DETAIL = {
     'tweed': lambda: dict(plate=M('6a3e28'), rim=M('c89030', 'metal'), stud=M('f2c040', 'metal'),
                           crest=False),
     'dreamweave': lambda: dict(plate=M('2a2834'), rim=M('6a1420'), stud=M('c8d0e0', 'metal'),
-                               crest=False, lames=False, throat=False, hips=False, cuffs=False, dot=None,
+                               crest=False, lames=False, throat=False, hips=False, cuffs=False, dot=None, toe=False,
                               knee=(-3.8, 3.2, -3, 1.6)),  # knee caps centred on the leg as seen, -2.2
     'titan': lambda: dict(plate=M('6a6a7c'), rim=M('3a3848'), stud=M('b8b8c8', 'metal'),
                           crest=False),
