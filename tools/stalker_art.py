@@ -206,7 +206,15 @@ def skin_base(f, top=2.45):
     level = lit(f, top, 0.45)
     if f.wall:  # one gradient down the whole limb, so stacked boxes do not band
         level = top - 0.55 * np.clip((24 - f.y) / 13, 0, 1)
-    level = level + speckle(f, 0.22)
+    arm = f.wall & (np.abs(f.x) > 4.9)
+    level = level + speckle(f, 0.22) + np.where(arm, speckle(f, 0.2), 0.0)
+    if f.wall:  # the muscle: bicep and forearm catch the light and fall away softly beneath
+        along = f.x if f.side in ('front', 'back') else f.z
+        mid = np.abs(along - np.mean(along))
+        swell = lambda y, spread, width: np.exp(-((f.y - y) / spread) ** 2 - (mid / width) ** 2)
+        under = lambda y, spread: np.exp(-((f.y - y - 0.22 * mid) / spread) ** 2)
+        level = level + arm * (0.55 * swell(20.3, 1.0, 1.5) - 0.5 * under(18.8, 0.6)
+                               + 0.5 * swell(16.1, 0.9, 1.3) - 0.4 * under(14.6, 0.7))
     if f.side in ('left', 'right'):
         level -= 0.15
     if f.wall and f.w > 8:  # rounded limbs: shaded edges, a highlight down the middle
@@ -459,32 +467,50 @@ def _ink_map():
         dark = (ndimage.gaussian_filter(grey, 11) - smooth > 17) | (smooth < 62)
         lab, _ = ndimage.label(dark)
         dark &= np.bincount(lab.ravel())[lab] > 24                  # specks of sheet noise are not ink
+        seam = np.zeros_like(dark)                                  # the panel's straight elbow seam
+        seam[450:512] = ndimage.binary_opening(dark[450:512], np.ones((1, 27)))
+        dark &= ~ndimage.binary_dilation(seam, np.ones((5, 1)))
+        lab, _ = ndimage.label(dark)                                # and the crumbs the seam leaves behind
+        crumbs = np.zeros_like(dark)
+        crumbs[462:512] = True
+        dark &= ~(crumbs & (np.bincount(lab.ravel())[lab] < 110))
         _SHEET['ink'] = Image.fromarray((dark * 255).astype(np.uint8))
     return _SHEET['ink']
 
 
-def inked(box, span=(11.0, 24.0)):
-    """Skin at its usual grain with the sheet's tattoo drawn finely over it; box covers the arm from span
-    top to bottom."""
+def _sheet_y(row, span=(11.0, 24.0)):
+    """The height on the arm that a row of the sheet's arm panel has always landed on."""
+    return span[1] - (row - 314) / 326 * (span[1] - span[0])
+
+
+def inked(box, pieces):
+    """Skin with the sheet's tattoos over it.  Each piece is (first row, last row, top height, bottom height,
+    width): that band of the panel, drawn between those heights and inset to that share of the face."""
     def fn(f):
         coarse = Face(f.side, f.cube, 4, f.rng)
         base = tone(SKIN, skin_base(coarse))
         out = base[(np.arange(f.h) * coarse.h) // f.h][:, (np.arange(f.w) * coarse.w) // f.w]
         if not f.wall:
             return rgba(out)
-        x0, y0, x1, y1 = box
-        lo, hi = span
+        x0, _, x1, _ = box
+        art = ndimage.gaussian_filter(np.asarray(_ink_map(), np.float32) / 255, 1.3)      # fine detail eased off
         (_, cy, _), (_, ch, _) = f.cube.o, f.cube.s
-        top = y0 + (hi - (cy + ch)) / (hi - lo) * (y1 - y0)
-        bot = y0 + (hi - cy) / (hi - lo) * (y1 - y0)
-        part = _ink_map().crop((x0 + 4, int(top), x1 - 4, int(round(bot))))
-        amount = np.array(part.resize((f.w, f.h), Image.BOX), np.float32) / 255
-        row_y = top + (np.arange(f.h) + 0.5) / f.h * (bot - top)          # sheet height of each row
-        joint = (row_y > 458) & (row_y < 508) & ((amount > 0.25).mean(axis=1) > 0.6)
-        amount[joint] = 0                                      # the sheet's elbow outline is not a tattoo
-        alpha = np.clip((amount - 0.18) / 0.42, 0, 1)[..., None] * 0.93
+        amount = np.zeros((f.h, f.w))
+        for sy in (0.17, 0.5, 0.83):                                   # average over each pixel's footprint
+            for sx in (0.17, 0.5, 0.83):
+                u = (f.i + sx) / f.w
+                y = cy + ch - (f.j + sy) / f.h * ch
+                for first, last, top, foot, wide in pieces:
+                    row = first + (top - y) / (top - foot) * (last - first)
+                    across = 0.5 + (u - 0.5) / wide
+                    inside = (row >= first) & (row < last) & (across >= 0) & (across <= 1)
+                    col = x0 + 4 + np.clip(across, 0, 1) * (x1 - x0 - 9)
+                    fade = np.clip(np.minimum(across, 1 - across) / 0.07, 0, 1)    # ends taper, never chop
+                    got = art[np.clip(row, 0, art.shape[0] - 1).astype(int), col.astype(int)] * fade
+                    amount += np.where(inside, got, 0.0) / 9
+        alpha = np.clip((amount - 0.17) / 0.34, 0, 1)[..., None] * 0.93
         return rgba(out * (1 - alpha) + np.array((54, 37, 42), np.float32) * alpha)
-    return pix(fn, ppu=12)
+    return pix(fn, ppu=9)
 
 
 def sleeve_cloth(f):
@@ -617,15 +643,25 @@ def stalker():
         cx = x0 + 2.5
         rb = (89, 314, 226, 640) if sx < 0 else (1220, 314, 1337, 640)
         bk = (1391, 314, 1498, 640) if sx < 0 else (857, 314, 959, 640)
-        upper_ink = dict(front=inked(rb), back=inked(bk), left=inked(bk), right=inked(bk))
+        def pieces(box, front):
+            # upper design: where it always was; the eye on the front is drawn in a little to clear the sleeve
+            upper = ((344, 468, 21.65, _sheet_y(468), 0.8) if front
+                     else (340, 468, _sheet_y(340), _sheet_y(468), 0.86))
+            if sx < 0:                      # the lower design sits above the claw gauntlet, whole
+                lower = (468, 562 if front else 628, _sheet_y(468), 14.7, 0.82)
+            else:
+                lower = (468, 628, _sheet_y(468), _sheet_y(628), 0.86)
+            return inked(box, (upper, lower))
+        sides = pieces(bk, False)
+        upper_ink = dict(front=pieces(rb, True), back=sides, left=sides, right=sides)
         ax = x0 + 0.2 if sx < 0 else x0          # one width from shoulder to wrist: no ring at the elbow
         upper = [C(ax, 18, -2.4, 4.8, 6, 4.8, flesh, **upper_ink),
                  C(ax + 0.25, 23.9, -2.15, 4.3, 0.43, 4.3, flesh)]
         lo = 14 if sx < 0 else 11.67                  # the bare arm is one piece from elbow to knuckles
-        fore = [C(ax + 0.03, lo, -2.37, 4.74, 18.3 - lo, 4.74, flesh, **upper_ink)]     # tucked up inside: no ledge
+        fore = [C(ax + 0.011, lo, -2.389, 4.778, 18.3 - lo, 4.778, flesh, **upper_ink)]     # tucked up inside: no ledge
         # short sleeves: plain tan jersey over the shoulder, with a slightly deeper hem
-        upper += [C(ax - 0.15, 21.5, -2.55, 5.1, 2.95, 5.1, pix(sleeve_cloth)),
-                  C(ax - 0.22, 21.05, -2.62, 5.24, 0.55, 5.24, ribbing('a87c62', 2.2))]
+        upper += [C(ax - 0.15, 22.15, -2.55, 5.1, 2.3, 5.1, pix(sleeve_cloth)),
+                  C(ax - 0.22, 21.7, -2.62, 5.24, 0.55, 5.24, ribbing('a87c62', 2.2))]
         digits = []
         if sx < 0:
             cubes, digits = slasher_claw(-7.5)
