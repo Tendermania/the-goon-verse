@@ -1,0 +1,530 @@
+"""Hand-pixelled art and layered geometry for MurphyQuest, in the same language as the Murphy Stalker.
+
+Every face is painted from model coordinates, so nothing is stretched and stripes run unbroken from
+one box to the next.  The skeleton (part names and pivots) matches the old model, so his attacks play
+as before."""
+import os
+import numpy as np
+from PIL import Image, ImageEnhance
+
+from models import C, P, quest_gauntlet
+from stalker_art import pix, tone, lit, speckle, rim, rgba, _separate, _neighbours
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FACE_PPU = 4
+
+# sampled from the artist's sheet
+SKIN, HAIR, SUIT, BLACK = 'a86f50', '141315', '6c6a6e', '18181b'
+PANTS, TRIM, STONE, DARKSTONE = '1a1a1d', '4c4c52', '74706a', '34343a'
+BLUE = '1650a8'
+
+
+# ------------------------------------------------------------------ materials
+def curl(f):
+    """One tight curl: dark crevices, a small lit crescent, each clump its own shade."""
+    (ox, oy, oz) = (float(v) for v in f.cube.o)
+    shade = (int(abs(ox * 7 + oy * 13 + oz * 5)) % 3 - 1) * 0.38
+    level = np.full((f.h, f.w), 1.35 + shade) + speckle(f, 0.4)
+    step = 3
+    for gy in range(0, f.h + step, step):
+        for gx in range(0, f.w + step, step):
+            cx, cy = gx + int(f.rng.integers(-1, 2)), gy + int(f.rng.integers(-1, 2))
+            for dx, dy, k in ((0, 0, 1.6), (1, 0, 1.0), (-1, 1, 0.6), (1, 1, -1.3), (0, 1, -0.9)):
+                if 0 <= cx + dx < f.w and 0 <= cy + dy < f.h:
+                    level[cy + dy, cx + dx] += k
+    if max(float(v) for v in f.cube.s) < 2 and f.h > 3:      # a single curl: catch the light on its crown
+        level[0] += 1.1
+        level[1, 1:-1] += 0.4
+        level[-1] -= 0.8
+        level[:, 0] += 0.35
+    if f.side == 'top':
+        level += 0.35
+    if f.side == 'bottom':
+        level -= 0.8
+    return rgba(tone('1d1b1e', level))
+
+
+def _weave(f, level):
+    """A fine twill, so the cloth has grain without looking dirty."""
+    return level + np.where((f.i + 2 * f.j) % 5 == 0, -0.3, np.where((f.i + 2 * f.j) % 5 == 2, 0.2, 0.0)) \
+        + speckle(f, 0.18)
+
+
+def _cloth_level(f, top=2.55, span=(8.0, 32.0)):
+    level = np.full((f.h, f.w), top)
+    if f.wall:
+        level = top - 0.8 * np.clip((span[1] - f.y) / (span[1] - span[0]), 0, 1)
+    if f.side == 'top':
+        level = level + 0.45
+    if f.side == 'bottom':
+        level = level - 1.1
+    if f.side in ('left', 'right'):
+        level = level - 0.2
+    return _weave(f, level)
+
+
+def _polyline(x, y, points):
+    """Distance from every pixel to a path."""
+    best = np.full(x.shape, 1e9)
+    for (ax, ay), (bx, by) in zip(points, points[1:]):
+        dx, dy = bx - ax, by - ay
+        t = np.clip(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1)
+        best = np.minimum(best, np.maximum(np.abs(x - ax - t * dx), np.abs(y - ay - t * dy)))
+    return best
+
+
+def suit(f):
+    """The grey tunic: shoulder stripes, the round slit emblem in front, two hooked stripes behind."""
+    level = _cloth_level(f)
+    ink = np.zeros((f.h, f.w), bool)
+    ax = np.abs(f.x)
+    if f.side == 'front':
+        stripe = 29.2 + 0.09 * np.clip(ax - 1.2, 0, 9)                    # droops a little to the middle
+        ink |= (np.abs(f.y - stripe) < 0.6) & (ax > 1.15)
+        ink |= (ax < 0.7) & (f.y > 17.0) & (f.y < 31.2)                    # the centre strip
+        disc = (f.x ** 2 + (f.y - 25.5) ** 2 < 3.15 ** 2)
+        disc |= (ax < 1.2) & (f.y > 21.9) & (f.y < 22.8)
+        ink |= disc
+        slit = (np.abs(f.x + 1.45) < 0.27) & (f.y > 25.5)                  # cut down from the top
+        slit |= (np.abs(f.x - 0.25) < 0.27) & (np.abs(f.y - 25.1) < 1.2)    # the middle slot
+        slit |= (np.abs(f.x - 1.75) < 0.27) & (f.y < 24.6)                  # cut up from the foot
+        ink &= ~(slit & disc)
+        for fold, lean in ((-4.6, 0.35), (4.4, -0.35)):                    # creases under the chest
+            line = (np.abs(f.x - fold - (20 - f.y) * lean) < 0.2) & (f.y > 17.8) & (f.y < 22)
+            level = level - line * 0.7
+        level = level + np.where((np.abs(f.y - 27.6) < 0.8) & (ax > 1.4) & (ax < 6), 0.35, 0.0)   # pecs
+        level = level - np.where((np.abs(f.y - 21.7 - 0.12 * ax) < 0.22) & (ax > 3.9) & (ax < 7.4), 0.8, 0.0)
+    elif f.side == 'back':
+        for s in (-1, 1):
+            path = [(s * 12, 29.0), (s * 1.6, 29.0), (s * 1.6, 26.0), (s * 3.3, 24.3), (s * 3.3, 18.6)]
+            ink |= _polyline(f.x, f.y, path) < 0.68
+        level = level - np.where((ax < 0.2) & (f.y < 31), 0.7, 0.0)        # spine seam
+        level = level - np.where((np.abs(f.y - 17.6 - 0.25 * ax) < 0.2) & (ax < 4), 0.6, 0.0)
+    elif f.side in ('left', 'right'):
+        ink |= np.abs(f.y - 29.6) < 0.6
+    elif f.side == 'top':
+        ink |= (ax < 0.7) & (f.z < -3)
+    out = tone(SUIT, level)
+    black = tone(BLACK, 2.1 + speckle(f, 0.2))
+    out[ink] = black[ink]
+    edge = ink & ~np.roll(ink, 1, axis=0)                                  # a lit lip on every strap
+    out[edge] = tone(BLACK, np.full((f.h, f.w), 3.3))[edge]
+    under = ~ink & np.roll(ink, 1, axis=0)                                 # and its shadow on the cloth
+    under[0] = False
+    out[under] = tone(SUIT, level - 0.8)[under]
+    return rgba(out)
+
+
+def lower_suit(f):
+    level = _cloth_level(f, 2.3)
+    if f.side in ('front', 'back'):
+        level = level - np.where(np.abs(f.x) < 0.65, 1.5, 0.0)
+    return rgba(tone(SUIT, level))
+
+
+def plain_suit(f):
+    return rgba(tone(SUIT, rim(f, _cloth_level(f), 0.45, 0.55)))
+
+
+def sleeve(f):
+    """Grey sleeve: a few soft folds at the elbow and a stitched cuff."""
+    level = _cloth_level(f, 2.6, (10.0, 31.0))
+    if f.wall:
+        for fold in (19.3, 17.4, 14.8):
+            wave = f.y - fold - 0.3 * np.sin(f.x * 1.3 + f.z * 1.7)
+            level = level - np.where(np.abs(wave) < 0.2, 0.65, 0.0) + np.where(np.abs(wave - 0.4) < 0.18, 0.45, 0.0)
+    if f.side in ('left', 'right') and f.w > 6:
+        level[:, f.w // 2] -= 0.6
+    out = tone(SUIT, level)
+    if f.wall:
+        band = np.abs(f.y - 29.2) < 0.6
+        out[band] = tone(BLACK, 2.1 + speckle(f, 0.2))[band]
+        lip = np.abs(f.y - 29.9) < 0.18
+        out[lip] = tone(SUIT, level + 0.7)[lip]
+    return rgba(out)
+
+
+def strap(f):
+    """A raised black band with lit edges and a line of stitching."""
+    level = rim(f, lit(f, 2.15, 0.3) + speckle(f, 0.2), 1.3, 0.8)
+    if f.wall and f.h > 3:
+        level[f.h // 2, ::3] += 0.8
+    return rgba(tone(BLACK, level))
+
+
+def cuff(f):
+    return rgba(tone(SUIT, rim(f, _cloth_level(f, 1.9), 1.0, 0.8)))
+
+
+def hand_skin(f):
+    level = 2.5 - 0.6 * np.clip((12 - f.y) / 5, 0, 1) + speckle(f, 0.22)
+    if f.side == 'top':
+        level = level + 0.3
+    if f.side in ('left', 'right'):
+        level = level - 0.2
+    if f.side == 'front' and f.w > 8:
+        for k in (-1.4, 0.0, 1.4):                                     # the gaps between fingers
+            gap = (np.abs(f.x - (np.mean(f.x) + k)) < 0.14) & (f.y < 9.6)
+            level = level - gap * 0.5
+        level = level + np.where(np.abs(f.y - 9.9) < 0.2, 0.6, 0.0)     # knuckle ridge
+        level = level - np.where(np.abs(f.y - 9.45) < 0.16, 0.45, 0.0)
+    if f.side == 'bottom':
+        level = level - 0.9
+    return rgba(tone(SKIN, level))
+
+
+def neck(f):
+    return rgba(tone(SKIN, lit(f, 2.0, 0.5) + speckle(f, 0.2)))
+
+
+def belt(f):
+    level = rim(f, lit(f, 2.2, 0.4) + speckle(f, 0.2), 1.2, 0.8)
+    if f.wall and f.h > 4:
+        level[f.h // 2] -= 0.6
+    return rgba(tone(BLACK, level))
+
+
+def gem(f):
+    """A round blue stone with a bright catch of light; it glows."""
+    cx, cy = (f.w - 1) / 2, (f.h - 1) / 2
+    r = np.hypot((f.i - cx) / (f.w / 2), (f.j - cy) / (f.h / 2))
+    level = 2.9 - 1.3 * r + np.where((f.i < cx) & (f.j < cy), 0.7, 0.0)
+    out = tone(BLUE, level)
+    spark = np.hypot(f.i - cx * 0.55, f.j - cy * 0.55) < 0.9
+    out[spark] = (214, 236, 255)
+    glow = np.zeros((f.h, f.w, 4), np.float32)
+    glow[..., :3], glow[..., 3] = out, 255
+    if f.side not in ('front', 'back'):
+        glow = None
+    return rgba(out, glow=glow)
+
+
+def pants(f):
+    """Black armoured trousers with two stepped seams of grey plate."""
+    level = lit(f, 2.3, 0.0) - 0.45 * np.clip((13 - f.y) / 13, 0, 1) + speckle(f, 0.22) if f.wall \
+        else lit(f, 2.3, 0.0) + speckle(f, 0.2)
+    level = level + np.where((f.i + f.j) % 4 == 0, 0.18, -0.06)
+    trim = np.zeros((f.h, f.w), bool)
+    if f.wall:
+        across = np.abs(f.x) if f.side in ('front', 'back') else np.full((f.h, f.w), 7.0)
+        for base in (10.4, 6.9, 3.9):
+            line = base + np.clip(across - 2.9, 0, 0.9)                 # steps up toward the outside
+            trim |= np.abs(f.y - line) < 0.27
+            level = level - np.where(np.abs(f.y - line + 0.55) < 0.22, 0.8, 0.0)
+        if f.side in ('front', 'back'):
+            level = level + np.where(np.abs(np.abs(f.x) - 3.9) < 0.9, 0.3, 0.0) \
+                - np.where(np.abs(f.x) < 0.9, 0.5, 0.0)
+    out = tone(PANTS, level)
+    out[trim] = tone(TRIM, 2.4 + speckle(f, 0.25))[trim]
+    return rgba(out)
+
+
+def plate(colour, top=2.5):
+    """A bevelled slab: lit top and left, shaded foot, a chip or two."""
+    def fn(f):
+        level = lit(f, top, 0.6) + speckle(f, 0.28)
+        level = rim(f, level, 1.0, 1.1)
+        chips = f.rng.random((f.h, f.w)) < 0.035
+        return rgba(tone(colour, level - chips * 0.9))
+    return pix(fn)
+
+
+def masonry(f):
+    """The gauntlet's hewn stone: staggered blocks with dark mortar and lit upper edges."""
+    across = f.i if f.side != 'top' else f.i
+    course = (f.j // 5)
+    joint = (f.j % 5 == 4) | ((across + 4 * (course % 2)) % 9 == 0)
+    level = lit(f, 2.6, 0.7) + speckle(f, 0.3)
+    level = level + np.where(f.j % 5 == 0, 0.7, 0.0) - joint * 1.4
+    return rgba(tone(STONE, level))
+
+
+def dial(cx, cy):
+    """The round housing on the gauntlet: a notched metal ring about a blue lens."""
+    def fn(f):
+        dx, dy = f.x - cx, f.y - cy
+        r = np.hypot(dx, dy)
+        out = tone(DARKSTONE, lit(f, 2.4, 0.5) + speckle(f, 0.25))
+        if f.side != 'front':
+            return rgba(out)
+        ring = (r < 2.75) & (r > 1.55)
+        level = 3.0 - 0.9 * np.clip((dy + 2.75) / -5.5 + 1, 0, 1) + speckle(f, 0.2)
+        notch = np.abs(((np.degrees(np.arctan2(dy, dx)) + 22.5) % 45) - 22.5) > 18
+        out[ring] = tone('9a968e', level - notch * 1.5)[ring]
+        groove = (r <= 1.55) | ((r >= 2.75) & (r < 3.05))
+        out[groove] = tone(DARKSTONE, np.full((f.h, f.w), 0.7))[groove]
+        return rgba(out)
+    return pix(fn, FACE_PPU)
+
+
+# ------------------------------------------------------------------ the face
+_SHEET = {}
+HAIRBLACK = np.array((24, 20, 19), np.float32)
+
+
+def _portrait():
+    """The artist's face at four pixels to the unit, with the painted spectacles lifted off (they are
+    built in 3D) and the hair around it cleared to skin."""
+    if 'face' not in _SHEET:
+        src = Image.open(os.path.join(HERE, 'sheets', 'murphyquest.png')).convert('RGB').crop((88, 110, 224, 263))
+        small = src.resize((8 * FACE_PPU, 9 * FACE_PPU), Image.LANCZOS)
+        small = ImageEnhance.Contrast(ImageEnhance.Sharpness(small).enhance(1.6)).enhance(1.05)
+        a = np.array(small.quantize(48, dither=Image.Dither.NONE).convert('RGB'), np.float32)
+        rng = np.random.default_rng(21)
+        tan = np.median(a[5:8, 9:20].reshape(-1, 3), axis=0)
+
+        def skin_at(rows, cols, shade=1.0):
+            grain = rng.choice((0.96, 1.0, 1.04), (len(rows), len(cols)))[..., None]
+            return tan * shade * grain
+        # under and around the frames
+        rows, cols = range(11, 21), range(0, 32)
+        band = skin_at(rows, cols)
+        band[:, :3] *= 0.86
+        band[:, -3:] *= 0.86
+        keep = a[11:21, 13:19].copy()
+        a[11:21] = band
+        a[13:21, 13:19] = np.where(keep.sum(axis=2, keepdims=True)[2:] > 250, keep[2:], tan * 0.86)   # the nose
+        # eyes behind the lenses, in case they are seen from a low angle
+        for x in (6, 21):
+            a[14:16, x:x + 5] = (38, 24, 20)
+        # forehead and both edges: plain skin, no scraps of the painted afro
+        a[:9, :3] = skin_at(range(9), range(3), 0.82)
+        a[:9, -3:] = skin_at(range(9), range(3), 0.82)
+        for col, shade in ((0, 0.74), (1, 0.84), (2, 0.92)):
+            for c in (col, 31 - col):
+                a[9:27, c] = skin_at(range(18), range(1), shade)[:, 0]
+        a[:6, :6] = skin_at(range(6), range(6), 0.9)
+        a[:6, -6:] = skin_at(range(6), range(6), 0.9)
+        a[:2, 6:26] = skin_at(range(2), range(20), 0.84)
+        low = a[21:31]                                                   # pure black lines become hair brown
+        low[low.sum(axis=2) < 40] = (30, 20, 17)
+        for x in (13, 18):                                              # nostrils
+            a[19, x] = tan * 0.62
+        a[20, 14:18] = tan * 0.8
+        a[25, 12:20] = tan * np.array((0.66, 0.5, 0.5))                  # upper lip
+        a[26, 12:20] = (38, 22, 20)
+        a[27, 12:20] = tan * np.array((0.92, 0.72, 0.7))                 # lower lip
+        # heavy brows, clean arches
+        for row, first, last in ((7, 6, 12), (8, 4, 13), (9, 4, 13), (10, 3, 6)):
+            for x in range(first, last + 1):
+                for c in (x, 31 - x):
+                    a[row, c] = HAIRBLACK * rng.choice((0.75, 1.0, 1.55), p=(0.3, 0.45, 0.25))
+        a[7, 12:14] = tan * 0.92
+        # the scar through his left brow
+        for row, col in ((3, 23), (4, 23), (5, 24), (6, 23), (7, 24), (11, 24)):
+            a[row, col] = (96, 44, 36)
+            a[row, col + 1] = a[row, col + 1] * 0.9 + np.array((30, 8, 6))
+        # beard along the jaw, ragged at its upper edge
+        for x in range(32):
+            edge = min(x, 31 - x)
+            top = 24 if edge < 3 else 27 if edge < 6 else 30
+            top += int(rng.integers(0, 2))
+            for row in range(top, 36):
+                if edge < 6 or row >= 31:
+                    a[row, x] = HAIRBLACK * rng.choice((0.7, 1.0, 1.6), p=(0.35, 0.45, 0.2))
+        _SHEET['face'] = np.clip(a, 0, 255)
+    return _SHEET['face']
+
+
+def face(f):
+    img = _portrait()
+    cols = np.clip(((f.x + 4) * FACE_PPU).astype(int), 0, img.shape[1] - 1)
+    rows = np.clip(((40 - f.y) * FACE_PPU).astype(int), 0, img.shape[0] - 1)
+    out = img[rows, cols].copy()
+    if f.side == 'bottom':
+        out *= 0.7
+    return rgba(out)
+
+
+def profile(f):
+    """Side of the head: temple and cheek in skin, a short sideburn into the front of the beard, the afro
+    from the temple back, clean neck skin beneath it."""
+    hair = curl(f)[0][..., :3]
+    level = 2.45 - 0.55 * np.clip((36 - f.y) / 6, 0, 1) + speckle(f, 0.22)
+    cheek = 34.0 - np.clip(f.z + 4, 0, 4) * 0.2
+    level = level + np.where(np.abs(f.y - cheek) < 0.3, 0.4, 0.0) - np.where(np.abs(f.y - cheek + 1.2) < 0.55, 0.35, 0.0)
+    out = tone(SKIN, level)
+    ragged = 0.22 * np.sin(f.z * 5.1 + f.y * 2.3)
+    beard = (f.y < 32.0 + np.clip(-f.z - 2.6, 0, 1.4) * 0.9 + ragged) & (f.z < -1.3 + ragged)   # front of the jaw only
+    taper = np.clip((f.y - 33.7) / 2.2, 0, 1)                             # a short, pointed sideburn
+    sideburn = (f.z > -2.5 + 0.55 * (1 - taper)) & (f.z < -1.0) & (f.y > 33.7 + 0.5 * (f.z + 2.0)) & (f.y < 37.6)
+    hairline = 37.7 - np.clip(f.z + 3.0, 0, 3.0) * 0.45 + ragged          # thick through the temple
+    afro = (f.y > hairline) | ((f.z > 1.0 + 0.3 * np.sin(f.y * 2.9)) & (f.y > 32.4 + ragged))
+    black = tone(HAIR, 1.5 + speckle(f, 0.6))
+    out[beard | sideburn] = black[beard | sideburn]
+    out[afro] = hair[afro]
+    return rgba(out)
+
+
+def ear(f):
+    level = np.full((f.h, f.w), 2.45) + speckle(f, 0.18)
+    if f.side in ('left', 'right') and f.w > 3 and f.h > 4:
+        u = f.i if f.side == 'left' else f.w - 1 - f.i
+        level[0] += 0.7
+        level[(u == f.w - 3) & (f.j > 1) & (f.j < f.h - 3)] -= 1.2
+        level[(f.j == 2) & (u < f.w - 3) & (u > 1)] -= 1.0
+        level[-2:] += 0.3
+    return rgba(tone(SKIN, level))
+
+
+def energy(f):
+    """A seam of blue light in the stone."""
+    out = tone(BLUE, np.full((f.h, f.w), 2.5) + speckle(f, 0.4))
+    glow = np.zeros((f.h, f.w, 4), np.float32)
+    glow[..., :3], glow[..., 3] = out, 255
+    return rgba(out, glow=glow)
+
+
+def lens(f):
+    """Glass with the white glare that hides his eyes."""
+    out = np.zeros((f.h, f.w, 3), np.float32) + (150, 158, 170)
+    out[:, :] += ((f.i + f.j) % 4 == 0)[..., None] * 14
+    glare = np.zeros((f.h, f.w), bool)
+    if f.side == 'front':
+        glare[:max(1, f.h * 3 // 4), 1:-1] = True
+    out[glare] = (244, 250, 255)
+    glow = np.zeros((f.h, f.w, 4), np.float32)
+    glow[glare] = (244, 250, 255, 255)
+    return rgba(out, glow=glow)
+
+
+def frame(f):
+    level = rim(f, lit(f, 1.9, 0.3), 1.3, 0.5)
+    return rgba(tone('16161c', level))
+
+
+# ------------------------------------------------------------------ geometry
+def _head():
+    hair = pix(curl)
+    m = [C(-4, 31, -4, 8, 9, 8, pix(profile, FACE_PPU), front=pix(face, FACE_PPU), bottom=pix(neck),
+           top=hair, back=hair, left=pix(profile, FACE_PPU), right=pix(profile, FACE_PPU))]
+    spec = pix(frame)
+    # square 3D spectacles, pressed to the face, each frame one piece with its lens set inside
+    for x0 in (-3.75, 0.5):
+        m += [C(x0, 36.75, -4.4, 3.25, 0.45, 0.45, spec), C(x0, 34.6, -4.4, 3.25, 0.4, 0.45, spec),
+              C(x0, 35.0, -4.39, 0.4, 1.75, 0.43, spec), C(x0 + 2.85, 35.0, -4.39, 0.4, 1.75, 0.43, spec),
+              C(x0 + 0.4, 35.0, -4.22, 2.45, 1.75, 0.25, pix(lens, FACE_PPU))]
+    m += [C(-0.5, 36.2, -4.38, 1.0, 0.45, 0.4, spec),
+          C(-4.28, 36.45, -4.37, 0.55, 0.45, 2.9, spec), C(3.73, 36.45, -4.37, 0.55, 0.45, 2.9, spec)]
+    # the nose stands a little proud
+    m.append(C(-0.6, 33.7, -4.35, 1.2, 1.3, 0.4, pix(face, FACE_PPU)))
+    # the afro: a solid rounded mass in steps ...
+    m += [C(-5.5, 37.2, -2.0, 11, 3.3, 6.5, hair), C(-5.5, 34.5, 1.0, 11, 2.8, 3.5, hair),
+          C(-4.3, 32.9, 1.4, 8.6, 1.8, 3.4, hair), C(-5.0, 39.5, -3.4, 10, 2.0, 7.4, hair),
+          C(-3.8, 41.0, -2.6, 7.6, 1.2, 5.8, hair), C(-4.6, 33.0, 0.5, 9.2, 7.5, 4.6, hair),
+          C(-3.4, 34.0, 4.6, 6.8, 6.0, 1.0, hair)]
+    m += [C(-4.6, 39.55, -4.5, 9.2, 1.0, 1.4, hair)]                         # hairline over the forehead
+    # ... broken up by single curls round its whole surface
+    centre = np.array((0.0, 37.4, 0.8))
+    radii = np.array((5.6, 4.7, 4.5))
+    count = 110
+    for i in range(count):
+        v = 1 - 2 * (i + 0.5) / count
+        a = i * 2.39996
+        ring = np.sqrt(1 - v * v)
+        p = centre + radii * np.array((ring * np.cos(a), v, ring * np.sin(a)))
+        s = 1.7 if i % 3 else 1.45
+        x, y, z = (np.round((p - s / 2) * 4) / 4)
+        cx, cy, cz = x + s / 2, y + s / 2, z + s / 2
+        if cz < -1.7 and cy < 39.9 and abs(cx) < 5.0:      # keep the face and temples clear
+            continue
+        if cz < 1.6 and cy < 38.2 and abs(cx) > 3.0:        # temple, sideburn and ear stay in view
+            continue
+        if cy < 33.6 and cz < 2.2:                          # nothing hanging by the jaw
+            continue
+        if cy < 32.6:
+            continue
+        m.append(C(float(x), float(y), float(z), s, s, s, hair))
+    # curls framing the face, down past the temples
+    for x, y, z, s in ((4.0, 37.7, -3.2, 1.5), (4.25, 36.9, -2.0, 1.4), (4.0, 38.9, -3.9, 1.45),
+                       (2.5, 39.6, -4.7, 1.4), (0.7, 39.9, -4.8, 1.3)):
+        m += [C(x, y, z, s, s, s, hair), C(-x - s, y, z, s, s, s, hair)]
+    m += [C(x, 34.1, -0.55, 0.7, 2.4, 1.45, pix(ear, FACE_PPU)) for x in (-4.6, 3.9)]
+    return P('head', (0, 31, 0), m)
+
+
+def _gauntlet(cx):
+    """The old gauntlet's shape and finger joints, repainted, with the round dial in front."""
+    cubes, digits = quest_gauntlet(cx)
+    look = {'8a8a96': pix(masonry), '34343f': plate(DARKSTONE, 2.3), '6a6c78': plate(STONE, 2.9),
+            '48a0ff': pix(energy), 'd8f0ff': pix(gem, FACE_PPU)}
+
+    def repaint(c):
+        c.mat = look[c.mat['hex']]
+        c.faces = {}
+
+    def walk(p):
+        for c in p.cubes:
+            repaint(c)
+        for child in p.children:
+            walk(child)
+    front = [c for c in cubes if float(c.o[2]) <= -4.55]            # the old square screen and its stones
+    cubes = [c for c in cubes if c not in front]
+    for c in cubes:
+        repaint(c)
+    for d in digits:
+        walk(d)
+    cubes += [C(cx - 3.1, 9.95, -4.75, 6.2, 6.1, 0.85, dial(cx, 13.0)),
+              C(cx - 1.1, 11.9, -5.15, 2.2, 2.2, 0.45, pix(gem, FACE_PPU))]
+    for d in digits:                                              # the thumb clears the knuckle bar
+        if d.name == 'thumb':
+            for c in d.cubes:
+                c.o = (float(c.o[0]), float(c.o[1]) + 0.04, float(c.o[2]))
+    return cubes, digits
+
+
+def quest():
+    tunic, black = pix(suit, FACE_PPU), pix(strap)
+    body = [C(-10, 22, -5, 20, 8, 10, tunic, inflate=0.2),
+            C(-7.5, 17, -4, 15, 5, 8, tunic), C(-6.1, 13.05, -3.62, 12.2, 3.95, 7.24, pix(lower_suit)),
+            C(-6, 29, -3, 12, 3, 6.88, tunic),
+            # collar: open at the throat
+            C(-3.6, 31.4, -3.7, 2.7, 1.7, 1.0, pix(plain_suit)), C(0.9, 31.4, -3.7, 2.7, 1.7, 1.0, pix(plain_suit)),
+            C(-3.6, 31.4, -2.7, 0.9, 1.6, 6.2, pix(plain_suit)), C(2.7, 31.4, -2.7, 0.9, 1.6, 6.2, pix(plain_suit)),
+            C(-2.7, 31.4, 2.6, 5.4, 1.6, 0.9, pix(plain_suit)),
+            C(-2.2, 30.6, -3.2, 4.4, 1.6, 6.0, pix(neck))]
+    # belt, with a pouch and a blue stone at each hip, front and back
+    body.append(C(-6.35, 14.9, -3.95, 12.7, 2.3, 7.9, pix(belt)))
+    for x in (-6.7, 4.3):
+        for z, depth in ((-4.55, 0.9), (3.65, 0.9)):
+            body.append(C(x, 14.3, z, 2.4, 3.5, depth, pix(belt)))
+        body += [C(x + 0.6, 15.6, -4.85, 1.2, 1.5, 0.35, pix(gem, FACE_PPU)),
+                 C(x + 0.6, 15.6, 4.5, 1.2, 1.5, 0.35, pix(gem, FACE_PPU))]
+
+    arms = []
+    for side, sx in (('right', -1), ('left', 1)):
+        def at(x, w):
+            return x if sx > 0 else -x - w
+        up = [C(at(9.5, 8), 23, -4.5, 8, 8, 9, pix(sleeve), inflate=0.4),
+              C(at(10.5, 6), 18, -3, 6, 6, 6, pix(sleeve)),
+              C(at(9.0, 9), 23.3, -5.1, 9, 1.8, 10.2, black),                 # the black armband
+              C(at(10.0, 7.4), 31.0, -4.2, 7.4, 1.0, 8.4, pix(plain_suit))]
+        digits = []
+        if sx < 0:
+            low, digits = _gauntlet(-13.5)
+            up.append(C(at(10.2, 6.6), 17.6, -3.3, 6.6, 0.9, 6.6, black))
+        else:
+            low = [C(at(10, 7), 12, -3.5, 7, 7, 7, pix(sleeve)),
+                   C(at(9.8, 7.4), 18.04, -3.7, 7.4, 1.2, 7.4, pix(cuff)),
+                   C(at(9.75, 7.5), 12.0, -3.75, 7.5, 1.1, 7.5, black),
+                   C(at(10.5, 6), 7, -3, 6, 5, 6, pix(hand_skin)),
+                   C(at(9.6, 1.2), 9.2, -2.6, 1.2, 2.6, 2.0, pix(hand_skin))]     # thumb
+        arms.append(P(f'{side}_arm', (sx * 11, 28, 0), up, [P(f'{side}_forearm', (sx * 13.5, 19, 0), low, digits)]))
+
+    parts = [P('body', (0, 13, 0), body, [_head()] + arms)]
+    legs = pix(pants)
+    for side, sx in (('right', -1), ('left', 1)):
+        def at(x, w):
+            return x if sx > 0 else -x - w
+        thigh = [C(at(0.3, 7), 6, -3.5, 7, 8, 7, legs),
+                 C(at(5.9, 2.0), 7.4, -4.0, 2.0, 3.1, 2.6, pix(belt)),       # hip pouch
+                 C(at(6.3, 1.2), 8.5, -4.25, 1.2, 1.3, 0.3, pix(gem, FACE_PPU))]
+        shin = [C(at(1, 6), 2, -3, 6, 5, 6, legs),
+                C(at(0.75, 6.5), 4.6, -3.35, 6.5, 1.2, 6.7, plate(TRIM, 2.2)),   # shin band
+                C(at(0.6, 7), 0.45, -4.5, 7, 2.55, 8, pix(strap)),              # boot
+                C(at(0.5, 7.2), 0, -4.65, 7.2, 0.55, 8.3, plate(TRIM, 2.0)),     # sole
+                C(at(1.2, 5.8), 1.5, -4.85, 5.8, 0.75, 0.4, plate(TRIM, 2.4))]   # toe plate
+        parts.append(P(f'{side}_leg', (sx * 3.5, 13, 0), thigh, [P(f'{side}_shin', (sx * 4, 7, 0), shin)]))
+    _separate(parts)
+    _neighbours(parts)
+    return parts
