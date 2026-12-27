@@ -287,20 +287,21 @@ def _tidy(a):
 
 
 def _weather(a):
-    """Temple, cheekbone, hollow and stubble on the outer face, so the edges aren't flat skin."""
+    """Temple shading above, and a lower face that runs smoothly into the profile."""
     rng = np.random.default_rng(11)
     rows, cols = np.mgrid[0:36, 0:32]
     edge = np.minimum(cols, 31 - cols)                                   # 0 at either side
     shade = np.select([edge == 0, edge == 1, edge == 2], [0.82, 0.9, 0.96], 1.0)
     shade = shade * np.where((rows >= 11) & (rows < 16), 0.92, 1.0)      # temple, under the brim
-    bone = 23.5 + edge * 0.4                                             # cheekbone rising outward
-    shade = shade * np.where(np.abs(rows - bone) < 1.0, 1.12, 1.0)
-    shade = shade * np.where((rows > bone + 2) & (rows < bone + 6), 0.88, 1.0)
-    shade = shade * rng.choice((0.94, 0.98, 1.0, 1.04), (36, 32), p=(0.18, 0.27, 0.35, 0.2))
-    stubble = (rows >= 29) & (edge < 6) & ((rows + cols) % 2 == 0)
-    shade = np.where(stubble, shade * 0.82, shade)
-    where = (edge < 7) & (rows >= 11) & (a.sum(axis=2) > 230)            # skin only
+    shade = shade * rng.choice((0.97, 1.0, 1.03), (36, 32))
+    where = (edge < 7) & (rows >= 11) & (rows < 22) & (a.sum(axis=2) > 230)   # skin only, upper face
     a[where] *= shade[where][:, None]
+    # lower face: the same calm skin as the side of the head, moustache and beard untouched
+    jaw = (rows >= 22) & (a.sum(axis=2) > 230)
+    calm = tone(SKIN, 2.3 - 0.5 * np.clip((30.67 - (33 - rows / FACE_PPU)) / 7, 0, 1)
+                + rng.choice((-0.2, 0.0, 0.2), (36, 32), p=(0.24, 0.52, 0.24)))[..., :3]
+    weight = np.where(edge < 3, 1.0, np.where(edge < 6, 0.8, 0.6))
+    a[jaw] += (calm - a)[jaw] * weight[jaw][:, None]
     hair = np.array((24, 16, 14), np.float32)
     # brow tails: stray hairs that thin out and drop a little instead of stopping dead
     for row, col, amount in ((12, 3, 0.7), (13, 2, 0.9), (13, 1, 0.55), (14, 2, 0.75), (14, 1, 0.7), (14, 0, 0.3),
