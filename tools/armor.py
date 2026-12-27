@@ -294,7 +294,7 @@ def stalker():
     a.box('helmet', 'head', -4.4, 23.4, -5, 8.8, 2.4, 1.4, M('6a1420', 'plate', '2a0810'))   # half mask
     base_chest(a, sweater)
     a.box('chestplate', 'body', -4.75, 17.4, -3.1, 9.5, 7.1, 0.4, sweater)
-    a.box('chestplate', 'body', -4.85, 22.4, -3.4, 9.7, 2.8, 6.8, M('141418', 'cloth'))
+    a.box('chestplate', 'body', -4.85, 22, -3.4, 9.7, 3.2, 6.8, M('141418', 'cloth'))
     a.box('chestplate', 'body', -4.75, 14.6, -3.1, 9.5, 1.9, 0.4, sweater)             # low red stripe
     a.pair('chestplate', 'arm', -10, 22, -3.3, 6.2, 2.8, 6.6, black)
     a.pair('chestplate', 'arm', -10, 20.6, -3.1, 5.4, 1.6, 6.2, black)                     # closes the shoulder gap

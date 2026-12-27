@@ -373,7 +373,7 @@ public final class ArmorData {
         root.addOrReplaceChild("body", CubeListBuilder.create()
                 .texOffs(0, 0).addBox(-4.6F, -0.54F, -2.74F, 9.2F, 9.9F, 5.4F)
                 .texOffs(57, 64).addBox(-4.75F, -0.516F, -3.116F, 9.5F, 7.1F, 0.4F)
-                .texOffs(79, 31).addBox(-4.85F, -1.224F, -3.424F, 9.7F, 2.8F, 6.8F)
+                .texOffs(79, 31).addBox(-4.85F, -1.224F, -3.424F, 9.7F, 3.2F, 6.8F)
                 .texOffs(91, 92).addBox(-4.75F, 7.468F, -3.132F, 9.5F, 1.9F, 0.4F)
                 .texOffs(0, 98).addBox(-4.2F, -1.032F, -3.532F, 8.4F, 1.4F, 1.2F)
                 .texOffs(21, 83).addBox(-4.9F, -1.44F, -2.44F, 1.2F, 1.8F, 5.0F)
