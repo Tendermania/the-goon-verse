@@ -616,6 +616,7 @@ def build(name):
     atlas = np.zeros((height * S, width * S, 4), np.uint8)
     glow = np.zeros_like(atlas)
     rng = np.random.default_rng(zlib.crc32(name.encode()))
+    arms = {id(c) for s in SLOTS for p in ('right_arm', 'left_arm') for c in a.parts[s][p]}
     home = {id(c): [o for s in SLOTS for o in a.parts[s][p]] for s in SLOTS for p in PIVOT for c in a.parts[s][p]}
     for c, (u, v) in zip(cubes, pos):
         c.uv = (u, v)
@@ -645,6 +646,11 @@ def build(name):
             small = np.dstack([art.clip(0, 255).astype(np.uint8), np.full((ch, cw), 255, np.uint8)])
             if c.mat[1] not in ('glow', 'void') and not (c.mat == SCARF and side in ('front', 'top')):
                 small = occlusion(small, c, side, home[id(c)])
+            if name == 'dreamweave' and id(c) in arms and c.mat[1] == 'plate' and c.mat[2] and cw >= 6 and ch >= 6:
+                ring = np.ones((ch, cw), bool)  # the same light gray all the way round, on every face
+                ring[1:-1, 1:-1] = False
+                small = small.copy()
+                small[ring, :3] = ramp5(c.mat[2])[3].astype(np.uint8)
             tile = np.asarray(Image.fromarray(small, 'RGBA').resize((w, h), Image.NEAREST))
             atlas[y0:y0 + h, x0:x0 + w] = tile
             if c.lit:
