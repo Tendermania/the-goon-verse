@@ -540,11 +540,11 @@ def stalker():
         (bx, by, bz), (bw, bh, bd) = c.o, c.s
         if (bx < -4.01 or bx + bw > 4.01) and by < 26.2 and bz < 1.2 < bz + bd:
             c.o, c.s = (bx, by, 1.2), (bw, bh, bz + bd - 1.2)
-    # a lock of hair dropping from the temple in front of each ear, thinning as it falls
-    for x, y, z, w, h, d in ((4.0, 27.67, -2.1, 0.62, 0.78, 1.35), (4.0, 27.0, -1.9, 0.55, 0.75, 1.0),
-                             (4.0, 26.33, -1.75, 0.5, 0.75, 0.8), (4.0, 25.67, -1.6, 0.42, 0.75, 0.55),
-                             (4.0, 25.25, -1.45, 0.34, 0.5, 0.34)):
-        head_c += [C(x, y, z, w, h, d, hair), C(-x - w, y, z, w, h, d, hair)]
+    # more curls in front of each ear: the same chunky cubes as the rest of the hair
+    for x, y, z, side in ((4.0, 27.45, -2.45, 0.9), (4.0, 27.55, -1.6, 1.0), (4.0, 26.65, -2.0, 0.85),
+                          (4.0, 26.55, -1.3, 0.95), (4.0, 27.0, -0.95, 0.8), (4.0, 25.85, -1.65, 0.75)):
+        w = 0.45 + 0.25 * (side - 0.75) * 4 * 0.5
+        head_c += [C(x, y, z, w, side, side, hair), C(-x - w, y, z, w, side, side, hair)]
     head_p = P('head', (0, 24, 0), head_c)
 
     # torso: sweater, collar, hem, armholes, lettering, belt
