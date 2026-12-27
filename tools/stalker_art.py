@@ -6,7 +6,7 @@ language the armour and weapons use.  Painters work in model coordinates, so str
 and seams run unbroken from one box to the next."""
 import os
 import numpy as np
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+from PIL import Image, ImageEnhance
 from scipy import ndimage
 
 from models import C, P, slasher_claw
@@ -451,103 +451,40 @@ def brand(f):
 _SHEET = {}
 
 
-def _pen(size, strokes, width):
-    """Smooth strokes of one weight, rounded at the ends."""
-    im = Image.new('L', size, 0)
-    d = ImageDraw.Draw(im)
-    for pts in strokes:
-        p = [pts[0]] + list(pts) + [pts[-1]]
-        line = []
-        for i in range(1, len(p) - 2):
-            a, b, c, e = (np.array(v, float) for v in p[i - 1:i + 3])
-            for t in np.linspace(0, 1, 24):
-                line.append(tuple(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - e) * t * t
-                                         + (3 * b - a - 3 * c + e) * t ** 3)))
-        d.line(line, fill=255, width=width, joint='curve')
-        for x, y in (line[0], line[-1]):
-            d.ellipse([x - width / 2, y - width / 2, x + width / 2, y + width / 2], fill=255)
-    return im
+def _ink_map():
+    """Where the sheet is inked: anything clearly darker than the skin around it, so fine lines count."""
+    if 'ink' not in _SHEET:
+        grey = np.asarray(Image.open(os.path.join(HERE, 'sheets', 'night_stalker.png')).convert('L'), np.float32)
+        smooth = ndimage.gaussian_filter(grey, 0.7)
+        dark = (ndimage.gaussian_filter(grey, 11) - smooth > 17) | (smooth < 62)
+        lab, _ = ndimage.label(dark)
+        dark &= np.bincount(lab.ravel())[lab] > 24                  # specks of sheet noise are not ink
+        _SHEET['ink'] = Image.fromarray((dark * 255).astype(np.uint8))
+    return _SHEET['ink']
 
 
-def _eye(left):
-    """The ringed eye with barbs; the barbs fall differently on each arm."""
-    if left:
-        barbs = ((-145, 150), (-68, 190), (-8, 160), (48, 125), (112, 190), (172, 180))
-    else:
-        barbs = ((-164, 195), (-115, 145), (-42, 180), (12, 135), (60, 188), (132, 160))
-    im = Image.new('L', (400, 400), 0)
-    d = ImageDraw.Draw(im)
-    for deg, length in barbs:
-        t = np.radians(deg)
-        u, n = np.array((np.cos(t), np.sin(t))), np.array((-np.sin(t), np.cos(t)))
-        c = np.array((200, 200), float)
-        d.polygon([tuple(c + u * 70 + n * 27), tuple(c + u * length + n * 8), tuple(c + u * 70 - n * 27)], fill=255)
-    d.ellipse([118, 118, 282, 282], outline=255, width=30)
-    d.ellipse([168, 168, 232, 232], fill=255)
-    return im.crop(im.getbbox())
-
-
-def _scroll(left):
-    """The forearm piece: a flowing vine that curls over on itself, with a few thorns."""
-    if left:
-        strokes = [[(120, 20), (190, 80), (150, 150), (80, 190), (90, 260), (160, 270), (170, 215), (125, 215)],
-                   [(150, 150), (215, 260), (200, 350), (120, 400), (80, 470), (140, 520), (200, 480), (160, 440)],
-                   [(120, 400), (190, 560), (140, 640)], [(190, 80), (245, 55)], [(80, 190), (30, 160)],
-                   [(215, 260), (268, 240)], [(80, 470), (30, 500)]]
-    else:
-        strokes = [[(170, 20), (100, 70), (130, 140), (210, 170), (200, 240), (125, 245), (120, 195), (170, 195)],
-                   [(130, 140), (70, 230), (90, 320), (180, 350), (220, 420), (160, 470), (100, 430), (140, 390)],
-                   [(180, 350), (90, 480), (130, 560)], [(100, 70), (45, 50)], [(210, 170), (262, 140)],
-                   [(70, 230), (22, 215)], [(220, 420), (270, 450)]]
-    im = _pen((300, 680), strokes, 30)
-    return im.crop(im.getbbox())
-
-
-def _wreath(mirror):
-    """The thorn loops on the outer arm and back, drawn complete instead of running off the edge."""
-    im = Image.new('L', (420, 320), 0)
-    d = ImageDraw.Draw(im)
-    for cx, cy, rx, ry, turn in ((185, 165, 160, 92, -20), (250, 150, 112, 112, 30)):
-        t = np.linspace(0, 2 * np.pi, 90)
-        c, n = np.cos(np.radians(turn)), np.sin(np.radians(turn))
-        ex, ey = rx * np.cos(t), ry * np.sin(t)
-        pts = list(zip(cx + ex * c - ey * n, cy + ex * n + ey * c))
-        d.line(pts, fill=255, width=19, joint='curve')
-        for k in range(6, 90, 17):                                   # thorns leaning along the loop
-            (ax, ay), (bx, by) = pts[k], pts[(k + 6) % 90]
-            ox, oy = ax - cx, ay - cy
-            m = np.hypot(ox, oy)
-            d.polygon([(ax - 9, ay), (bx + ox / m * 30, by + oy / m * 30), (ax + 9, ay)], fill=255)
-    im = im.transpose(Image.FLIP_LEFT_RIGHT) if mirror else im
-    return im.crop(im.getbbox())
-
-
-TATTOO_PPU = 8                      # finer than the skin, coarse enough to read at a glance
-
-
-def inked(*motifs):
-    """Skin at its usual grain with each motif fitted whole inside its own patch: (drawing, y_low, y_high)."""
+def inked(box, span=(11.0, 24.0)):
+    """Skin at its usual grain with the sheet's tattoo drawn finely over it; box covers the arm from span
+    top to bottom."""
     def fn(f):
         coarse = Face(f.side, f.cube, 4, f.rng)
         base = tone(SKIN, skin_base(coarse))
         out = base[(np.arange(f.h) * coarse.h) // f.h][:, (np.arange(f.w) * coarse.w) // f.w]
         if not f.wall:
             return rgba(out)
-        wide = float(f.cube.o[0] * 0 + (f.cube.s[0] if f.side in ('front', 'back') else f.cube.s[2]))
-        across = (f.i + 0.5) / f.w * wide                              # model units from the face's left edge
-        for art, y_low, y_high in motifs:
-            arr = np.asarray(art, np.float32) / 255
-            scale = min((wide - 0.7) / arr.shape[1], (y_high - y_low) / arr.shape[0])   # units per art pixel
-            w, h = arr.shape[1] * scale, arr.shape[0] * scale
-            soft = ndimage.uniform_filter(arr, max(1, int(round(1 / (scale * TATTOO_PPU)))))
-            mx = np.floor((across - (wide - w) / 2) / scale).astype(int)
-            my = np.floor(((y_low + y_high + h) / 2 - f.y) / scale).astype(int)
-            inside = (mx >= 0) & (mx < arr.shape[1]) & (my >= 0) & (my < arr.shape[0])
-            amount = np.where(inside, soft[np.clip(my, 0, arr.shape[0] - 1), np.clip(mx, 0, arr.shape[1] - 1)], 0.0)
-            alpha = np.clip((amount - 0.22) / 0.3, 0, 1)[..., None] * 0.93
-            out = out * (1 - alpha) + np.array((54, 37, 42), np.float32) * alpha
-        return rgba(out)
-    return pix(fn, ppu=TATTOO_PPU)
+        x0, y0, x1, y1 = box
+        lo, hi = span
+        (_, cy, _), (_, ch, _) = f.cube.o, f.cube.s
+        top = y0 + (hi - (cy + ch)) / (hi - lo) * (y1 - y0)
+        bot = y0 + (hi - cy) / (hi - lo) * (y1 - y0)
+        part = _ink_map().crop((x0 + 4, int(top), x1 - 4, int(round(bot))))
+        amount = np.array(part.resize((f.w, f.h), Image.BOX), np.float32) / 255
+        row_y = top + (np.arange(f.h) + 0.5) / f.h * (bot - top)          # sheet height of each row
+        joint = (row_y > 458) & (row_y < 508) & ((amount > 0.25).mean(axis=1) > 0.6)
+        amount[joint] = 0                                      # the sheet's elbow outline is not a tattoo
+        alpha = np.clip((amount - 0.18) / 0.42, 0, 1)[..., None] * 0.93
+        return rgba(out * (1 - alpha) + np.array((54, 37, 42), np.float32) * alpha)
+    return pix(fn, ppu=12)
 
 
 def sleeve_cloth(f):
@@ -680,19 +617,12 @@ def stalker():
         cx = x0 + 2.5
         rb = (89, 314, 226, 640) if sx < 0 else (1220, 314, 1337, 640)
         bk = (1391, 314, 1498, 640) if sx < 0 else (857, 314, 959, 640)
-        # every design sits whole on its face: below the sleeve hem, clear of the elbow and the gauntlet
-        high, low = (17.25, 20.9), (14.55 if sx < 0 else 12.3, 16.9)
-        # each face carries both designs on both arm pieces, in model height, so the elbow cannot cut one
-        eye, scroll = _eye(sx > 0), _scroll(sx > 0)
-        loops, loops_side = _wreath(sx < 0), _wreath(sx > 0)
-        faces = {side_: inked((top_art, *high), (scroll, *low))
-                 for side_, top_art in (('front', eye), ('back', loops), ('left', loops_side), ('right', loops_side))}
-        upper_ink = fore_ink = faces
+        upper_ink = dict(front=inked(rb), back=inked(bk), left=inked(bk), right=inked(bk))
         ax = x0 + 0.2 if sx < 0 else x0          # one width from shoulder to wrist: no ring at the elbow
         upper = [C(ax, 18, -2.4, 4.8, 6, 4.8, flesh, **upper_ink),
                  C(ax + 0.25, 23.9, -2.15, 4.3, 0.43, 4.3, flesh)]
         lo = 14 if sx < 0 else 11.67                  # the bare arm is one piece from elbow to knuckles
-        fore = [C(ax + 0.03, lo, -2.37, 4.74, 18.3 - lo, 4.74, flesh, **fore_ink)]     # tucked up inside: no ledge
+        fore = [C(ax + 0.03, lo, -2.37, 4.74, 18.3 - lo, 4.74, flesh, **upper_ink)]     # tucked up inside: no ledge
         # short sleeves: plain tan jersey over the shoulder, with a slightly deeper hem
         upper += [C(ax - 0.15, 21.5, -2.55, 5.1, 2.95, 5.1, pix(sleeve_cloth)),
                   C(ax - 0.22, 21.05, -2.62, 5.24, 0.55, 5.24, ribbing('a87c62', 2.2))]
