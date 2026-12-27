@@ -103,7 +103,7 @@ def electric(c, p, frame):
     """Bare lightning, clear everywhere else: a thick main bolt with thinner forks, coming to a point."""
     x, y, z = p[..., 0] - 8, p[..., 1], p[..., 2]
     u = x + (z - 8) * 0.7  # so the narrow sides carry the current too
-    taper = np.clip((30.8 - y) / 9.0, 0.04, 1.0)
+    taper = np.clip((31.4 - y) / 9.0, 0.08, 1.0)
     hot = c + (255 - c) * 0.82
     rgb = np.zeros(p.shape[:2] + (3,), np.float32) + c
     alpha = np.zeros(p.shape[:2], np.float32)
@@ -114,7 +114,26 @@ def electric(c, p, frame):
         core = np.clip(1.7 - d / wide, 0, 1)
         rgb = rgb + (hot - rgb) * np.clip(1.15 - d / wide, 0, 1)[..., None]  # white only at the very heart
         alpha = np.maximum(alpha, np.maximum(glow_ * 185, core * 255))
-    return rgb, np.where(y < 30.8, alpha, 0)
+    # the point: forks splitting upward off the main bolt, so it crackles out instead of just stopping
+    tip_rng = np.random.default_rng(700 + frame)
+    for i, (sy, ex, ey) in enumerate(((21.5, -3.4, 27.5), (23.0, 3.3, 29.0), (25.0, -2.6, 30.8),
+                                       (26.5, 2.0, 31.7), (28.0, -0.9, 31.9))):
+        knots_y = np.linspace(sy, ey, 5) + np.r_[0, tip_rng.uniform(-0.3, 0.3, 3), 0]
+        knots_x = np.linspace(0, ex, 5) + np.r_[0, tip_rng.uniform(-0.8, 0.8, 3), 0]
+        d = np.full(y.shape, 99.0)
+        along = np.zeros(y.shape)
+        for k in range(4):
+            ax, ay, bx, by = knots_x[k], knots_y[k], knots_x[k + 1], knots_y[k + 1]
+            t = np.clip(((u - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1)
+            dk = np.hypot(u - ax - t * (bx - ax), y - ay - t * (by - ay))
+            along = np.where(dk < d, (k + t) / 4, along)
+            d = np.minimum(d, dk)
+        wide = 0.34 * (1 - 0.6 * along)  # thinning to a needle
+        glow_ = np.clip(1 - d / (wide * 2.6), 0, 1)
+        core = np.clip(1.7 - d / wide, 0, 1)
+        rgb = rgb + (hot - rgb) * np.clip(1.15 - d / wide, 0, 1)[..., None]
+        alpha = np.maximum(alpha, np.maximum(glow_ * 185, core * 255))
+    return rgb, np.where(y < 31.95, alpha, 0)
 
 
 def energy(c, p, ph, edge, halo=False):
@@ -502,8 +521,8 @@ def pixel_sword():
     for s in (-1, 1):
         m.box(s * 4.3, 5.2, 0, 1, 1.4, 2.6, gold).orb(s * 5.8, 5.9, 2.1, 'ff48c8')
         m.box(s * 5.7, 7.0, 0, 2.2, 0.6, 1.2, steel).box(s * 5.7, 4.2, 0, 2.2, 0.6, 1.2, steel)
-    m.orb(0, 5.9, 1.6, 'e8fff4', depth=3.2)
-    m.box(0, 7.3, 0, 7.2, 23.5, 0.8, neon, glow=True)  # the blade: lightning and nothing else
+    m.orb(0, 5.9, 1.6, 'ff48c8', depth=3.2)
+    m.box(0, 7.3, 0, 7.2, 24.65, 0.8, neon, glow=True)  # the blade: lightning and nothing else
     return m
 
 
