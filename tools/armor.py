@@ -296,7 +296,7 @@ def stalker():
     a.pair('chestplate', 'arm', -8.5, 16, -2.5, 4.9, 3.2, 5, sweater)
     a.pair('chestplate', 'arm', -8.7, 12.6, -2.7, 5.2, 3.6, 5.4, black)
     base_legs(a, M('252330', 'cloth'), black, steel)
-    a.box('leggings', 'body', -4.7, 12, -2.85, 9.4, 2.2, 5.7, band)                         # belt behind the buckle
+    a.box('leggings', 'body', -4.7, 12, -2.85, 9.4, 2.7, 5.7, M('605d74', 'plate'))                         # belt behind the buckle
     a.pair('leggings', 'leg', -4.6, 9, -2.7, 5, 1.2, 5.4, M('b01c24'))
     a.pair('leggings', 'leg', -4.2, 5.6, -3.1, 4, 3, 1.2, black)         # centred on the leg
     base_boots(a, M('2e2a38', 'plate', '50485c'), M('c8ccd8', 'metal'), M('6a1420', 'plate', '2a0810'))
