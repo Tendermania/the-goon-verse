@@ -65,7 +65,7 @@ def pixels(mat, w, h, rng, plain=False, smooth=False):
         k = np.clip(np.round(level), 1, 3).astype(int)
         out = np.where(band[..., None], tones[k], other[k])
         out[(y % 4 == 3)] = out[(y % 4 == 3)] * 0.8
-        out[rng.random((h, w)) < 0.16] *= 0.86
+        rng.random((h, w))  # drawn but unused, so every other piece keeps its texture
         out[:, -1] = out[:, -1] * 0.72
         return out
     if plain and style in ('plate', 'metal'):
@@ -550,7 +550,9 @@ def grain(art, style, rng, smooth=False):
     k = 1 + soft.repeat(3, 0).repeat(3, 1)[oy:oy + h, ox:ox + w]
     if smooth:
         return art * (1 + (k - 1) * 0.45)[..., None]
-    k += rng.choice((-0.09, 0.0, 0.08), (h, w), p=(0.2, 0.62, 0.18))
+    if style == 'stripes':  # knit, not blotches: the big soft patches read as dirty smudges
+        k = 1 + (k - 1) * 0.2
+    k += rng.choice((-0.09, 0.0, 0.08), (h, w), p=(0.2, 0.62, 0.18)) * (0.4 if style == 'stripes' else 1)
     if style in ('plate', 'metal'):
         for _ in range(w * h // 26):  # a dent: dark pixel, its lower lip catching the light
             y, x = int(rng.integers(h)), int(rng.integers(w))
@@ -645,13 +647,16 @@ def build(name):
             if name in VEINS and c.mat[1] == 'plate' and cw >= 7 and ch >= 7 and rng.random() < (0.2 if name in PLAIN else 0.4):
                 lit = vein(art, VEINS[name], rng)
             small = np.dstack([art.clip(0, 255).astype(np.uint8), np.full((ch, cw), 255, np.uint8)])
-            if c.mat[1] not in ('glow', 'void') and not (c.mat == SCARF and side in ('front', 'top')):
+            if c.mat[1] not in ('glow', 'void') and not (c.mat == SCARF and side in ('front', 'top')) and not (
+                    name == 'dreamweave' and c.mat[1] == 'stripes'):  # plate shadows smudged the sweater
                 small = occlusion(small, c, side, home[id(c)])
             if name == 'dreamweave' and id(c) in arms and c.mat[1] == 'plate' and c.mat[2] and cw >= 6 and ch >= 6:
                 ring = np.ones((ch, cw), bool)  # the same light gray all the way round, on every face
                 ring[1:-1, 1:-1] = False
                 small = small.copy()
-                small[ring, :3] = ramp5(c.mat[2])[3].astype(np.uint8)
+                speckle = np.random.default_rng(zlib.crc32(f'ring{u},{v}{side}'.encode()))  # worn, not flat
+                shade = speckle.choice((0.76, 0.87, 1.0, 1.0, 1.12), int(ring.sum()))[:, None]
+                small[ring, :3] = (ramp5(c.mat[2])[3] * shade).clip(0, 255).astype(np.uint8)
             tile = np.asarray(Image.fromarray(small, 'RGBA').resize((w, h), Image.NEAREST))
             atlas[y0:y0 + h, x0:x0 + w] = tile
             if c.lit:
