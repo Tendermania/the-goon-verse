@@ -32,7 +32,7 @@ def ramp5(h):
                      shift(c, 0.13, 0.12, 0.92, 1.2) + 8, shift(c, 0.13, 0.25, 0.66, 1.34) + 26]).clip(0, 255)
 
 
-def pixels(mat, w, h, rng, plain=False):
+def pixels(mat, w, h, rng, plain=False, smooth=False):
     """One face, a pixel to each half unit: (h, w, 3) colours."""
     colour, style, trim = mat
     tones = ramp5(colour)
@@ -68,7 +68,7 @@ def pixels(mat, w, h, rng, plain=False):
         return out
     if plain and style in ('plate', 'metal'):
         level = np.round((2.6 - 1.0 * (y / max(1, h - 1))) * 2) / 2
-        for _ in range(w * h // 45):
+        for _ in range(0 if smooth else w * h // 45):
             cy, cx = int(rng.integers(h)), int(rng.integers(w))
             level[cy, cx:cx + 2] += -0.8 if rng.random() < 0.6 else 0.7
         if h > 2:
@@ -92,7 +92,7 @@ def pixels(mat, w, h, rng, plain=False):
     if style == 'cloth':
         weave = np.where((x + y) % 2 == 0, 0.22, -0.22)
         fold = np.sin(x * 1.3 + rng.random() * 6) * 0.35
-        level = level + weave + fold
+        level = level + (0 if smooth else weave + fold)
         if h > 3:
             level[-1] -= 0.8
         return blend(level)
@@ -136,7 +136,9 @@ class Set:
         self.parts = {s: {p: [] for p in PIVOT} for s in SLOTS}
 
     def box(self, slot, part, x, y, z, w, h, d, mat, decal=None, glow=False):
-        c = C(x, y, z, w, h, d, mat)
+        self.n = getattr(self, 'n', 0) + 1
+        nudge = self.n % 6 * 0.008  # no two faces exactly coplanar, so overlaps cannot speckle through
+        c = C(x, y + nudge, z - nudge, w, h, d, mat)
         c.decal, c.lit = decal, glow
         self.parts[slot][part].append(c)
         return self
@@ -171,12 +173,11 @@ class Set:
         return self.horn(slot, 'left_' + part, [(-x, y, z, sz) for x, y, z, sz in pts], mats, tip)
 
 
-def helm(a, shell, inner):
-    """A closed helmet: crown, back, cheeks and a dark opening where the face would be."""
+def helm(a, shell):
+    """A helmet: crown, back and cheeks, open at the face."""
     a.box('helmet', 'head', -4.8, 30.6, -4.8, 9.6, 2.2, 9.6, shell)
     a.box('helmet', 'head', -4.8, 24, 3.2, 9.6, 6.6, 1.6, shell)
     a.mirror('helmet', 'head', -4.8, 24, -3.4, 1.6, 6.6, 6.6, shell)
-    a.box('helmet', 'head', -3.4, 24, -4.3, 6.8, 6.6, 0.4, inner)
     a.mirror('helmet', 'head', -4.9, 24, -4.9, 1.8, 4, 1.6, shell)
 
 
@@ -203,8 +204,7 @@ def roach():
     shell = M('6e2c16', 'plate', 'd8842c')
     plate, dark, amber = M('8a3c18'), M('2e1018'), M('e89a2c')
     bright, eye = M('ffc850'), M('3affa0', 'glow')
-    helm(a, shell, M('1a0c10', 'void'))
-    a.mirror('helmet', 'head', -3.4, 27, -4.8, 2.4, 1.8, 0.6, eye, glow=True)
+    helm(a, shell)
     a.box('helmet', 'head', -1.2, 28.6, -5.2, 2.4, 3.4, 1, amber)          # the brow ridge
     a.box('helmet', 'head', -4.9, 29.4, -5, 9.8, 1.4, 1.4, shell)
     a.mirror('helmet', 'head', -3.8, 23.2, -5.4, 1.6, 2.8, 1.6, amber)      # mandibles
@@ -240,8 +240,7 @@ def tweed():
     cloth, board = M('5a3424', 'cloth'), M('241c34', 'plate', 'c89030')
     gold, red, white = M('f2c040', 'metal'), M('b02028', 'plate', 'f2c040'), M('e8e0d0', 'cloth')
     eye = M('ffd860', 'glow')
-    helm(a, M('34203a', 'plate', 'c89030'), M('120a14', 'void'))
-    a.mirror('helmet', 'head', -2.9, 27.2, -4.7, 1.6, 1.2, 0.4, eye, glow=True)
+    helm(a, M('34203a', 'plate', 'c89030'))
     for x, y, w, h in ((0.6, 28.8, 3.4, 0.8), (0.6, 25.8, 3.4, 0.8), (0.6, 26.6, 0.8, 2.2), (3.2, 26.6, 0.8, 2.2)):
         a.box('helmet', 'head', x, y, -5.1, w, h, 0.6, gold)                  # the monocle
     a.box('helmet', 'head', 3.4, 22.6, -5, 0.6, 3.4, 0.5, gold)
@@ -286,7 +285,7 @@ def stalker():
     knit, band = M('262432', 'cloth'), M('3a3748', 'plate', '14121c')
     sweater, black = M('b01c24', 'stripes', '1f6a38'), M('1c1a24', 'plate', '50485c')
     lens, steel, brass = M('ff3040', 'glow'), M('dce2f0', 'metal'), M('7a5a30', 'plate', 'c8983c')
-    helm(a, M('1a1822', 'cloth'), M('0c080c', 'void'))
+    helm(a, M('1a1822', 'cloth'))
     a.box('helmet', 'head', -4.9, 31.4, -4.9, 9.8, 2.4, 9.8, knit)
     a.box('helmet', 'head', -4.2, 33.6, -3.8, 8.4, 2.2, 8.4, knit)
     a.box('helmet', 'head', -2.8, 35.6, -0.6, 5.6, 1.8, 6, knit)
@@ -327,7 +326,7 @@ def quest():
     grey = M('6a6a7c', 'plate', 'a8a8b8')
     dark, stone = M('302e40'), M('7c7a8a', 'plate', '34323e')
     gem = M('48b0ff', 'glow')
-    helm(a, grey, M('0a0a12', 'void'))
+    helm(a, grey)
     a.box('helmet', 'head', -3.4, 27, -4.8, 6.8, 1.2, 0.6, gem, glow=True)       # the visor slit
     a.box('helmet', 'head', -0.6, 25.4, -5, 1.2, 1.6, 0.6, gem, glow=True)
     a.box('helmet', 'head', -5, 28.6, -5.4, 10, 2.4, 1.8, stone)                 # heavy brow
@@ -372,9 +371,8 @@ def regalia():
     white = M('dcd6e0', 'plate', 'e0a830')
     plain, gold = M('d4d0dc'), M('e8b838', 'metal')
     red, deep = M('a81820', 'plate', 'e0a830'), M('6a0c14', 'cloth')
-    ruby, eye = M('ff3030', 'glow'), M('ff5030', 'glow')
-    helm(a, white, M('160608', 'void'))
-    a.mirror('helmet', 'head', -3.2, 27, -4.8, 2.2, 1.2, 0.6, eye, glow=True)
+    ruby = M('ff3030', 'glow')
+    helm(a, white)
     a.box('helmet', 'head', -0.8, 24, -5.2, 1.6, 6, 1, gold)                     # nose guard
     a.box('helmet', 'head', -5.2, 30.4, -5.2, 10.4, 2, 10.4, red)
     for x, h in ((-5, 4.2), (-2.6, 2.6), (-0.9, 6), (1.2, 2.6), (3.4, 4.2)):     # the crown
@@ -519,12 +517,14 @@ def occlusion(tile, cube, side, others):
 PLAIN = ('pixel', 'tweed', 'dreamweave')  # calmer sets: no added layers, flat plates
 
 
-def grain(art, style, rng):
+def grain(art, style, rng, smooth=False):
     """Surface texture only: soft mottling, speckle and hammered pits. Draws no lines or trim."""
     h, w = art.shape[:2]
     soft = rng.choice((-0.11, -0.05, 0.0, 0.05, 0.1), ((h + 2) // 3 + 1, (w + 2) // 3 + 1))
     oy, ox = rng.integers(3, size=2)
     k = 1 + soft.repeat(3, 0).repeat(3, 1)[oy:oy + h, ox:ox + w]
+    if smooth:
+        return art * (1 + (k - 1) * 0.45)[..., None]
     k += rng.choice((-0.09, 0.0, 0.08), (h, w), p=(0.2, 0.62, 0.18))
     if style in ('plate', 'metal'):
         for _ in range(w * h // 26):  # a dent: dark pixel, its lower lip catching the light
@@ -535,6 +535,9 @@ def grain(art, style, rng):
     elif style in ('cloth', 'stripes'):
         k += np.where((np.indices((h, w)).sum(0) % 2) == 0, 0.05, -0.05)
     return art * k[..., None]
+
+
+SMOOTH = ('tweed',)
 
 
 def build(name):
@@ -558,7 +561,7 @@ def build(name):
             if w <= 0 or h <= 0:
                 continue
             cw, ch = w, h
-            art = np.asarray(pixels(c.mat, cw, ch, rng, name in PLAIN), np.float32).copy()
+            art = np.asarray(pixels(c.mat, cw, ch, rng, name in PLAIN, name in SMOOTH), np.float32).copy()
             if c.decal and side == 'front':
                 uw, uh = max(1, int(round(fw))), max(1, int(round(fh)))
                 mark = np.full((uh, uw, 3), -1.0, np.float32)
@@ -569,7 +572,7 @@ def build(name):
                 art[big] = col[big]
                 art[big & ~np.roll(big, 1, 0)] = np.minimum(255, art[big & ~np.roll(big, 1, 0)] * 1.35)
             if c.mat[1] not in ('glow', 'void'):
-                art = grain(art, c.mat[1], np.random.default_rng(zlib.crc32(f'{name}{u},{v}{side}'.encode())))
+                art = grain(art, c.mat[1], np.random.default_rng(zlib.crc32(f'{name}{u},{v}{side}'.encode())), name in SMOOTH)
             lit = None
             if name in VEINS and c.mat[1] == 'plate' and cw >= 7 and ch >= 7 and rng.random() < (0.2 if name in PLAIN else 0.4):
                 lit = vein(art, VEINS[name], rng)
@@ -611,8 +614,10 @@ def write(assets):
     for name in SETS:
         a, tw, th, tex, glow = build(name)
         tex.save(os.path.join(assets, f'textures/models/armor/{name}.png'), optimize=True)
+        # a blank map if nothing shines, so a stale one is never drawn
+        (glow or Image.new('RGBA', tex.size)).save(os.path.join(assets, f'textures/models/armor/{name}_glow.png'),
+                                                     optimize=True)
         if glow:
-            glow.save(os.path.join(assets, f'textures/models/armor/{name}_glow.png'), optimize=True)
             glowing.append(name)
         for slot in SLOTS:
             out += java_slot(name, slot, a, tw, th)
