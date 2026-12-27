@@ -460,20 +460,31 @@ _SHEET = {}
 
 
 def _ink_map():
-    """Where the sheet is inked: anything clearly darker than the skin around it, so fine lines count."""
+    """Where the sheet is inked: anything clearly darker than the skin around it, so fine lines count.
+
+    Each arm panel steps to a darker skin tone at the elbow, with a hard line along the step.  The two
+    halves are read separately and the strokes joined across the line, so a design that crosses it stays
+    whole and the line itself is not mistaken for ink."""
     if 'ink' not in _SHEET:
         grey = np.asarray(Image.open(os.path.join(HERE, 'sheets', 'night_stalker.png')).convert('L'), np.float32)
-        smooth = ndimage.gaussian_filter(grey, 0.7)
-        dark = (ndimage.gaussian_filter(grey, 11) - smooth > 17) | (smooth < 62)
+
+        def read(part):
+            smooth = ndimage.gaussian_filter(part, 0.7)
+            return (ndimage.gaussian_filter(part, 11) - smooth > 17) | (smooth < 62)
+
+        dark = read(grey)
+        for x0, x1, seam in ((89, 226, 468), (336, 440, 496), (640, 752, 496), (848, 968, 496),
+                             (1216, 1343, 496), (1384, 1504, 496)):
+            top, foot = seam - 7, seam + 9
+            dark[314:top, x0:x1] = read(grey[314:top, x0:x1])
+            dark[foot:645, x0:x1] = read(grey[foot:645, x0:x1])
+            # carry each stroke across by blending the row above into the row below, so it slants, not squares off
+            above, below = (ndimage.gaussian_filter1d(dark[r, x0:x1].astype(np.float32), 2.0) for r in (top - 2, foot + 1))
+            for r in range(top, foot):
+                t = (r - top + 0.5) / (foot - top)
+                dark[r, x0:x1] = above * (1 - t) + below * t > 0.5
         lab, _ = ndimage.label(dark)
         dark &= np.bincount(lab.ravel())[lab] > 24                  # specks of sheet noise are not ink
-        seam = np.zeros_like(dark)                                  # the panel's straight elbow seam
-        seam[450:512] = ndimage.binary_opening(dark[450:512], np.ones((1, 27)))
-        dark &= ~ndimage.binary_dilation(seam, np.ones((5, 1)))
-        lab, _ = ndimage.label(dark)                                # and the crumbs the seam leaves behind
-        crumbs = np.zeros_like(dark)
-        crumbs[462:512] = True
-        dark &= ~(crumbs & (np.bincount(lab.ravel())[lab] < 110))
         _SHEET['ink'] = Image.fromarray((dark * 255).astype(np.uint8))
     return _SHEET['ink']
 
