@@ -148,18 +148,15 @@ def gym_top():
 
 
 def nightmare_ground(seed):
-    """Churned grave earth: dead roots and sunken holes, different for every variant."""
-    t = Tex(['0e0816', '181024', '221733', '2d1f42', '3a2a54', '4a3668'], seed, shares=[1, 3, 4, 3, 2, 1])
+    """Quiet grave earth: close violet tones, one sunken hole and at most a short dead root."""
+    t = Tex(['150d20', '1b1229', '221733', '2a1d3e', '33244a'], seed, shares=[1, 3, 5, 3, 1])
     rng = t.rng
-    for _ in range(3):  # twisted roots
-        x, y = (int(v) for v in rng.integers(N, size=2))
-        for _ in range(int(rng.integers(5, 9))):
-            t.put(x, y, '6a3c8c')
-            t.put(x, y + 1, '0b0612')
-            x, y = x + 1, y + int(rng.integers(-1, 2))
-    for _ in range(2):
-        x, y = (int(v) for v in rng.integers(N, size=2))
-        t.stamp(x, y, ['.dd.', 'dddl', '.ll.'], {'d': '08040e', 'l': '4a3668'})
+    x, y = (int(v) for v in rng.integers(N, size=2))
+    for _ in range(4):
+        t.put(x, y, '48305e')
+        x, y = x + 1, y + int(rng.integers(-1, 2))
+    x, y = (int(v) for v in rng.integers(N, size=2))
+    t.stamp(x, y, ['.dd.', '.ll.'], {'d': '0e0816', 'l': '3a2a54'})
     return t
 
 
@@ -167,12 +164,7 @@ BONE = {'w': 'e8e2cc', 'b': 'bab2a0', 'd': '6e6678', 'k': '08040e', 'g': 'c060ff
 
 
 def nightmare_top():
-    t = nightmare_ground(25)
-    t.stamp(9, 10, ['wb...d', '.dbbw.', '...d..'], BONE)
-    for x, y in ((3, 3), (12, 4), (5, 13)):  # spores
-        t.put(x, y, 'e8c0ff')
-        t.put(x, y + 1, '8a48bc')
-    return t
+    return nightmare_ground(25)
 
 
 def nightmare_hand():
@@ -202,8 +194,8 @@ def nightmare_eyes():
     return t
 
 
-NIGHTMARE_VARIANTS = (('nightmare_soil', 34), ('nightmare_soil_hand', 2),
-                      ('nightmare_soil_fissure', 3), ('nightmare_soil_eyes', 2))
+NIGHTMARE_VARIANTS = (('nightmare_soil', 80), ('nightmare_soil_hand', 1),
+                      ('nightmare_soil_fissure', 2), ('nightmare_soil_eyes', 1))
 
 
 # ------------------------------------------------------------------ decorative
