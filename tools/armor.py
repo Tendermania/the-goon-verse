@@ -436,7 +436,8 @@ def detail(a, plate, rim, stud, crest=True, lames=True, light=False, throat=True
         a.mirror('chestplate', 'body', -4.9, 23.6, -2.4, 1.2, 1.8, 5, rim)
     if light:  # just enough for depth: under-plate and stud on the shoulder, knee cop, layered toe
         a.pair('chestplate', 'arm', -10.2, 19.4, -3.1, 5.6, 1.4, 6.2, plate)
-        a.pair('chestplate', 'arm', dot, 22.4, -4.1, 1.4, 1.4, 1, stud)
+        if dot is not None:
+            a.pair('chestplate', 'arm', dot, 22.4, -4.1, 1.4, 1.4, 1, stud)
         if cuffs:
             a.pair('chestplate', 'arm', -9, 12.6, -3.1, 5.6, 0.8, 6.2, rim)
         a.pair('leggings', 'leg', knee[0], 5.6, -3.4, knee[1], 2.6, 1.2, rim)
@@ -470,7 +471,7 @@ DETAIL = {
     'tweed': lambda: dict(plate=M('6a3e28'), rim=M('c89030', 'metal'), stud=M('f2c040', 'metal'),
                           crest=False),
     'dreamweave': lambda: dict(plate=M('2a2834'), rim=M('6a1420'), stud=M('c8d0e0', 'metal'),
-                               crest=False, lames=False, throat=False, hips=False, cuffs=False, dot=-8.15,
+                               crest=False, lames=False, throat=False, hips=False, cuffs=False, dot=None,
                               knee=(-3.8, 3.2, -3, 1.6)),  # knee caps centred on the leg as seen, -2.2
     'titan': lambda: dict(plate=M('6a6a7c'), rim=M('3a3848'), stud=M('b8b8c8', 'metal'),
                           crest=False),
