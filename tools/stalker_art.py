@@ -491,17 +491,16 @@ def stalker():
             C(-2.67, 23.33, -3, 5.34, 1.0, 1, ribbing(RED)), C(-2.67, 23.33, 2, 5.34, 1.0, 1, ribbing(RED)),
             C(-3.33, 23.67, -2.3, 1, 0.67, 4.6, ribbing(RED)), C(2.33, 23.67, -2.3, 1, 0.67, 4.6, ribbing(RED)),
             C(-1.67, 23.9, -1.6, 3.34, 0.8, 3.2, flesh),
-            C(-4.67, 12.9, -2.45, 9.34, 1.1, 4.9, ribbing(BLACK, 2.3)),
-            C(-4.5, 11.6, -2.3, 9, 1.1, 4.6, jeans),                  # waistband, so no slit shows under the belt
-            C(-4.75, 12.6, -2.55, 9.5, 1.1, 5.1, leather('605c6c')),
-            C(-1.17, 12.45, -2.95, 2.34, 1.4, 0.5, steel_m), C(-0.5, 12.8, -3.1, 1, 0.7, 0.2, black)]
-    body += [C(x, 12.4, -2.75, 0.67, 1.5, 0.3, jeans) for x in (-3.67, 3.0)]
+            C(-4.5, 12.9, -2.3, 9, 1.1, 4.6, ribbing(BLACK, 2.3)),
+            C(-4.45, 11.6, -2.25, 8.9, 1.1, 4.5, jeans),                  # waistband, so no slit shows under the belt
+            C(-4.6, 12.6, -2.4, 9.2, 1.0, 4.8, leather('605c6c')),
+            C(-1.17, 12.45, -2.65, 2.34, 1.3, 0.3, steel_m), C(-0.5, 12.75, -2.75, 1, 0.7, 0.12, black)]
+    body += [C(x, 12.45, -2.55, 0.67, 1.3, 0.18, leather('3d3a46', stitch=False)) for x in (-3.67, 3.0)]
     # depth: chest and shoulder blades under the knit, rolled armholes, a sagging hem, belt studs
-    body += [C(-4.33, 20.0, -2.62, 8.66, 2.33, 0.3, knit), C(-4.33, 19.67, 2.32, 8.66, 3.0, 0.3, knit),
-             C(-4.83, 13.9, -2.4, 9.66, 0.67, 4.8, knit)]
+    body += [C(-4.33, 20.0, -2.62, 8.66, 2.33, 0.3, knit), C(-4.33, 19.67, 2.32, 8.66, 3.0, 0.3, knit)]
     for x in (-5.12, 4.45):
         body.append(C(x, 18.0, -2.66, 0.67, 6.0, 5.32, ribbing(RED, 2.2)))
-    body += [C(x, 12.9, -2.72, 0.34, 0.5, 0.2, steel_m) for x in (-4.3, -2.6, 2.3, 4.0)]
+    body += [C(x, 12.85, -2.52, 0.34, 0.5, 0.14, steel_m) for x in (-4.3, -2.6, 2.3, 4.0)]
     body.append(C(-4.5, 17.85, -2.95, 9, 3, 0.05, pix(covenant, ppu=4),
                   back=_clear(), left=_clear(), right=_clear(), top=_clear(), bottom=_clear()))
 
