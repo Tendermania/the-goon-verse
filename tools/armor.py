@@ -277,6 +277,9 @@ def tweed():
 
 
 # ------------------------------------------------------------------ Murphy Stalker: beanie, red lenses, claws
+SCARF = M('5c101c', 'cloth')   # not shaded by the glasses above it, which left a dark top row
+
+
 def stalker():
     a = Set()
     knit, band = M('262432', 'cloth'), M('3a3748', 'plate', '14121c')
@@ -295,7 +298,7 @@ def stalker():
             a.box('helmet', 'head', x + dx, 26 + dy, -5, w, h, 0.6, black)
         a.box('helmet', 'head', x + 0.55, 26.6, -4.7, 2.1, 2.1, 0.3, lens, glow=True)
     a.box('helmet', 'head', -0.6, 28, -5, 1.2, 1, 0.6, M('1c1a24', 'flat'))                              # bridge, frame to frame
-    a.box('helmet', 'head', -4.4, 23.4, -5, 8.8, 2.4, 1.4, M('5c101c', 'cloth'))              # scarf
+    a.box('helmet', 'head', -4.4, 23.4, -5, 8.8, 2.4, 1.4, SCARF)                   # scarf
     base_chest(a, sweater)
     a.box('chestplate', 'body', -4.75, 17.4, -3.1, 9.5, 7.1, 0.4, sweater)
     a.box('chestplate', 'body', -4.85, 22, -3.4, 9.7, 3.2, 6.8, M('141418', 'cloth'))
@@ -633,11 +636,13 @@ def build(name):
                 art[big & ~np.roll(big, 1, 0)] = np.minimum(255, art[big & ~np.roll(big, 1, 0)] * 1.35)
             if c.mat[1] not in ('glow', 'void'):
                 art = grain(art, c.mat[1], np.random.default_rng(zlib.crc32(f'{name}{u},{v}{side}'.encode())), name in SMOOTH)
+            if c.mat == SCARF and side == 'top' and ch > 1:
+                art[-1] = art[-2]  # cloth darkens a face's last row, which here is the lip seen from the front
             lit = None
             if name in VEINS and c.mat[1] == 'plate' and cw >= 7 and ch >= 7 and rng.random() < (0.2 if name in PLAIN else 0.4):
                 lit = vein(art, VEINS[name], rng)
             small = np.dstack([art.clip(0, 255).astype(np.uint8), np.full((ch, cw), 255, np.uint8)])
-            if c.mat[1] not in ('glow', 'void'):
+            if c.mat[1] not in ('glow', 'void') and not (c.mat == SCARF and side in ('front', 'top')):
                 small = occlusion(small, c, side, home[id(c)])
             tile = np.asarray(Image.fromarray(small, 'RGBA').resize((w, h), Image.NEAREST))
             atlas[y0:y0 + h, x0:x0 + w] = tile
