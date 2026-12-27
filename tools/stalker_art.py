@@ -269,8 +269,30 @@ def _without_glasses(a):
     return Image.fromarray(out)
 
 
+def _keep_likeness(raw, a):
+    """The middle of the face stays as drawn in the original art; only the sides take the clean-up."""
+    out = a.copy()
+    out[10:, 4:28] = raw[10:, 4:28]
+    for col, share in ((4, 0.5), (27, 0.5), (5, 0.25), (26, 0.25)):     # ease into the clean sides
+        skin_px = out[10:, col].sum(axis=1) > 230
+        out[10:, col][skin_px] += (a[10:, col] - out[10:, col])[skin_px] * share
+    tan = np.median(raw[10:12, 8:24].reshape(-1, 3), axis=0)
+    nose = out[16:24, 10:22]                                            # black creases become soft shade
+    dark = nose.sum(axis=2) < 210
+    nose[dark] = (tan * np.random.default_rng(3).choice((0.78, 0.86, 0.94), dark.shape)[..., None])[dark]
+    nose[6][dark[6]] = tan * 0.62                                       # nostrils
+    # brows: the arched shape, filled with no skin slivers but two shades of hair
+    rng = np.random.default_rng(5)
+    for row, first, last in ((12, 6, 10), (13, 4, 11), (14, 3, 12)):
+        for x in range(first, last + 1):
+            for col in (x, 31 - x):
+                out[row, col] = np.array((24, 16, 14)) * rng.choice((0.7, 1.0, 1.7), p=(0.3, 0.45, 0.25))
+    return out
+
+
 def _tidy(a):
     """Hand touch-ups on the 32x36 face: clean edges and eye corners."""
+    raw = a.copy()
     a[10:, 0], a[10:, -1] = a[10:, 2], a[10:, -3]           # hair from the sheet left a black strip
     a[10:, 1], a[10:, -2] = a[10:, 2], a[10:, -3]
     skin_px = np.median(a[10:12, 8:24].reshape(-1, 3), axis=0)
@@ -283,7 +305,7 @@ def _tidy(a):
         a[11:24, cols] = (skin_px * 0.94 * grain)[11:24, cols]
     bridge = a[16:20, 13:19]                                            # stray pixels on the nose
     bridge[bridge.sum(axis=2) < 300] = skin_px * 0.92
-    return _weather(a)
+    return _keep_likeness(raw, _weather(a))
 
 
 def lower_skin(y, rng):
@@ -307,28 +329,12 @@ def _weather(a):
     weight = np.where(edge < 6, 1.0, 0.7)
     a[jaw] += (calm - a)[jaw] * weight[jaw][:, None]
     hair = np.array((24, 16, 14), np.float32)
-    for x0, x1 in ((3, 12), (20, 29)):
-        a[12:15, x0:x1] = hair * rng.choice((0.85, 1.0, 1.15), (3, x1 - x0))[..., None]
     # brow tails: stray hairs that thin out and drop a little instead of stopping dead
     for row, col, amount in ((12, 2, 0.6), (13, 2, 0.9), (13, 1, 0.55), (14, 2, 0.75), (14, 1, 0.7), (14, 0, 0.3),
                              (15, 2, 0.35), (15, 1, 0.5), (15, 0, 0.45), (16, 0, 0.25)):
         for c in (col, 31 - col):
             a[row, c] += (hair - a[row, c]) * amount
     return np.clip(a, 0, 255)
-
-
-def relief(f):
-    """Nose, moustache and chin: the portrait in front, one plain skin shade on the edges."""
-    out, _ = face(f)
-    if f.side == 'front':
-        return out, None
-    img = _portrait()
-    (x, y, _), (w, h, _) = f.cube.o, f.cube.s
-    block = img[int((33 - y - h) * FACE_PPU):int(np.ceil((33 - y) * FACE_PPU)),
-                int((x + 4) * FACE_PPU):int(np.ceil((x + w + 4) * FACE_PPU))]
-    colour = np.median(block.reshape(-1, 3), axis=0) * (1.0 if f.side == 'top' else 0.88)
-    out[..., :3] = colour
-    return out, None
 
 
 def face(f):
@@ -486,7 +492,6 @@ def stalker():
     head_c = [C(-4, 24, -4, 8, 9, 7, hair, front=pix(face, FACE_PPU), bottom=flesh,
                 left=pix(side_head, FACE_PPU), right=pix(side_head, FACE_PPU))]
     head_c += [C(sx, 26.0, -0.8, 0.75, 2.5, 1.5, pix(ear, FACE_PPU)) for sx in (-4.65, 3.9)]
-    head_c.append(C(-0.67, 26.67, -4.55, 1.34, 1.67, 0.6, pix(relief, FACE_PPU)))
     frame, edge = leather('17161c', stitch=False), -4.75
     head_c.append(C(-4.2, 28.9, edge, 8.4, 0.45, 0.5, frame))
     for x0 in (-4.2, 0.3):
@@ -518,8 +523,6 @@ def stalker():
                C(-2.33, 36.33, -2.33, 4.67, 0.67, 4.0, pix(beanie_knit))]
     head_c.append(C(-4, 30.67, -4.78, 8, 4.33, 0.05, pix(brand),
                     back=_clear(), left=_clear(), right=_clear(), top=_clear(), bottom=_clear()))
-    # depth: moustache and chin beard stand off the face
-    head_c += [C(-1.67, 26.0, -4.3, 3.34, 0.67, 0.35, pix(relief, FACE_PPU)), C(-1.33, 24.0, -4.35, 2.67, 1.0, 0.4, pix(relief, FACE_PPU))]
     # a cloud of single curls breaking up the flat sides and back of the hair
     for i in range(46):
         a = i * 2.39996
