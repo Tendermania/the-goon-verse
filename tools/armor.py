@@ -276,13 +276,13 @@ def scratches(t, w, h):
     for x0 in (w // 2 - 1, w // 2 + 2):  # two clean diagonal rips
         for k in range(min(h - 2, 4)):
             if x0 + k < w:
-                t[1 + k, x0 + k] = (18, 6, 10)
+                t[1 + k, x0 + k] = (14, 10, 14)
 
 
 def stalker():
     a = Set()
     knit, band = M('262432', 'cloth'), M('3a3748', 'plate', '14121c')
-    sweater, black = M('b01c24', 'stripes', '1f6a38'), M('1c1a24', 'plate', '50485c')
+    sweater, black = M('66141b', 'stripes', '141418'), M('1c1a24', 'plate', '50485c')
     lens, steel, brass = M('ff3040', 'glow'), M('dce2f0', 'metal'), M('7a5a30', 'plate', 'c8983c')
     helm(a, M('1a1822', 'cloth'))
     a.box('helmet', 'head', -4.9, 31.4, -4.9, 9.8, 2.4, 9.8, knit)
