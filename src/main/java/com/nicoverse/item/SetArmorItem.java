@@ -30,7 +30,7 @@ public class SetArmorItem extends ArmorItem {
     }
 
     public boolean glows() {
-        return !set.equals("tweed") && !set.equals("regalia") || set.equals("regalia") && getType() != Type.LEGGINGS;
+        return !set.equals("regalia") || getType() != Type.LEGGINGS;
     }
 
     @Override
