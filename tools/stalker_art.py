@@ -38,6 +38,8 @@ class Face:
 
 def contact_shadow(f):
     """Darken pixels tucked under or beside another box, so every layer reads as raised."""
+    if f.cube.mat.get('fn') is skin and abs(float(f.cube.o[0]) + float(f.cube.s[0]) / 2) > 5:
+        return np.ones((f.h, f.w))              # arms stay unbroken: no shadow lines where their boxes meet
     others = [c for c in getattr(f.cube, 'near', ()) if c is not f.cube and min(c.s) > 0.1]
     normal = {'front': (0, 0, -1), 'back': (0, 0, 1), 'right': (-1, 0, 0), 'left': (1, 0, 0),
               'top': (0, 1, 0), 'bottom': (0, -1, 0)}[f.side]
@@ -205,13 +207,6 @@ def skin_base(f, top=2.45):
     if f.wall:  # one gradient down the whole limb, so stacked boxes do not band
         level = top - 0.55 * np.clip((24 - f.y) / 13, 0, 1)
     level = level + speckle(f, 0.22)
-    if f.wall and f.w > 8:  # shoulder cap, bicep, elbow crease and forearm
-        mid = np.abs(f.x - np.mean(f.x))
-        arm = np.abs(f.x) > 4.9
-        level = level + arm * np.where(np.abs(f.y - (22.3 - 0.45 * mid)) < 0.2, -0.6, 0.0)
-        level = level + arm * np.where((np.abs(f.y - 20.4) < 0.9) & (mid < 1.2), 0.35, 0.0)
-        level = level + arm * np.where(np.abs(f.y - 17.9) < 0.2, -0.8, 0.0)
-        level = level + arm * np.where((np.abs(f.y - 16.4) < 0.7) & (mid < 1.0), 0.3, 0.0)
     if f.side in ('left', 'right'):
         level -= 0.15
     if f.wall and f.w > 8:  # rounded limbs: shaded edges, a highlight down the middle
@@ -471,7 +466,10 @@ def inked(box, span=(11.0, 24.0)):
         bot = y0 + (hi - cy) / (hi - lo) * (y1 - y0)
         part = _SHEET['img'].crop((x0 + 4, int(top), x1 - 4, int(round(bot))))
         dark = part.point(lambda v: 255 if v < 88 else 0).resize((f.w, f.h), Image.BOX)
-        amount = np.asarray(dark, np.float32) / 255
+        amount = np.array(dark, np.float32) / 255
+        row_y = top + (np.arange(f.h) + 0.5) / f.h * (bot - top)          # sheet height of each row
+        joint = (row_y > 458) & (row_y < 508) & ((amount > 0.22).mean(axis=1) > 0.6)
+        amount[joint] = 0                                      # the sheet's elbow outline is not a tattoo
         ink = np.array((62, 44, 48), np.float32)
         out[amount > 0.5] = ink
         soft = (amount > 0.22) & (amount <= 0.5)
@@ -518,7 +516,7 @@ def stalker():
                                    (4.0, 25.4, 1.6), (4.1, 26.6, 2.6), (-5.2, 24.4, 2.6), (3.4, 24.2, 3.0),
                                    (-3.6, 23.9, 3.9), (-0.9, 23.6, 4.2), (1.9, 24.0, 3.9), (-4.9, 29.0, 1.2),
                                    (3.2, 29.0, 1.2), (-2.6, 27.4, 4.3), (0.9, 27.8, 4.4))):
-        s = 1.67 + 0.33 * (i % 2)
+        s = 1.6
         z = z - 1.3 if z > 3.5 else z - 0.9
         head_c.append(C(x, y, z, s, s, s, hair))
     head_c += [C(-4.67, 30.67, -4.67, 9.34, 2, 8.67, pix(beanie_brim)),
@@ -526,15 +524,15 @@ def stalker():
                C(-3.67, 35, -3.67, 7.34, 1.33, 6.67, pix(beanie_knit)),
                C(-2.33, 36.33, -2.33, 4.67, 0.67, 4.0, pix(beanie_knit))]
     # a cloud of single curls breaking up the flat sides and back of the hair
-    for i in range(46):
+    for i in range(30):
         a = i * 2.39996
         u, v = np.cos(a), ((i * 0.618) % 1)
-        s = (0.67, 1.0, 0.67)[i % 3]
+        s = 1.0
         if i % 2:
-            x, z = (-5.45 if i % 4 == 1 else 4.75), 0.5 + (u + 1) * 1.3
+            x, z = (-5.3 if i % 4 == 1 else 4.3), 0.5 + (u + 1) * 1.3
         else:
             x, z = -4.6 + (u + 1) * 4.2, 3.5
-        head_c.append(C(round(x * 3) / 3, round((24.3 + v * 5.8) * 3) / 3, round(z * 3) / 3, s, s, s, hair))
+        head_c.append(C(round(x * 2) / 2, round((24.3 + v * 5.6) * 2) / 2, round(z * 2) / 2, s, s, s, hair))
     # ribs knitted proud of the hat
     for c in head_c:                             # no curls bulging forward under the ears
         (bx, by, bz), (bw, bh, bd) = c.o, c.s
@@ -551,12 +549,12 @@ def stalker():
     head_c += [C(x, 25.9, 2.2, 0.8, 4.0, 1.35, hair) for x in (-4.8, 4.0)]
     # the back swells out in rounded steps through the middle; the sides and front are untouched
     head_c += [C(-3.0, 25.6, 4.1, 6.0, 4.0, 0.65, hair), C(-2.1, 26.2, 4.55, 4.2, 2.8, 0.4, hair)]
-    for x, y, z, size in ((-3.9, 27.9, 4.1, 1.3), (-3.2, 25.6, 4.4, 1.4), (-2.4, 28.7, 4.5, 1.2), (-2.1, 26.9, 5.0, 1.25),
-                          (-1.1, 24.8, 4.0, 1.3), (-0.7, 28.1, 5.0, 1.15), (-0.3, 26.0, 5.1, 1.2), (0.7, 29.0, 4.2, 1.1),
-                          (0.9, 27.2, 5.2, 1.1), (1.4, 25.2, 4.3, 1.35), (2.1, 28.2, 4.5, 1.25), (2.4, 26.3, 4.8, 1.2),
-                          (-1.6, 29.3, 3.9, 1.0), (-3.0, 24.6, 3.6, 1.1), (2.6, 24.6, 3.6, 1.1)):
+    for x, y, z in ((-3.9, 27.9, 4.1), (-3.2, 25.6, 4.4), (-2.4, 28.7, 4.5), (-2.1, 26.9, 5.0),
+                    (-1.1, 24.8, 4.0), (-0.3, 26.0, 5.1), (-0.7, 28.1, 5.0), (0.9, 27.2, 5.2),
+                    (1.4, 25.2, 4.3), (2.1, 28.2, 4.5), (2.4, 26.3, 4.8), (-1.6, 29.3, 3.9)):
+        size = 1.25
         tuck = 0.45 + 0.35 * max(abs(x + size * 0.5) - 1.8, 0.0)      # further in toward the corners
-        head_c.append(C(x * 0.93, y, z - tuck, size, size, size * 0.8, hair))
+        head_c.append(C(x * 0.93, y, z - tuck, size, size, 1.0, hair))
     # round the back line in profile: slice the hair and cap each slice by its height
     sliced = []
     for c in head_c:
@@ -564,11 +562,15 @@ def stalker():
         if c.mat != hair or bz + bd <= 3.0:
             sliced.append(c)
             continue
-        n = max(1, int(np.ceil(bh / 0.8 - 1e-6)))
+        curve = lambda y: float(np.interp(y, (24.2, 24.9, 25.8, 26.8, 27.8, 28.8, 29.7, 30.6),
+                                          (3.3, 3.95, 4.5, 4.85, 4.85, 4.55, 4.05, 3.6)))
+        if max(bw, bh) <= 2.0:
+            sliced.append(C(bx, by, min(bz, curve(by + bh * 0.5) - bd), bw, bh, bd, c.mat))
+            continue
+        n = max(1, int(np.ceil(bh / 1.1 - 1e-6)))
         for i in range(n):
             y, h = by + bh * i / n, bh / n
-            cap = float(np.interp(y + h * 0.5, (24.2, 24.9, 25.8, 26.8, 27.8, 28.8, 29.7, 30.6),
-                                  (3.3, 3.95, 4.5, 4.85, 4.85, 4.55, 4.05, 3.6)))
+            cap = curve(y + h * 0.5)
             end = min(bz + bd, cap)
             start = min(bz, end - min(bd, 0.5))
             sliced.append(C(bx, y, start, bw, h, end - start, c.mat))
@@ -601,13 +603,11 @@ def stalker():
         rb = (89, 314, 226, 640) if sx < 0 else (1220, 314, 1337, 640)
         bk = (1391, 314, 1498, 640) if sx < 0 else (857, 314, 959, 640)
         upper_ink = dict(front=inked(rb), back=inked(bk), left=inked(bk), right=inked(bk))
-        upper = [C(x0, 19.33, -2.5, 5, 4.67, 5, flesh, **upper_ink),
-                 C(x0 + 0.25, 23.9, -2.25, 4.5, 0.43, 4.5, flesh),
-                 C(x0 + 0.3, 18, -2.2, 4.4, 1.33, 4.4, flesh, **upper_ink),
-                 C(cx - 2.67 if sx < 0 else cx + 0.0, 22.6, -2.75, 2.67, 1.0, 5.5, ribbing(BLACK, 2.2))]
-        upper.pop()  # the sweater is sleeveless: no cuff at the shoulder
-        fore = [C(x0 + 0.2, 16.67, -2.3, 4.6, 1.33, 4.6, flesh, **upper_ink),
-                C(x0 + 0.35, 14, -2.15, 4.3, 2.67, 4.3, flesh, **upper_ink)]
+        ax = x0 + 0.2 if sx < 0 else x0          # one width from shoulder to wrist: no ring at the elbow
+        upper = [C(ax, 18, -2.4, 4.8, 6, 4.8, flesh, **upper_ink),
+                 C(ax + 0.25, 23.9, -2.15, 4.3, 0.43, 4.3, flesh)]
+        lo = 14 if sx < 0 else 11.67                  # the bare arm is one piece from elbow to knuckles
+        fore = [C(ax, lo, -2.4, 4.8, 18 - lo, 4.8, flesh, **upper_ink)]
         digits = []
         if sx < 0:
             cubes, digits = slasher_claw(-7.5)
@@ -618,8 +618,7 @@ def stalker():
             fore += [C(-9.0, 11.5, -3.0, 0.5, 1.9, 0.3, brass), C(-6.5, 11.5, -3.0, 0.5, 1.9, 0.3, brass),
                      C(-10.45, 11.6, -1.0, 0.3, 1.8, 2.0, hide)]
         else:
-            fore += [C(x0 + 0.25, 11.67, -2.25, 4.5, 2.33, 4.5, flesh, **upper_ink),
-                     C(x0 + 0.35, 11, -2.45, 4.3, 1.33, 1.6, flesh),       # curled fingers
+            fore += [C(x0 + 0.35, 11, -2.45, 4.3, 1.33, 1.6, flesh),       # curled fingers
                      C(x0 - 0.05, 11.9, -2.0, 0.8, 1.6, 2.0, flesh)]       # thumb
             fore += [C(x0 + 1.35 + i * 1.07, 11.05, -2.55, 0.12, 1.2, 0.12, black) for i in range(3)]
             fore += [C(x0 + 0.45 + i * 1.07, 12.0, -2.5, 0.8, 0.55, 0.3, flesh) for i in range(4)]   # knuckles
