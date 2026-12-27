@@ -66,8 +66,9 @@ def block_models():
         elif b in PROPS:
             w, h = PROPS[b]
             lo, hi = (16 - w) / 2, 16 - (16 - w) / 2
-            faces = {f: {'texture': '#all'} for f in ('north', 'south', 'east', 'west', 'up', 'down')}
-            model = {'parent': 'minecraft:block/block', 'textures': {'all': tex, 'particle': tex},
+            faces = {f: {'texture': '#all', 'uv': [0, 0, w, h]} for f in ('north', 'south', 'east', 'west')}
+            faces.update({f: {'texture': '#top', 'uv': [lo, lo, hi, hi]} for f in ('up', 'down')})
+            model = {'parent': 'minecraft:block/block', 'textures': {'all': tex, 'top': tex + '_top', 'particle': tex},
                      'elements': [{'from': [lo, 0, lo], 'to': [hi, h, hi], 'faces': faces}]}
         elif b in ('circuit_turf', 'nightmare_soil', 'gym_turf', 'confetti_turf', 'decay_grass'):
             model = {'parent': 'minecraft:block/cube_bottom_top', 'textures': {

@@ -2,6 +2,7 @@
  "parent": "minecraft:block/block",
  "textures": {
   "all": "nicoverse:block/protein_tub",
+  "top": "nicoverse:block/protein_tub_top",
   "particle": "nicoverse:block/protein_tub"
  },
  "elements": [
@@ -18,22 +19,58 @@
    ],
    "faces": {
     "north": {
-     "texture": "#all"
+     "texture": "#all",
+     "uv": [
+      0,
+      0,
+      10,
+      12
+     ]
     },
     "south": {
-     "texture": "#all"
+     "texture": "#all",
+     "uv": [
+      0,
+      0,
+      10,
+      12
+     ]
     },
     "east": {
-     "texture": "#all"
+     "texture": "#all",
+     "uv": [
+      0,
+      0,
+      10,
+      12
+     ]
     },
     "west": {
-     "texture": "#all"
+     "texture": "#all",
+     "uv": [
+      0,
+      0,
+      10,
+      12
+     ]
     },
     "up": {
-     "texture": "#all"
+     "texture": "#top",
+     "uv": [
+      3.0,
+      3.0,
+      13.0,
+      13.0
+     ]
     },
     "down": {
-     "texture": "#all"
+     "texture": "#top",
+     "uv": [
+      3.0,
+      3.0,
+      13.0,
+      13.0
+     ]
     }
    }
   }

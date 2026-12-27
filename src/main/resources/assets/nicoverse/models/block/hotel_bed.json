@@ -2,6 +2,7 @@
  "parent": "minecraft:block/block",
  "textures": {
   "all": "nicoverse:block/hotel_bed",
+  "top": "nicoverse:block/hotel_bed_top",
   "particle": "nicoverse:block/hotel_bed"
  },
  "elements": [
@@ -18,22 +19,58 @@
    ],
    "faces": {
     "north": {
-     "texture": "#all"
+     "texture": "#all",
+     "uv": [
+      0,
+      0,
+      16,
+      9
+     ]
     },
     "south": {
-     "texture": "#all"
+     "texture": "#all",
+     "uv": [
+      0,
+      0,
+      16,
+      9
+     ]
     },
     "east": {
-     "texture": "#all"
+     "texture": "#all",
+     "uv": [
+      0,
+      0,
+      16,
+      9
+     ]
     },
     "west": {
-     "texture": "#all"
+     "texture": "#all",
+     "uv": [
+      0,
+      0,
+      16,
+      9
+     ]
     },
     "up": {
-     "texture": "#all"
+     "texture": "#top",
+     "uv": [
+      0.0,
+      0.0,
+      16.0,
+      16.0
+     ]
     },
     "down": {
-     "texture": "#all"
+     "texture": "#top",
+     "uv": [
+      0.0,
+      0.0,
+      16.0,
+      16.0
+     ]
     }
    }
   }
