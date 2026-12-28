@@ -393,20 +393,20 @@ def _murphy():
                  | ((row >= 41) & (row < 42) & (edge >= 18))                    # soul patch
                  | ((row == 43) & (edge >= 11)) | ((row == 44) & (edge >= 13)))  # rounded chin
         a[hairy] = beard[hairy]
-        # a lopsided, wicked smirk: the mouth line climbs steeply to one side, a flash of teeth riding above it
-        climb = {13: 37, 14: 38, 15: 38, 16: 38, 17: 38, 18: 38, 19: 38, 20: 38, 21: 38, 22: 37, 23: 37, 24: 36,
-                 25: 36, 26: 35}
-        for c, r in climb.items():
-            a[r, c] = (34, 8, 10)                                             # the line of the mouth
-            if climb.get(c - 1, r) > r:
-                a[r + 1, c] = (34, 8, 10)                                     # no break at the steps
-            if 17 <= c <= 24:
-                a[r - 1, c] = (222, 210, 188) if c < 23 else (178, 164, 144)   # teeth
-                a[r - 2, c] = (86, 34, 32)                                     # upper lip drawn back off them
-            if 15 <= c <= 23:
-                a[r + 1, c] = (168, 100, 84)                                   # lower lip
-        for r, c in ((34, 29), (33, 30), (32, 30)):                            # the cheek creasing on that side
-            a[r, c] = tan * 0.52
+        # a wide, wicked grin: a deep curve hooking up at both corners, open, the upper teeth showing along it
+        def grin(c):
+            return int(round(39 - 3 * ((c - 19.5) / 6.5) ** 2))
+        for c in range(13, 27):
+            top, step = grin(c), grin(c + (1 if c < 20 else -1))
+            a[min(step, top):top + 1, c] = (32, 8, 10)                        # the corners, with no breaks
+            if 15 <= c <= 24:
+                a[top - 1, c] = (126, 68, 58)                                  # upper lip
+                gape = 2 if 17 <= c <= 22 else 1
+                a[top, c] = (150, 134, 112) if c % 3 == 0 else (222, 210, 188)          # teeth
+                a[top + 1:top + 1 + gape, c] = (32, 8, 10)                     # the open mouth
+                if gape == 2 and c % 3 != 0:
+                    a[top + 1, c] = (206, 192, 170)                            # the longer teeth, to a point
+                a[top + 1 + gape, c] = (170, 102, 86)                          # lower lip
         _SHEET['murphy'] = np.clip(a, 0, 255)
         _SHEET['tan'] = tan
     return _SHEET['murphy']
