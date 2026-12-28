@@ -112,6 +112,48 @@ def current(f, out, bolt_):
     out[node] = (hot * 0.6 + 255 * 0.4)[node]
 
 
+# joins across the seams, as (x, y) points on the front of him; the colour fades from the first end to the last
+BLUE, VIOLET = (60, 172, 255), (156, 78, 244)
+CHEST_LINKS = ((((-3.55, 18.45), (-3.85, 17.95), (-3.7, 17.45), (-3.6, 17.0)), VIOLET, BLUE),
+               (((-3.75, 17.7), (-4.5, 17.6)), BLUE, BLUE),
+               (((3.7, 18.45), (4.0, 17.9), (3.75, 17.45), (3.55, 17.0)), VIOLET, BLUE))
+ARM_LINKS = ((((-9.0, 19.0), (-9.0, 18.3), (-8.7, 17.7), (-8.9, 17.15), (-8.6, 16.6)), BLUE, VIOLET),
+             (((8.95, 19.0), (9.0, 18.3), (9.3, 17.7), (9.15, 17.15), (9.5, 16.6)), BLUE, VIOLET))
+
+
+def linked(paint, links):
+    """The painter with the joins run over its front: a bright core, a glow about it, one colour easing into the other."""
+    def fn(f):
+        out, glow = paint['fn'](f)
+        if f.side != 'front':
+            return out, glow
+        out = out.copy()
+        glow = np.zeros(out.shape[:2] + (4,), np.float32) if glow is None else glow.copy()
+        for points, start, end in links:
+            pts = np.array(points, float)
+            steps = np.hypot(*np.diff(pts, axis=0).T)
+            run = np.concatenate([[0], np.cumsum(steps)])
+            best, along = np.full(f.x.shape, 1e9), np.zeros(f.x.shape)
+            for k in range(len(steps)):
+                a, d = pts[k], pts[k + 1] - pts[k]
+                t = np.clip(((f.x - a[0]) * d[0] + (f.y - a[1]) * d[1]) / (d @ d), 0, 1)
+                dist = np.hypot(f.x - a[0] - d[0] * t, f.y - a[1] - d[1] * t)
+                near_ = dist < best
+                best = np.where(near_, dist, best)
+                along = np.where(near_, (run[k] + steps[k] * t) / run[-1], along)
+            mix = np.clip(along * 1.3 - 0.15, 0, 1)[..., None]              # a long, even fade
+            colour = np.array(start, np.float32) * (1 - mix) + np.array(end, np.float32) * mix
+            core, halo = best < 0.21, (best >= 0.21) & (best < 0.55)
+            dim = out[..., :3].max(axis=2) < 110                            # never wash out a neighbouring bolt
+            out[halo & dim, :3] = out[halo & dim, :3] * 0.6 + colour[halo & dim] * 0.4
+            out[core, :3] = colour[core]
+            heart = core & (best < 0.09)
+            out[heart, :3] = colour[heart] * 0.55 + 255 * 0.45
+            glow[core, :3], glow[core, 3] = out[core, :3], 255
+        return out, glow
+    return dict(paint, fn=fn)
+
+
 def art(box, u0, u1, y0, y1, sides=None, edge=(1.12, 0.9), ppu=ART_PPU, shine=True):
     """Lay a sheet box over u0..u1 across, y0..y1 up. Side faces take `sides`; tops and bottoms are plate."""
     def fn(f):
@@ -223,11 +265,14 @@ def unprinted(paint):
                 c = int(round(start + (c1 - start) * k / max(run, 1)))
                 r = int(round(row + (r1 - row) * k / max(run, 1))) + (-1 if k % 4 == 2 else 0)     # a jag
                 r = min(max(r, 0), h - 1)
-                for dr in (-1, 1):                                            # its glow on the stone
+                for dr in (-1, 2):                                            # its glow on the stone
                     if 0 <= r + dr < h and not glow[r + dr, c, 3]:
                         out[r + dr, c, :3] = out[r + dr, c, :3] * 0.6 + np.array(colour) * 0.4
-                out[r, c, :3] = colour if k % 3 else (205, 225, 255)
-                glow[r, c, :3], glow[r, c, 3] = out[r, c, :3], 255
+                # two pixels thick, both ways, so the steep stretches are as full as the flat ones
+                for dr, dc, tint in ((0, side, colour), (1, 0, colour), (0, 0, colour if k % 3 else (205, 225, 255))):
+                    if 0 <= r + dr < h and 0 <= c + dc < w:
+                        out[r + dr, c + dc, :3] = tint
+                        glow[r + dr, c + dc, :3], glow[r + dr, c + dc, 3] = tint, 255
         return out, glow
     return pix(fn)
 
@@ -488,8 +533,8 @@ FLANK = ((562, 480, 650, 555), -3.0, 3.0)
 def geek():
     chest = art(TORSO, -6, 6, 12, 24, sides=FLANK)
     back = art(BACK, -6, 6, 12, 24, sides=FLANK)
-    body = [C(-6, 18, -3, 12, 6, 6, chest, front=emblem(chest), back=back),
-            C(-5, 12, -2.75, 10, 6, 5.5, chest, front=unprinted(chest), back=back),
+    body = [C(-6, 18, -3, 12, 6, 6, chest, front=linked(emblem(chest), CHEST_LINKS), back=back),
+            C(-5, 12, -2.75, 10, 6, 5.5, chest, front=linked(unprinted(chest), CHEST_LINKS), back=back),
             C(-5.2, 11.9, -2.95, 10.4, 1.4, 5.9, band('46454f', 2.3)),      # belt: dark grey, so it reads against the suit
             C(-1.1, 11.75, -3.2, 2.2, 1.7, 0.45, band(METAL))]
     black = plate(SUIT, 1.3)                                 # the yoke over the shoulders, black like the suit
@@ -507,7 +552,7 @@ def geek():
         u0, u1 = (-12.0, -6.0) if sx < 0 else (6.0, 12.0)
         front = (552, 313, 662, 640)                   # both arms: the sheet's right has the gadget painted on
         flank = ((1421, 343, 1504, 642), -3.0, 3.0)
-        sleeve = art(front, u0, u1, 11, 24, sides=flank)
+        sleeve = linked(art(front, u0, u1, 11, 24, sides=flank), ARM_LINKS)
         cx = sx * 9.0
         stone = (505, 690, 618, 760)
         up = [C(at(6, 6), 18, -3, 6, 6, 6, sleeve, inflate=0.25),
@@ -521,7 +566,7 @@ def geek():
         low = [C(at(6.25, 5.5), 14, -2.75, 5.5, 4, 5.5, sleeve),
                C(at(6.0, 6), 14.0, -3.0, 6, 1.0, 6, art((505, 768, 618, 786), u0, u1, 14, 15, shine=False)),
                C(at(6.4, 5.2), 11, -2.6, 5.2, 3, 5.2, dict(pix(fist, q.LIKENESS_PPU), exact=True)),  # no shadow from the cuff
-               C(at(6.15, 5.7), 16.9, -2.95, 5.7, 0.9, 5.9, art((505, 735, 618, 758), u0, u1, 16.9, 17.8))]
+               C(at(6.15, 5.7), 16.9, -2.95, 5.7, 0.9, 5.9, linked(art((505, 735, 618, 758), u0, u1, 16.9, 17.8), ARM_LINKS))]
         arms.append(P(f'{side}_arm', (sx * 7, 22, 0), up, [P(f'{side}_forearm', (cx, 18, 0), low)]))
 
     parts = [P('body', (0, 12, 0), body, [_head()] + arms + [cape_])]
