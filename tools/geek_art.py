@@ -112,67 +112,67 @@ def current(f, out, bolt_):
     out[node] = (hot * 0.6 + 255 * 0.4)[node]
 
 
-# strands drawn over the seams: (x, y) points from the top down on the front of him, the colour at each height
-# (0 blue, 1 violet, rising), and whether it replaces the bolt already there
-CHEST_LINKS = ((((-4.17, 18.5), (-4.17, 17.83), (-3.83, 17.5), (-3.83, 17.17)), ((17.17, 0), (18.5, 1)), False),
-               (((3.83, 18.5), (3.83, 17.83), (3.5, 17.5), (3.5, 17.17), (3.17, 16.83)), ((16.83, 0), (18.5, 1)), False))
-# each arm's main bolt, one line from the pauldron to the cuff
-ARM_LINKS = ((((-8.33, 22.0), (-8.33, 19.7), (-9.0, 18.7), (-9.0, 17.85), (-8.67, 16.85), (-9.35, 16.15),
-               (-10.3, 15.75), (-11.4, 15.4)), ((16.4, 1), (18.6, 0)), True),
-             (((9.5, 22.0), (9.5, 19.7), (9.0, 18.7), (9.0, 17.85), (9.33, 16.85), (8.65, 16.15),
-               (7.8, 15.75), (6.9, 15.4)), ((15.6, 0), (16.8, 1), (18.6, 0), (20.0, 0), (21.2, 1)), True))
+# ------------------------------------------------------------------ the lightning on his front
+# One connected set, as seen from the front: (x, y) points, the colour at each height (0 blue, 1 violet, rising) and
+# the half width. Each line starts on another, so nothing is left loose.
+def _side(m, inner, lower, arc, arc_tone):
+    """The lines of one half of him; m is -1 for his right (negative x) and 1 for his left."""
+    flip = lambda pts: tuple((m * x, y) for x, y in pts)
+    trunk = ((8.4, 22.2), (8.4, 19.9), (9.0, 18.9), (9.0, 17.85), (8.7, 16.9), (9.35, 16.15), (10.3, 15.75),
+             (11.4, 15.45))                                             # down the arm, pauldron to cuff
+    outer = ((8.4, 20.5), (9.6, 19.85), (10.6, 20.2), (11.9, 21.2))     # a fork to the arm's outer edge
+    across = ((8.4, 20.5), (7.2, 20.45), (6.3, 20.85), (5.5, 19.9), (4.85, 19.15), (4.2, 18.6), (3.85, 18.05),
+              (3.85, 17.3)) + lower                                     # over to the chest and down to the belt
+    return ((flip(trunk), ((16.4, 1), (18.6, 0)), 0.21),
+            (flip(outer), ((20.0, 0), (20.9, 1)), 0.21),
+            (flip(across), inner, 0.21),
+            (flip(arc), arc_tone, 0.3))                                 # the thicker arc into the laptop
 
 
-def linked(paint, links):
-    """The painter with the joins run over its front, one strand each: a bright thread beside a full colour pixel
-    with a thin glow either side, the colour easing from one end to the other."""
+BOLTS = (_side(-1, ((12.6, 1), (15.0, 1), (16.8, 0), (18.0, 0), (19.2, 1), (20.6, 0)),
+               ((3.5, 16.5), (3.5, 14.8), (4.45, 13.85), (4.85, 13.4), (4.85, 12.1)),
+               ((4.2, 18.6), (3.3, 18.0), (2.45, 17.65), (1.95, 16.85), (1.3, 16.5)), ((17.0, 0), (18.0, 0)))
+         + _side(1, ((12.6, 1), (15.0, 1), (16.8, 0), (18.0, 0), (19.2, 1), (20.6, 0)),
+                 ((3.2, 16.4), (2.85, 15.8), (2.85, 15.0), (3.85, 14.2), (4.5, 13.3), (4.5, 12.1)),
+                 ((4.2, 18.6), (3.3, 18.0), (2.45, 17.65), (1.95, 16.85), (1.05, 16.5)), ((17.0, 1), (18.0, 1))))
+
+
+def linked(paint):
+    """The painter with the lightning laid over its front in one pass: a line's glow can never cut another line."""
     def fn(f):
         out, glow = paint['fn'](f)
         if f.side != 'front':
             return out, glow
         out = out.copy()
         glow = np.zeros(out.shape[:2] + (4,), np.float32) if glow is None else glow.copy()
-        h, w = out.shape[:2]
-        for points, stops, replace in links:
-            xs, ys = np.array(points, float)[::-1].T                    # np.interp wants y rising
-            if replace:                                                 # lift the old bolt off the stone first
-                gap = np.full(f.x.shape, 1e9)
-                for k in range(len(xs) - 1):
-                    ax, ay, dx, dy = xs[k], ys[k], xs[k + 1] - xs[k], ys[k + 1] - ys[k]
-                    t = np.clip(((f.x - ax) * dx + (f.y - ay) * dy) / (dx * dx + dy * dy), 0, 1)
-                    gap = np.minimum(gap, np.hypot(f.x - ax - dx * t, f.y - ay - dy * t))
-                gap = np.minimum(gap, np.hypot(f.x - 7.35, f.y - 16.2) + 0.1)      # and a loose fleck by his left cuff
-                old = (gap < 0.6) & (out[..., :3].max(axis=2) > 45)
-                out[old, :3] = TONES[1]
-                glow[old] = 0
-            last_col = None
-            for r in range(h):                                          # texture rows run top down
-                y = f.y[r, 0]
-                if not ys[0] - 0.17 <= y <= ys[-1] + 0.17:
-                    continue
-                xt = np.interp(y, ys, xs)
-                if not f.x[r].min() - 0.2 <= xt <= f.x[r].max() + 0.2:
-                    continue
-                c = int(np.argmin(np.abs(f.x[r] - xt)))
-                v = np.interp(y, *np.array(stops, float).T)
-                mid, hot = (BOLT[i] * (1 - v) + BOLT[i + 3] * v for i in (1, 2))
-                dim = BOLT[0] * (1 - v) + BOLT[3] * v
-                lo, hi = c, c + 1
-                if last_col is not None:                                # never leave a step unjoined
-                    lo, hi = min(lo, last_col + 1), max(hi, last_col)
-                last_col = c
-                for k, share in ((lo - 2, 0.18), (lo - 1, 0.48), (hi + 1, 0.48), (hi + 2, 0.18)):
-                    if 0 <= k < w and out[r, k, :3].max() < 110:
-                        out[r, k, :3] = out[r, k, :3] * (1 - share) + dim * share
-                for k in range(lo, hi + 1):
-                    if 0 <= k < w:
-                        out[r, k, :3] = hot * 0.55 + mid * 0.45 if k == c else mid
-                        glow[r, k, :3], glow[r, k, 3] = out[r, k, :3], 255
+        over = np.full(f.x.shape, 1e9)                  # how far outside the nearest line's edge
+        deep, tone_ = np.zeros(f.x.shape), np.zeros(f.x.shape)
+        for points, stops, half in BOLTS:
+            pts = np.array(points, float)
+            for a, b in zip(pts, pts[1:]):
+                d = b - a
+                t = np.clip(((f.x - a[0]) * d[0] + (f.y - a[1]) * d[1]) / (d @ d), 0, 1)
+                px, py = a[0] + d[0] * t, a[1] + d[1] * t
+                dist = np.hypot(f.x - px, f.y - py)
+                closer = dist - half < over
+                over = np.where(closer, dist - half, over)
+                deep = np.where(closer, dist, deep)
+                tone_ = np.where(closer, np.interp(py, *np.array(stops, float).T), tone_)
+        v = tone_[..., None]
+        dim, mid, hot = (BOLT[i] * (1 - v) + BOLT[i + 3] * v for i in range(3))
+        for lo, hi, share in ((0.17, 0.34, 0.22), (0.0, 0.17, 0.48)):          # the glow on the stone, two steps
+            ring = (over > lo) & (over <= hi)
+            out[ring, :3] = out[ring, :3] * (1 - share) + dim[ring] * share
+        core = over <= 0
+        out[core, :3] = mid[core]
+        heart = core & (deep < 0.1)
+        out[heart, :3] = (hot * 0.55 + mid * 0.45)[heart]
+        glow[core, :3], glow[core, 3] = out[core, :3], 255
         return out, glow
     return dict(paint, fn=fn)
 
 
-def art(box, u0, u1, y0, y1, sides=None, edge=(1.12, 0.9), ppu=ART_PPU, shine=True):
+def art(box, u0, u1, y0, y1, sides=None, edge=(1.12, 0.9), ppu=ART_PPU, shine=True, quiet=False):
     """Lay a sheet box over u0..u1 across, y0..y1 up. Side faces take `sides`; tops and bottoms are plate."""
     def fn(f):
         if f.side in ('top', 'bottom'):
@@ -194,7 +194,8 @@ def art(box, u0, u1, y0, y1, sides=None, edge=(1.12, 0.9), ppu=ART_PPU, shine=Tr
             grain = speckle(f, 1.0)
             out = TONES[tones[rows, cols]] * (np.where(grain > 0.45, 1.06, np.where(grain < -0.45, 0.94, 1.0)) * stone(f))[..., None]
             bolt_ = on[rows, cols]
-            current(f, out, bolt_)
+            if not (quiet and f.side == 'front'):              # his front is lit by `linked` instead
+                current(f, out, bolt_)
         if edge and f.h > 3:                                   # a lit top lip and a dark foot: crisp slabs
             out[0] *= edge[0]
             out[-1] *= edge[1]
@@ -268,29 +269,6 @@ def unprinted(paint):
                 if bit == '1':
                     out[top + j, left + i, :3] = colour
                     glow[top + j, left + i] = colour + (255,)
-        # an arc out of each side of the laptop, running until it meets the nearest seam
-        bright = out[..., :3].max(axis=2) > 170
-        h, w = bright.shape
-        for side, start, colour in ((-1, left - 1, (60, 180, 255)), (1, left + len(LAPTOP[0]), (150, 90, 250))):
-            row = top + 2
-            seams = [(abs(c - start) + abs(r - row), r, c) for r in range(0, min(h, top + 8)) for c in range(w)
-                     if bright[r, c] and (c - start) * side >= 0]
-            if not seams:
-                continue
-            _, r1, c1 = min(seams)
-            run = max(abs(c1 - start), abs(r1 - row))
-            for k in range(run + 1):
-                c = int(round(start + (c1 - start) * k / max(run, 1)))
-                r = int(round(row + (r1 - row) * k / max(run, 1))) + (-1 if k % 4 == 2 else 0)     # a jag
-                r = min(max(r, 0), h - 1)
-                for dr in (-1, 2):                                            # its glow on the stone
-                    if 0 <= r + dr < h and not glow[r + dr, c, 3]:
-                        out[r + dr, c, :3] = out[r + dr, c, :3] * 0.6 + np.array(colour) * 0.4
-                # two pixels thick, both ways, so the steep stretches are as full as the flat ones
-                for dr, dc, tint in ((0, side, colour), (1, 0, colour), (0, 0, colour if k % 3 else (205, 225, 255))):
-                    if 0 <= r + dr < h and 0 <= c + dc < w:
-                        out[r + dr, c + dc, :3] = tint
-                        glow[r + dr, c + dc, :3], glow[r + dr, c + dc, 3] = tint, 255
         return out, glow
     return pix(fn)
 
@@ -551,8 +529,9 @@ FLANK = ((562, 480, 650, 555), -3.0, 3.0)
 def geek():
     chest = art(TORSO, -6, 6, 12, 24, sides=FLANK)
     back = art(BACK, -6, 6, 12, 24, sides=FLANK)
-    body = [C(-6, 18, -3, 12, 6, 6, chest, front=linked(emblem(chest), CHEST_LINKS), back=back),
-            C(-5, 12, -2.75, 10, 6, 5.5, chest, front=linked(unprinted(chest), CHEST_LINKS), back=back),
+    bare = art(TORSO, -6, 6, 12, 24, sides=FLANK, quiet=True)
+    body = [C(-6, 18, -3, 12, 6, 6, chest, front=linked(emblem(bare)), back=back),
+            C(-5, 12, -2.75, 10, 6, 5.5, chest, front=linked(unprinted(bare)), back=back),
             C(-5.2, 11.9, -2.95, 10.4, 1.4, 5.9, band('46454f', 2.3)),      # belt: dark grey, so it reads against the suit
             C(-1.1, 11.75, -3.2, 2.2, 1.7, 0.45, band(METAL))]
     black = plate(SUIT, 1.3)                                 # the yoke over the shoulders, black like the suit
@@ -570,7 +549,7 @@ def geek():
         u0, u1 = (-12.0, -6.0) if sx < 0 else (6.0, 12.0)
         front = (552, 313, 662, 640)                   # both arms: the sheet's right has the gadget painted on
         flank = ((1421, 343, 1504, 642), -3.0, 3.0)
-        sleeve = linked(art(front, u0, u1, 11, 24, sides=flank), ARM_LINKS)
+        sleeve = linked(art(front, u0, u1, 11, 24, sides=flank, quiet=True))
         cx = sx * 9.0
         stone = (505, 690, 618, 760)
         up = [C(at(6, 6), 18, -3, 6, 6, 6, sleeve, inflate=0.25),
@@ -584,7 +563,7 @@ def geek():
         low = [C(at(6.25, 5.5), 14, -2.75, 5.5, 4, 5.5, sleeve),
                C(at(6.0, 6), 14.0, -3.0, 6, 1.0, 6, art((505, 768, 618, 786), u0, u1, 14, 15, shine=False)),
                C(at(6.4, 5.2), 11, -2.6, 5.2, 3, 5.2, dict(pix(fist, q.LIKENESS_PPU), exact=True)),  # no shadow from the cuff
-               C(at(6.15, 5.7), 16.9, -2.95, 5.7, 0.9, 5.9, linked(art((505, 735, 618, 758), u0, u1, 16.9, 17.8), ARM_LINKS))]
+               C(at(6.15, 5.7), 16.9, -2.95, 5.7, 0.9, 5.9, linked(art((505, 735, 618, 758), u0, u1, 16.9, 17.8, quiet=True)))]
         arms.append(P(f'{side}_arm', (sx * 7, 22, 0), up, [P(f'{side}_forearm', (cx, 18, 0), low)]))
 
     parts = [P('body', (0, 12, 0), body, [_head()] + arms + [cape_])]
