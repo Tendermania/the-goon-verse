@@ -9,14 +9,14 @@ from PIL import Image, ImageEnhance
 from scipy import ndimage
 
 from models import C, P, quest_gauntlet
-from stalker_art import PPU, pix, tone, lit, speckle, rim, rgba, _separate, _neighbours
+from stalker_art import PPU, pix, tone, lit, speckle, rim, rgba, _separate, _neighbours, MURPHY_TAN
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FACE_PPU = 4
 LIKENESS_PPU = 5                        # the face itself, finer, to stay close to the artist's
 
 # sampled from the artist's sheet
-SKIN, HAIR, SUIT, BLACK = '784d3a', '0d0c0e', '4a484e', '101012'
+SKIN, HAIR, SUIT, BLACK = '8b5439', '0d0c0e', '4a484e', '101012'
 BOOT, SOLE, BOOTSTRAP, BUCKLE = '48474e', '66656c', '26252b', '8e8c94'
 PANTS, TRIM = '141416', '2b2b30'
 BLUE = '1650a8'
@@ -355,7 +355,7 @@ def _portrait(geek=False):
         edge = np.minimum(col, w - 1 - col)
         tan = np.median(art[3:8, 12:28].reshape(-1, 3), axis=0)
         dim = art.sum(axis=2) / tan.sum()                                # how dark against plain skin
-        tan = tan * 0.88                                               # a tad deeper than the painted art
+        tan = MURPHY_TAN                                               # the tone every Murphy shares
         # the skin is repainted smooth, so none of the sheet's blotches or bands come through
         shade = np.choose(np.minimum(edge, 3), (0.9, 0.95, 0.98, 1.0))
         shade = shade * np.where(row < 3, 0.76, 1.0) * np.where((row >= 4) & (row < 8), 1.04, 1.0)
@@ -368,19 +368,24 @@ def _portrait(geek=False):
         brows = (row >= 10) & (row < 16) & (dim < 0.55)      # nothing stray above them
         nostril = (row >= 24) & (row < 27) & (edge >= 16) & (dim < 0.6)
         mouth = (row >= 26) & (row < 37) & (edge >= 12)
-        for mask in (brows, nostril, mouth):
-            if not (geek and mask is mouth):
-                a[mask] = art[mask]
-        strands = mouth & (dim < 0.5) & (not geek)
-        a[strands] = beard_colour((col + 0.5) / LIKENESS_PPU - 4, 40 - (row + 0.5) / LIKENESS_PPU, -4.0)[strands]
-        a[30, 17:23] = (132, 70, 64)                                     # upper lip
-        a[31, 16:24] = (36, 14, 18)
-        a[32, 16:24] = (170, 100, 86)                                    # lower lip
+        for mask in (brows, nostril):                  # the mouth is drawn clean below, not copied off the art
+            a[mask] = art[mask]
         # one beard shape for both Murphys: a slim line up the jaw, moustache and goatee
         import geek_art  # late: geek_art builds on this module
         geek_art._portrait()
-        lips = (row >= 30) & (row < 33) & (edge >= 16)
-        beard = geek_art._CACHE['beard'] & ~lips
+        # inside the goatee the mouth is drawn clean: none of the Geek's own parted-lip lines
+        inside = (row >= 30) & (row < 37) & (edge >= 15)
+        for r, lo, colour in ((30, 18, (138, 74, 64)), (31, 16, (58, 28, 26)), (32, 17, (174, 102, 84)),
+                              (33, 18, (148, 84, 66))):
+            a[r, lo:40 - lo] = colour                                    # lips tapering to the corners
+        a[30, 19:21] = (112, 58, 52)                                     # the dip in the upper lip
+        lips = (row >= 30) & (row < 34) & (edge >= np.select((row == 31, row == 32), (16, 17), 18))
+        soul = (row >= 35) & (row < 37) & (edge >= 18)
+        # one solid moustache that thins outward and drops into the goatee at both corners
+        tache = (((row == 27) & (edge >= 17)) | ((row == 28) & (edge >= 15)) | ((row == 29) & (edge >= 14))
+                 | ((row >= 30) & (row < 36) & (edge >= 13) & (edge < 15)))
+        beard = (geek_art._CACHE['beard'] & ~inside) | tache | soul
+        beard &= ~lips
         if geek:                                  # moustache, a line round each corner of the mouth, goatee
             beard = ((row >= 28) & (row < 30) & (edge >= 13)) | ((row >= 29) & (row < 38) & (edge >= 12) & (edge < 15))
             beard |= (row >= 34) & (row < 36) & (edge >= 18)
@@ -397,7 +402,7 @@ def _portrait(geek=False):
             if r % 4 == 1:
                 a[r, c + 1] = (108, 46, 54)
         _SHEET[key] = np.clip(a, 0, 255)
-        _SHEET['tan'] = tan
+        _SHEET['tan'] = MURPHY_TAN
     return _SHEET[key]
 
 

@@ -134,7 +134,7 @@ def _portrait():
         edge = np.minimum(col, 8 * n - 1 - col)
         x, y = (col + 0.5) / n - 4, 40 - (row + 0.5) / n
         skin = (a.sum(axis=2) > 260) & (a[..., 0] - a[..., 2] > 35)
-        tan = np.median(a[skin & (row > 4) & (row < 30)], axis=0)
+        tan = q.MURPHY_TAN                                             # the tone every Murphy shares
         # MurphyQuest's plain skin, with only his own nose shading, nostrils and lips laid on it
         drawn = a.copy()
         a = q.plain_skin(tan, n)

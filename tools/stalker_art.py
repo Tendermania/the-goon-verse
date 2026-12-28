@@ -109,7 +109,8 @@ def rgba(rgb, alpha=None, glow=None):
 
 # ------------------------------------------------------------------ cloth, leather, skin, hair
 # shades sampled from the artist's sheet, so the pixel version is as dark as the original
-SKIN, HAIR, BEANIE, DENIM = '9c6848', '17100e', '17161b', '121216'
+SKIN, HAIR, BEANIE, DENIM = '864f35', '17100e', '17161b', '121216'
+MURPHY_TAN = np.array((146.0, 91.3, 62.4), np.float32)      # one skin tone for every Murphy
 RED, BLACK, LEATHER, STEEL = '68141c', '141316', '3a281e', 'b8bcc8'
 
 
@@ -349,7 +350,7 @@ def _murphy():
     if 'murphy' not in _SHEET:
         import quest_art as q  # late: quest_art builds on this module
         n = MURPHY_PPU
-        tan = np.median(_portrait()[18:30, 6:26].reshape(-1, 3), axis=0)
+        tan = MURPHY_TAN
         a = q.plain_skin(tan, n)
         row, col = np.mgrid[0:9 * n, 0:8 * n]
         edge = np.minimum(col, 8 * n - 1 - col)                        # both halves of the face at once
@@ -400,6 +401,36 @@ def _murphy():
     return _SHEET['murphy']
 
 
+# blood from under each lens: how far left or right of the nose, and how far down it has run (model units)
+DRIPS = ((1.0, 24.9), (1.4, 26.0), (2.2, 25.4), (2.6, 24.3), (3.4, 25.9))
+
+
+def blood(x, y, top):
+    """Red streaks running down from `top`, a darker bead at each tip. Returns the mask and its colours."""
+    mask = np.zeros(x.shape, bool)
+    out = np.zeros(x.shape + (3,), np.float32)
+    for side, (across, end) in ((s, d) for s in (-1, 1) for d in DRIPS):
+        end += 0.35 if side > 0 else 0.0                       # the two sides never run alike
+        run = (np.abs(x - side * across) < 0.11) & (y < top) & (y >= end)
+        bead = (np.abs(x - side * across) < 0.21) & (y >= end) & (y < end + 0.4)
+        for part, colour in ((run, (134, 4, 10)), (bead, (92, 0, 6))):
+            part &= y < top
+            mask |= part
+            out[part] = colour
+    return mask, out
+
+
+def bloody(paint):
+    """A frame painter with the blood spilling over its front."""
+    def fn(f):
+        out, glow = paint['fn'](f)
+        if f.side == 'front':
+            wet, colour = blood(f.x, f.y, 27.3)
+            out[wet, :3] = colour[wet]
+        return out, glow
+    return pix(fn, MURPHY_PPU)
+
+
 def face(f):
     img = _murphy()
     cols = np.clip(((f.x + 4) * MURPHY_PPU).astype(int), 0, img.shape[1] - 1)
@@ -409,7 +440,18 @@ def face(f):
         out *= 1.08
     elif f.side in ('left', 'right', 'bottom'):
         out *= 0.86
-    return rgba(out)
+    if f.side != 'front':
+        return rgba(out)
+    # solid red eyes filling both lenses, lit from within, and blood running out under the frames
+    eyes = (np.abs(f.x) > 0.7) & (np.abs(f.x) < 3.8) & (f.y > 27.2) & (f.y < 29.0)
+    out[eyes] = (222, 6, 12)
+    out[eyes & (f.y > 28.6)] = (150, 0, 6)
+    wet, colour = blood(f.x, f.y, 27.3)
+    out[wet] = colour[wet]
+    glow = np.zeros(out.shape[:2] + (4,), np.float32)
+    glow[eyes, :3] = out[eyes]
+    glow[eyes, 3] = 255
+    return rgba(out, glow=glow)
 
 
 def side_head(f):
@@ -423,7 +465,7 @@ def side_head(f):
     level = np.where(f.y < 27.5, lower_skin(f.y, f.rng), level)
     import quest_art as q
     _murphy()                                                     # the face's own tone runs round the sides
-    out = (_SHEET['tan'] * np.clip(0.9 + (level - 2.3) * 0.14, 0.74, 1.0)[..., None]
+    out = (_SHEET['tan'] * np.clip(0.9 + (level - 2.2) * 0.14, 0.72, 1.0)[..., None]
            * q.skin_grain(f.x, f.y, f.z)).astype(np.float32)   # the Murphys' grain
     # thick through the temple, dropping further the nearer it gets to the ear
     hairline = f.y > 29.7 - np.clip(f.z + 3.2, 0, 3.2) * 0.34 - 0.25 * np.sin(f.z * 3.4)
@@ -632,7 +674,7 @@ def stalker():
     frame, edge = leather('17161c', stitch=False), -4.3
     head_c.append(C(-4.2, 28.9, edge, 8.4, 0.45, 0.35, frame))
     for x0 in (-4.2, 0.3):
-        head_c += [C(x0, 26.85, edge, 3.9, 0.45, 0.35, frame),
+        head_c += [C(x0, 26.85, edge, 3.9, 0.45, 0.35, bloody(frame)),
                    C(x0, 27.2, edge + 0.02, 0.45, 1.85, 0.33, frame), C(x0 + 3.45, 27.2, edge + 0.02, 0.45, 1.85, 0.33, frame)]
     head_c += [C(-0.3, 28.35, edge + 0.02, 0.6, 0.7, 0.33, frame),
                C(-4.4, 28.45, -4.29, 0.48, 0.55, 3.69, frame), C(3.92, 28.45, -4.29, 0.48, 0.55, 3.69, frame)]
