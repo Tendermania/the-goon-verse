@@ -46,7 +46,8 @@ def _lights(out):
 
 
 # MurphyQuest paints in a few flat tones; so does the suit: deep gap, plate, raised plate, lit bevel
-TONES = np.array(((19, 19, 26), (28, 27, 37), (41, 40, 54), (63, 61, 82)), np.float32)     # close steps: darks blend
+DARK = 0.6                                   # how deep the whole stone suit sits; the grain scales with it
+TONES = np.array(((19, 19, 26), (28, 27, 37), (41, 40, 54), (63, 61, 82)), np.float32) * DARK     # close steps: darks blend
 BOLT = np.array(((24, 70, 170), (46, 150, 255), (150, 226, 255), (58, 24, 130), (146, 62, 240), (214, 160, 255)),
                 np.float32)                                # dim, lit and hot, in blue then violet
 
@@ -127,7 +128,7 @@ def art(box, u0, u1, y0, y1, sides=None, edge=(1.12, 0.9), ppu=ART_PPU, shine=Tr
         rows = np.clip(((y1 - f.y) * ppu).astype(int), 0, high - 1)
         if not shine:
             out = _crop(b, wide, high)[rows, cols].copy()
-            out = np.where(out.mean(axis=2, keepdims=True) < 30, out * 0.5 + TONES[1] * 0.5, out) * stone(f)[..., None]
+            out = np.where(out.mean(axis=2, keepdims=True) < 30, out * 0.5 + TONES[1] / DARK * 0.5, out) * stone(f)[..., None] * DARK
         else:
             tones, on, violet = _plates(b, wide, high)
             grain = speckle(f, 1.0)
@@ -187,8 +188,11 @@ def emblem(paint):
     return pix(fn)
 
 
+LAPTOP = ('0111110', '0100010', '0111110', '1111111')
+
+
 def unprinted(paint):
-    """The sheet art had a little laptop at the foot of its badge; under ours it is plain plate."""
+    """The sheet art's smudged laptop is painted over with plain plate, and the crisp little one stamped there."""
     def fn(f):
         out, glow = paint['fn'](f)
         if f.side != 'front':
@@ -196,8 +200,34 @@ def unprinted(paint):
         patch = (np.abs(f.x) < 1.7) & (f.y > 15.9)
         plain = TONES[1] * np.where(speckle(f, 1.0) > 0.45, 1.09, 1.0)[..., None]
         out[patch, :3] = plain[patch]
-        if glow is not None:
-            glow[patch] = 0
+        glow = np.zeros(out.shape[:2] + (4,), np.float32) if glow is None else glow
+        glow[patch] = 0
+        left, top = (out.shape[1] - len(LAPTOP[0])) // 2, 2                  # between the two bolts
+        for j, (line, colour) in enumerate(zip(LAPTOP, ((70, 210, 255), (60, 180, 255), (50, 150, 255), (36, 110, 236)))):
+            for i, bit in enumerate(line):
+                if bit == '1':
+                    out[top + j, left + i, :3] = colour
+                    glow[top + j, left + i] = colour + (255,)
+        # an arc out of each side of the laptop, running until it meets the nearest seam
+        bright = out[..., :3].max(axis=2) > 170
+        h, w = bright.shape
+        for side, start, colour in ((-1, left - 1, (60, 180, 255)), (1, left + len(LAPTOP[0]), (150, 90, 250))):
+            row = top + 2
+            seams = [(abs(c - start) + abs(r - row), r, c) for r in range(0, min(h, top + 8)) for c in range(w)
+                     if bright[r, c] and (c - start) * side >= 0]
+            if not seams:
+                continue
+            _, r1, c1 = min(seams)
+            run = max(abs(c1 - start), abs(r1 - row))
+            for k in range(run + 1):
+                c = int(round(start + (c1 - start) * k / max(run, 1)))
+                r = int(round(row + (r1 - row) * k / max(run, 1))) + (-1 if k % 4 == 2 else 0)     # a jag
+                r = min(max(r, 0), h - 1)
+                for dr in (-1, 1):                                            # its glow on the stone
+                    if 0 <= r + dr < h and not glow[r + dr, c, 3]:
+                        out[r + dr, c, :3] = out[r + dr, c, :3] * 0.6 + np.array(colour) * 0.4
+                out[r, c, :3] = colour if k % 3 else (205, 225, 255)
+                glow[r, c, :3], glow[r, c, 3] = out[r, c, :3], 255
         return out, glow
     return pix(fn)
 
@@ -295,7 +325,7 @@ def mantle(f):
 def plate(colour=PLATE, top=2.5):
     def fn(f):
         level = rim(f, lit(f, top, 0.5) + speckle(f, 0.22), 0.9, 1.0)
-        out = np.array(tone(colour, level)[..., :3], np.float32) * stone(f)[..., None]
+        out = np.array(tone(colour, level)[..., :3], np.float32) * stone(f)[..., None] * DARK
         return rgba(np.clip(out, 0, 255))
     return pix(fn)
 
@@ -318,13 +348,15 @@ def band(colour=CAPE, top=2.6):
 
 
 def fist(f):
-    f.y = f.y + 1.0                                  # q's hand has its knuckle lines around y 9.7
-    level = 2.3 + speckle(f, 0.22) - (0.9 if f.side == 'bottom' else 0.0)
+    """His bare hands, in the very skin his face is painted with: same tone, same freckled grain."""
+    y = f.y + 1.0                                    # the knuckle lines sit around y 13 in q's hand
+    shade = np.full((f.h, f.w), 0.82 if f.side == 'bottom' else 1.0)
     if f.side == 'front':
         for k in (-1.4, 0.0, 1.4):
-            level = level - ((np.abs(f.x - (np.mean(f.x) + k)) < 0.17) & (f.y < 12.7)) * 0.6
-        level = level + np.where(np.abs(f.y - 13.0) < 0.2, 0.6, 0.0)
-    return rgba(tone(q.SKIN, level))
+            shade = np.where((np.abs(f.x - (np.mean(f.x) + k)) < 0.17) & (y < 12.7), shade * 0.86, shade)
+        shade = np.where(np.abs(y - 13.0) < 0.2, shade * 1.07, shade)
+    tan = np.array(q.MURPHY_TAN, np.float32)
+    return rgba(np.clip(tan * shade[..., None] * q.skin_grain(f.x, f.y, f.z), 0, 255))
 
 
 # ------------------------------------------------------------------ his face
@@ -474,16 +506,15 @@ def geek():
         stone = (505, 690, 618, 760)
         up = [C(at(6, 6), 18, -3, 6, 6, 6, sleeve, inflate=0.25),
               # pauldron: a broad stone plate on a purple rim, a smaller plate riding on it, a lit stud in front
-              C(at(6.05, 7.0), 21.9, -3.9, 7.0, 0.8, 7.8, band()),
+              C(at(6.15, 6.8), 21.9, -3.9, 6.8, 0.8, 7.8, dict(band(), exact=True)),      # flush with the pad's ends
               C(at(6.15, 6.8), 22.7, -3.75, 6.8, 2.3, 7.5,
                 art(stone, sx * 6.15 - (6.8 if sx < 0 else 0), sx * 6.15 + (0 if sx < 0 else 6.8), 22.7, 25.0)),
               C(at(7.0, 5.2), 25.0, -3.1, 5.2, 1.1, 6.2,
                 art(stone, sx * 7.0 - (5.2 if sx < 0 else 0), sx * 7.0 + (0 if sx < 0 else 5.2), 25.0, 26.1)),
-              C(at(12.4, 0.9), 22.4, -3.0, 0.9, 1.6, 6.0, band()),                  # the lip over the arm
               C(at(8.9, 1.3), 23.2, -4.15, 1.3, 1.3, 0.45, pix(q.gem))]
         low = [C(at(6.25, 5.5), 14, -2.75, 5.5, 4, 5.5, sleeve),
                C(at(6.0, 6), 14.0, -3.0, 6, 1.0, 6, art((505, 768, 618, 786), u0, u1, 14, 15, shine=False)),
-               C(at(6.4, 5.2), 11, -2.6, 5.2, 3, 5.2, pix(fist)),
+               C(at(6.4, 5.2), 11, -2.6, 5.2, 3, 5.2, dict(pix(fist, q.LIKENESS_PPU), exact=True)),  # no shadow from the cuff
                C(at(6.15, 5.7), 16.9, -2.95, 5.7, 0.9, 5.9, art((505, 735, 618, 758), u0, u1, 16.9, 17.8))]
         arms.append(P(f'{side}_arm', (sx * 7, 22, 0), up, [P(f'{side}_forearm', (cx, 18, 0), low)]))
 

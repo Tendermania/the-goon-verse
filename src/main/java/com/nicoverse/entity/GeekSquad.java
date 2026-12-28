@@ -16,7 +16,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.entity.LightningBolt;
+import org.joml.Vector3f;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -50,6 +54,8 @@ public class GeekSquad extends Friendly {
     private final SimpleContainer storage = new SimpleContainer(27);
     private GeekPlan plan = new GeekPlan();
     private int material;
+    private static final int BIRTH_TICKS = 120; // the length of his "birth" animation
+    private int birth;
 
     public GeekSquad(EntityType<? extends GeekSquad> type, Level level) {
         super(type, level);
@@ -67,6 +73,56 @@ public class GeekSquad extends Friendly {
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8));
+    }
+
+    /** His entrance out of MurphyQuest's remains: under the ground until the big one is gone, then up in a storm. */
+    public void born(Player player) {
+        birth = BIRTH_TICKS;
+        float yaw = (float) Math.toDegrees(Math.atan2(player.getZ() - getZ(), player.getX() - getX())) - 90;
+        setYRot(yaw);
+        yBodyRot = yHeadRot = yaw;
+        animate("birth");
+    }
+
+    private void emerge(ServerLevel level) {
+        int age = BIRTH_TICKS - birth--;
+        getNavigation().stop();
+        setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
+        var blue = new DustParticleOptions(new Vector3f(0.22F, 0.6F, 1.0F), 1.2F);
+        var violet = new DustParticleOptions(new Vector3f(0.6F, 0.28F, 0.96F), 1.2F);
+        if (age >= 30 && age < 90) { // two arms of current spiral up, tightening as he rises
+            double rise = (age - 30) / 60.0;
+            for (int arm = 0; arm < 2; arm++) {
+                for (int i = 0; i < 4; i++) {
+                    double a = age * 0.42 + arm * Math.PI + i * 0.35;
+                    double r = 1.5 - rise * 0.8;
+                    double x = getX() + Math.cos(a) * r, z = getZ() + Math.sin(a) * r, y = getY() + rise * 2.4 + i * 0.12;
+                    level.sendParticles(arm == 0 ? blue : violet, x, y, z, 1, 0.02, 0.02, 0.02, 0);
+                    if (i == 0) level.sendParticles(ParticleTypes.ELECTRIC_SPARK, x, y, z, 2, 0.06, 0.1, 0.06, 0.02);
+                }
+            }
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.1, getZ(), 4, 0.6, 0.05, 0.6, 0.2);
+        }
+        if (age == 30) playSound(SoundEvents.BEACON_ACTIVATE, 2.0F, 0.6F);
+        if (age == 60) playSound(SoundEvents.RESPAWN_ANCHOR_CHARGE, 2.0F, 0.8F);
+        if (age == 90) { // the burst
+            LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
+            if (bolt != null) {
+                bolt.moveTo(position());
+                bolt.setVisualOnly(true);
+                level.addFreshEntity(bolt);
+            }
+            level.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1.6, getZ(), 40, 0.1, 0.1, 0.1, 0.22);
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.6, getZ(), 90, 0.4, 0.6, 0.4, 0.8);
+            level.sendParticles(violet, getX(), getY() + 1.6, getZ(), 60, 1.1, 0.9, 1.1, 0);
+            level.sendParticles(blue, getX(), getY() + 1.6, getZ(), 60, 1.1, 0.9, 1.1, 0);
+            playSound(SoundEvents.TRIDENT_THUNDER, 1.5F, 1.4F);
+        }
+        if (age == 104) { // he lands
+            level.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.1, getZ(), 24, 0.7, 0.05, 0.7, 0.03);
+            playSound(SoundEvents.IRON_GOLEM_STEP, 1.5F, 0.6F);
+        }
+        if (birth == 0) animate(""); // so nobody who walks up later sees it again
     }
 
     public void tame(Player player) {
@@ -309,6 +365,10 @@ public class GeekSquad extends Friendly {
             discard(); // a newer copy was recalled elsewhere
             return;
         }
+        if (birth > 0) {
+            emerge((ServerLevel) level());
+            return;
+        }
         if (tickCount % 100 == 7) record();
         if (tickCount % 40 == 0) heal(1);
         if (!queue.isEmpty()) {
@@ -373,6 +433,7 @@ public class GeekSquad extends Friendly {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (birth > 0 && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         if (source.getEntity() != null && source.getEntity().getUUID().equals(owner)) return false;
         return super.hurt(source, amount);
     }

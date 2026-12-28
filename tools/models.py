@@ -1129,7 +1129,7 @@ def jack_black():
 
 # ------------------------------------------------------------------ animations
 from anims import flex, hands  # noqa: E402
-from anims import CLAWS, SOULS, CHARGE, CURL, DIVE, DRAG, EAT, LAND, MISSILE, QUAKE, SPIN, THROW, UPPERCUT  # noqa: E402
+from anims import BIRTH, CLAWS, SOULS, CHARGE, CURL, DIVE, DRAG, EAT, LAND, MISSILE, QUAKE, SPIN, THROW, UPPERCUT  # noqa: E402
 from anims import (BARRAGE, BEAM_CHARGE, GOD_IDLE, POWER, TAKEOFF, REAP, SLASH, SPHERE, SPIKE, STRIKE)  # noqa: E402
 from anims import (CAST, DEATH, FLY, GRAB, HAMMER, HEADBUTT, IDLE, INTRO, LASER, LEAP, POUND, PRANK, PUNCH,  # noqa: E402
                    ROAR, STAB, DANCE, STAGGER, SUMMON, SUPLEX, SWIPE)  # choreography lives in anims.py
@@ -1217,7 +1217,7 @@ MODELS = {
     'comedy_professor': (professor, 12, {'idle': IDLE, 'attack': PUNCH, 'cast': CAST, 'prank': PRANK, 'summon': SUMMON, **STAGED}),
     'joker': (jester, 12, {'idle': IDLE, 'attack': STAB, 'prank': PRANK, 'dance': DANCE}),
     'golden_king': (goldking, 12, {'idle': SIT, 'wave': WAVE}),
-    'geek_squad': (geek, 12, {'idle': IDLE, 'attack': PUNCH, 'cast': CAST, 'fly': FLY}),
+    'geek_squad': (geek, 12, {'idle': IDLE, 'attack': PUNCH, 'cast': CAST, 'fly': FLY, 'birth': BIRTH}),
     'night_stalker': (stalker, 12, {
         'idle': flex(IDLE, 4, 2), 'attack': hands(SWIPE, (0, 0), (0.2, -38), (0.34, -46), (0.44, 62), (0.7, 48), (0.9, 0)),
         'slash': hands(CLAWS, (0, 0), (0.4, -48), (0.6, 66), (0.85, -48), (1.1, 66), (1.35, 44), (1.7, 0)),

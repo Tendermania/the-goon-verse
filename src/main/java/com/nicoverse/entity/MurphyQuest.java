@@ -77,6 +77,7 @@ public class MurphyQuest extends Bruiser {
             if (pet != null) {
                 pet.moveTo(getX(), getY(), getZ(), 0, 0);
                 pet.tame(player);
+                pet.born(player);
                 server.addFreshEntity(pet);
                 sound(SoundEvents.PLAYER_LEVELUP, 2.0F, 1.0F);
             }

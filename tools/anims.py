@@ -493,6 +493,21 @@ TAKEOFF = anim(P(0, **hover()),
                P(1.0, **hover()))
 
 
+# Geek Squad is born: waits under the ground while MurphyQuest dies, rises curled, bursts open, lands and stands
+_CURLED = dict(body=(30, 0, 0), head=(30, 0, 0), arms=(-60, 0, -14), fore=(-105, 0, 0), legs=(-46, 0, 4), shins=(88, 0, 0))
+_BURST = dict(body=(-16, 0, 0), head=(-30, 0, 0), arms=(-14, 0, 112), fore=(-16, 0, 0), legs=(8, 0, 12), shins=(22, 0, 0),
+              cape=(78, 0, 0))
+BIRTH = anim(P(0, drop=44, **_CURLED), P(1.5, drop=44, **_CURLED), P(3.0, drop=40, **_CURLED),
+             P(3.6, drop=14, cape=(20, 0, 0), **_CURLED), P(4.2, lift=7, cape=(34, 0, 0), **_CURLED),
+             P(4.45, lift=9, **dict(_CURLED, body=(40, 0, 0))), P(4.55, lift=11, **_BURST),
+             P(4.75, lift=12, **dict(_BURST, arms=(-20, 0, 104), cape=(66, 0, 0))), P(4.95, lift=11, **_BURST),
+             P(5.25, drop=5, body=(30, 0, 0), head=(6, 0, 0), ra=(-52, 0, 6), rf=(-18, 0, 0), la=(30, 0, -34),
+               rl=(-52, 0, 4), rs=(90, 0, 0), ll=(24, 0, -6), ls=(54, 0, 0), cape=(48, 0, 0)),
+             P(5.55, drop=4, body=(24, 0, 0), head=(-18, 0, 0), ra=(-44, 0, 8), la=(26, 0, -30), rl=(-46, 0, 4),
+               rs=(80, 0, 0), ll=(20, 0, -6), ls=(46, 0, 0), cape=(20, 0, 0)),
+             P(6.0))
+
+
 # ---- hands: gauntlet and claw fingers, layered over the body choreography
 def hands(base, *keys, lag=0.035):
     """keys are (time, curl in degrees); positive curl closes towards the palm.  Each finger trails the last."""
