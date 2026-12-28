@@ -16,7 +16,7 @@ FACE_PPU = 4
 LIKENESS_PPU = 5                        # the face itself, finer, to stay close to the artist's
 
 # sampled from the artist's sheet
-SKIN, HAIR, SUIT, BLACK = '885842', '0d0c0e', '4a484e', '101012'
+SKIN, HAIR, SUIT, BLACK = '784d3a', '0d0c0e', '4a484e', '101012'
 PANTS, TRIM = '141416', '2b2b30'
 BLUE = '1650a8'
 LIFT = 4                                # how much longer the legs are than the old skeleton's
@@ -72,9 +72,9 @@ def _patches(f, size, amount):
 
 
 def _weave(f, level):
-    """A light knit: faint twill and a little speckle."""
-    twill = np.where((f.i + 2 * f.j) % 5 == 0, -0.14, np.where((f.i + 2 * f.j) % 5 == 2, 0.1, 0.0))
-    return level + twill + speckle(f, 0.14)
+    """A knit you can see: twill, speckle and a little wear."""
+    twill = np.where((f.i + 2 * f.j) % 5 == 0, -0.3, np.where((f.i + 2 * f.j) % 5 == 2, 0.22, 0.0))
+    return level + twill + speckle(f, 0.22) + _patches(f, 2, 0.16)
 
 
 def _stitched(f, level, line, horizontal=True):
@@ -106,7 +106,16 @@ def _polyline(x, y, points):
     return best
 
 
-def suit(f):
+def _coarse(a, fine):
+    """Repeat every fine-th pixel, so a finely painted face keeps the usual grain."""
+    return a if fine == 1 else np.repeat(np.repeat(a[::fine, ::fine], fine, 0), fine, 1)[:a.shape[0], :a.shape[1]]
+
+
+def suit_front(f):
+    return suit(f, fine=2)
+
+
+def suit(f, fine=1):
     """The grey tunic: shoulder stripes, the round slit emblem in front, two hooked stripes behind."""
     level = _cloth_level(f)
     ink = np.zeros((f.h, f.w), bool)
@@ -151,13 +160,14 @@ def suit(f):
         ink |= np.abs(f.y - 29.6) < 0.6
     elif f.side == 'top':
         ink |= (ax < 0.7) & (f.z < -3)
+    black = tone(BLACK, 2.1 + _coarse(speckle(f, 0.2), fine))
+    level = _coarse(level, fine)
     out = tone(SUIT, level)
-    black = tone(BLACK, 2.1 + speckle(f, 0.2))
     out[ink] = black[ink]
-    edge = ink & ~np.roll(ink, 1, axis=0)                                  # a lit lip on every strap
+    edge = ink & ~np.roll(ink, fine, axis=0)                                  # a lit lip on every strap
     out[edge] = tone(BLACK, np.full((f.h, f.w), 3.3))[edge]
-    under = ~ink & np.roll(ink, 1, axis=0)                                 # and its shadow on the cloth
-    under[0] = False
+    under = ~ink & np.roll(ink, fine, axis=0)                              # and its shadow on the cloth
+    under[:fine] = False
     out[under] = tone(SUIT, level - 0.8)[under]
     return rgba(out)
 
@@ -294,15 +304,6 @@ def scar_x(y):
     return -2.3 + 0.09 * (y - 34.5)
 
 
-def _scar_over(f, out):
-    """Lay the scar on top of the glasses; returns the pixels it covers."""
-    y = f.y - LIFT + f.cube.mat.get('drop', 0)
-    mask = (np.abs(f.x - scar_x(y)) < 0.2) & (y > 34.2) & (y < 37.4) if f.side == 'front' \
-        else np.zeros((f.h, f.w), bool)
-    out[mask] = np.where(((f.j % 3) == 0)[..., None], (150, 62, 88), (178, 86, 108))[mask]
-    return mask
-
-
 def _portrait():
     """The artist's face at six pixels to the unit: his brows, scar, nose, mouth and beard as drawn.
     Only the painted spectacles come off (they are built in 3D), and the scraps of afro round the edge."""
@@ -333,6 +334,7 @@ def _portrait():
         edge = np.minimum(col, w - 1 - col)
         tan = np.median(art[3:8, 12:28].reshape(-1, 3), axis=0)
         dim = art.sum(axis=2) / tan.sum()                                # how dark against plain skin
+        tan = tan * 0.88                                               # a tad deeper than the painted art
         # the skin is repainted smooth, so none of the sheet's blotches or bands come through
         shade = np.choose(np.minimum(edge, 3), (0.9, 0.95, 0.98, 1.0))
         shade = shade * np.where(row < 3, 0.76, 1.0) * np.where((row >= 4) & (row < 8), 1.04, 1.0)
@@ -447,7 +449,6 @@ def lens(f):
     if f.side == 'front':
         glare[:max(1, f.h * 3 // 4), 1:-1] = True
     out[glare] = (244, 250, 255)
-    glare = glare & ~_scar_over(f, out)
     glow = np.zeros((f.h, f.w, 4), np.float32)
     glow[glare] = (244, 250, 255, 255)
     return rgba(out, glow=glow)
@@ -455,9 +456,7 @@ def lens(f):
 
 def frame(f):
     level = rim(f, lit(f, 1.9, 0.3), 1.3, 0.5)
-    out = tone('16161c', level)
-    _scar_over(f, out)
-    return rgba(out)
+    return rgba(tone('16161c', level))
 
 
 # ------------------------------------------------------------------ geometry
@@ -589,8 +588,9 @@ def skin_art(fn, ppu):
 
 def quest():
     tunic, black = pix(_above(suit)), pix(_above(strap))
-    body = [C(-10, 22, -5, 20, 8, 10, tunic, inflate=0.2),
-            C(-7.5, 17, -4, 15, 5, 8, tunic), C(-6.1, 13.05, -3.62, 12.2, 3.95, 7.24, pix(_above(lower_suit)))]
+    chest = pix(_above(suit_front), PPU * 2)
+    body = [C(-10, 22, -5, 20, 8, 10, tunic, inflate=0.2, front=chest),
+            C(-7.5, 17, -4, 15, 5, 8, tunic, front=chest), C(-6.1, 13.05, -3.62, 12.2, 3.95, 7.24, pix(_above(lower_suit)))]
     # belt, with a pouch and a blue stone at each hip, front and back
     body.append(C(-6.35, 14.9, -3.95, 12.7, 2.3, 7.9, pix(_above(belt))))
     for x in (-6.7, 4.3):
@@ -604,16 +604,14 @@ def quest():
         def at(x, w):
             return x if sx > 0 else -x - w
         up = [C(at(9.5, 8), 23, -4.5, 8, 8, 9, pix(_above(sleeve)), inflate=0.4),
-              C(at(10.5, 6), 18, -3, 6, 6, 6, pix(_above(sleeve))),
+              C(at(10.1, 6.8), 18, -3.4, 6.8, 6, 6.8, pix(_above(sleeve))),
               C(at(9.0, 9), 23.3, -5.1, 9, 1.8, 10.2, black),                 # the black armband
-              C(at(10.0, 7.4), 31.0, -4.2, 7.4, 1.0, 8.4, pix(_above(plain_suit)))]
+        ]
         digits = []
         if sx < 0:
             low, digits = quest_gauntlet(-13.5)
-            up.append(C(at(10.2, 6.6), 17.6, -3.3, 6.6, 0.9, 6.6, black))
         else:
             low = [C(at(10, 7), 12, -3.5, 7, 7, 7, pix(_above(sleeve))),
-                   C(at(9.8, 7.4), 18.04, -3.7, 7.4, 1.2, 7.4, pix(_above(cuff))),
                    C(at(9.75, 7.5), 12.0, -3.75, 7.5, 1.1, 7.5, black),
                    C(at(10.5, 6), 7, -3, 6, 5, 6, pix(_above(hand_skin))),
                    C(at(9.6, 1.2), 9.2, -2.6, 1.2, 2.6, 2.0, pix(_above(hand_skin)))]     # thumb
