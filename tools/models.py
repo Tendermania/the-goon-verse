@@ -649,19 +649,17 @@ def quest_gauntlet(cx):
     cubes += gem(cx - 5.4, 12, -1, 0.6, 2.2, 2)
     for x, y in ((-4.35, 16.6), (4.05, 16.6), (-4.6, 11), (4.3, 11)):  # seams of light down the plates
         cubes.append(C(cx + x, y - 0.6, -3.2, 0.3, 2.6, 0.5, lamp))
-    digits = []                                        # a closed fist: fingers curled forward, thumb across them
+    digits = []                                        # the held weapon's fist, turned knuckles-down
     for i, off in enumerate((-3.45, -1.15, 1.15, 3.45)):
         x = cx + off
-        tip = P(f'finger{i}b', (x, 5.6, -2.3), [C(x - 0.95, 2.8, -2.3, 1.9, 2.9, 2.5, stone),
-                                             C(x - 0.7, 1.9, -2.1, 1.4, 1.0, 2.0, trim)], rot=(-145, 0, 0))
-        digits.append(P(f'finger{i}', (x, 8.6, -0.4),
-                        [C(x - 1.05, 5.6, -2.4, 2.1, 3.1, 3.9, stone),
-                         C(x - 0.55, 6.6, -2.75, 1.1, 1.1, 0.5, lamp)], [tip], rot=(-10, 0, 0)))
-    tx = cx + 4.6
-    thumb_tip = P('thumbb', (tx + 0.4, 7.6, -5.0),
-                  [C(tx - 0.5, 3.4, -6.2, 1.8, 4.4, 2.0, stone), C(tx - 0.25, 2.4, -5.9, 1.3, 1.0, 1.5, trim)],
-                  rot=(0, 0, 82))
-    digits.append(P('thumb', (tx, 12.4, -1.6), [C(tx - 0.6, 6.8, -5.4, 2.2, 5.6, 2.6, stone)], [thumb_tip]))
+        fold = P(f'finger{i}b', (x, 4.2, 2.3), [C(x - 1.01, 3.2, -4.3, 2.02, 2.0, 6.6, stone),
+                                             C(x - 0.95, 5.2, -5.5, 1.9, 2.4, 3.0, stone),
+                                             C(x - 0.7, 7.6, -5.3, 1.4, 1.0, 1.6, trim)])
+        digits.append(P(f'finger{i}', (x, 8.6, -0.4), [C(x - 1.05, 5.2, -2.5, 2.1, 3.4, 5.9, stone),
+                                                   C(x - 0.55, 6.4, 3.4, 1.1, 1.1, 0.3, lamp)], [fold]))
+    thumb_tip = P('thumbb', (cx + 4.6, 9.5, -4.6),
+                  [C(cx - 0.5, 8.5, -6.0, 5.8, 2.1, 2.2, stone), C(cx - 1.7, 8.75, -5.85, 1.2, 1.6, 1.8, trim)])
+    digits.append(P('thumb', (cx + 4.9, 13, -2), [C(cx + 3.95, 8.8, -3.6, 1.9, 5.8, 3.3, stone)], [thumb_tip]))
     return cubes, digits
 
 
@@ -1181,16 +1179,16 @@ def fist(animation):
         for t, kind, x, y, z in keys:
             if name == 'thumb':
                 o, _ = opened(x, 25)
-                out.append((t, kind, 12 * o, 0, 8 * o))
+                out.append((t, kind, 0, 0, -10 * o))
             elif name == 'thumbb':
                 o, _ = opened(x, 31)
-                out.append((t, kind, 0, 0, -75 * o))
+                out.append((t, kind, 0, 0, -70 * o))
             elif name.endswith('b'):
-                o, c = opened(x, 48)
-                out.append((t, kind, 138 * o - 5 * c, 0, 0))
+                o, _ = opened(x, 48)
+                out.append((t, kind, 90 * o, 0, 0))               # unfolds down from under the knuckles
             else:
-                o, c = opened(x, 42)
-                out.append((t, kind, 12 * o - 4 * c, 0, 0))
+                o, _ = opened(x, 42)
+                out.append((t, kind, 8 * o, 0, 0))
         tracks[name] = out
     return (length, loop, tracks)
 
