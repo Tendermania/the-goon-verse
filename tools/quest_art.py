@@ -415,9 +415,10 @@ def profile(f):
     ragged = 0.22 * np.sin(f.z * 5.1 + f.y * 2.3)
     beard = (f.y < 33.8 - np.clip(f.z + 4, 0, 5) * 0.3 + ragged) & (f.z < 0.9 + ragged)    # round to under the ear
     taper = np.clip((f.y - 33.7) / 2.2, 0, 1)                             # a short, pointed sideburn
-    sideburn = (f.z > -2.5 + 0.55 * (1 - taper)) & (f.z < -1.0) & (f.y > 32.4) & (f.y < 37.6)
+    sideburn = (f.z > -2.5 + 0.55 * (1 - taper)) & (f.z < -1.0) & (f.y > 34.9 + 0.8 * (f.z + 2.0)) & (f.y < 37.6)
     hairline = 37.7 - np.clip(f.z + 3.0, 0, 3.0) * 0.45 + ragged          # thick through the temple
-    afro = (f.y > hairline) | ((f.z > 1.0 + 0.3 * np.sin(f.y * 2.9)) & (f.y > 32.4 + ragged))
+    back = 1.55 + 0.3 * np.clip(36.0 - f.y, 0, 4) + 0.15 * np.sin(f.y * 2.9)
+    afro = (f.y > hairline) | ((f.z > back) & (f.y > 32.4 + ragged))
     black = tone(HAIR, 1.5 + speckle(f, 0.6))
     out[sideburn] = black[sideburn]
     out[beard] = beard_colour(f.x, f.y, f.z)[beard]
@@ -461,6 +462,31 @@ def frame(f):
 
 
 # ------------------------------------------------------------------ geometry
+def _ease_behind_ears(cubes, hair):
+    """Set the low hair back from the ears on a curve: further back the lower it sits, and finer at the edge."""
+    def front(y):
+        return 1.6 + 0.32 * max(0.0, min(4.0, 36.0 - y))
+    out = []
+    for c in cubes:
+        if c.mat is not hair:
+            out.append(c)
+            continue
+        (x, y, z), (w, h, d) = [float(v) for v in c.o], [float(v) for v in c.s]
+        if y >= 36.5 or z >= front(y) or max(x + w, -x) < 3.9:
+            out.append(c)
+        elif d > 2.1:                                   # a solid block: trim its front face back
+            end = z + d
+            if end - front(y) > 0.4:
+                out.append(C(x, y, front(y), w, h, end - front(y), hair))
+        else:                                           # a single curl: slide it back, a little smaller
+            k = min(1.0, 1.35 / w)
+            out.append(C(x + w * (1 - k) / 2, y + h * (1 - k) / 2, front(y), w * k, h * k, d * k, hair))
+    for y, z, size in ((36.3, 1.55, 1.1), (35.35, 1.8, 1.05), (34.4, 2.15, 1.0), (33.5, 2.45, 0.95),
+                       (32.8, 2.85, 0.85), (35.8, 2.3, 1.2), (34.6, 2.9, 1.15), (33.6, 3.3, 1.0)):
+        out += [C(4.05, y, z, size, size, size, hair), C(-4.05 - size, y, z, size, size, size, hair)]
+    return out
+
+
 def _head():
     hair = pix(curl)
     m = [C(-4, 31, -4, 8, 9, 8, skin_art(profile, LIKENESS_PPU), front=skin_art(face, LIKENESS_PPU), bottom=pix(_above(neck)),
@@ -510,9 +536,10 @@ def _head():
                         (0.15, 37.95, -4.75, 0.7), (2.4, 37.85, -4.7, 0.65)):
         m.append(C(x, y, z, sz, sz, sz, hair))
     # curls framing the face, down past the temples
-    for x, y, z, s in ((4.0, 37.7, -3.2, 1.5), (4.25, 36.9, -2.0, 1.4), (4.0, 38.9, -3.9, 1.45),
+    for x, y, z, s in ((4.0, 37.7, -3.2, 1.5), (4.0, 38.9, -3.9, 1.45),
                        (2.5, 39.6, -4.7, 1.4), (0.7, 39.9, -4.8, 1.3)):
         m += [C(x, y, z, s, s, s, hair), C(-x - s, y, z, s, s, s, hair)]
+    m = _ease_behind_ears(m, hair)
     m += [C(x, 34.1, -0.55, 0.7, 2.4, 1.45, pix(ear, FACE_PPU)) for x in (-4.6, 3.9)]
     return P('head', (0, 31, 0), m)
 
