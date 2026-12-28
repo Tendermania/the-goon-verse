@@ -451,7 +451,7 @@ def profile(f):
     hairline = np.interp(f.z, (-4.0, -2.6, -1.6, -1.0, 0.0), (39.4, 39.0, 37.8, 36.8, 36.35))
     hairline = hairline + np.where(f.z > -1.4, ragged, 0.0)
     back = 1.55 + 0.3 * np.clip(36.0 - f.y, 0, 4) + 0.15 * np.sin(f.y * 2.9)
-    afro = (f.y > hairline) | ((f.z > back) & (f.y > 32.4 + ragged))
+    afro = (f.y > hairline) | ((f.z > back) & (f.y > 33.3))
     black = tone(HAIR, 1.5 + speckle(f, 0.6))
     out[sideburn] = black[sideburn]
     out[beard] = beard_colour(f.x, f.y, f.z)[beard]
