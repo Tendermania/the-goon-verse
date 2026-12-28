@@ -11,20 +11,23 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Mob;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 /**
  * White lightning jumping from MurphyQuest's glasses: hard pixel frames that snap rather
- * than fade, swelling and ebbing in a pulse. The frames (tools/goggles_arc.py) are blank over his skin.
+ * than blend, coming and going in surges. The frames (tools/goggles_arc.py) are blank over his skin.
  */
 public class GogglesArcLayer<T extends Mob & Animated> extends RenderLayer<T, NicoModel<T>> {
     private static final RenderType ARCS = RenderType.entityTranslucentEmissive(
             Nicoverse.id("textures/entity/murphyquest_arc.png"));
     private static final int FRAMES = 8;
-    /** The sheet the bolts are drawn on, in model pixels on the head (-y is up), just ahead of the frames. */
-    private static final float LEFT = -7.0F, RIGHT = 7.0F, TOP = -8.5F, BOTTOM = -2.0F, FRONT = -4.5F;
+    private static final int CYCLE = 90;   // ticks: at most one surge in each
+    private static final float FADE = 8;  // ticks to fade in, and to fade out
+    /** The sheet the bolts are drawn on, in model pixels on the head (-y is up), well ahead of the frames. */
+    private static final float LEFT = -7.0F, RIGHT = 7.0F, TOP = -8.5F, BOTTOM = -2.0F, FRONT = -4.95F;
 
     public GogglesArcLayer(RenderLayerParent<T, NicoModel<T>> parent) {
         super(parent);
@@ -34,6 +37,8 @@ public class GogglesArcLayer<T extends Mob & Animated> extends RenderLayer<T, Ni
     public void render(PoseStack pose, MultiBufferSource buffers, int light, T mob, float limbSwing, float amount,
                        float partialTick, float age, float yaw, float pitch) {
         if (mob.deathTime > 0 || mob.isInvisible()) return;
+        float power = surge(mob.getId(), age);
+        if (power <= 0.03F) return; // gone for now
         ModelPart part = getParentModel().root();
         pose.pushPose();
         for (String name : new String[]{"root", "body", "head"}) {
@@ -45,13 +50,27 @@ public class GogglesArcLayer<T extends Mob & Animated> extends RenderLayer<T, Ni
         Matrix3f n = pose.last().normal();
         VertexConsumer vc = buffers.getBuffer(ARCS);
         int frame = Math.floorMod((int) (age / 2.0F) + mob.getId(), FRAMES); // the sword's two ticks a frame
-        int alpha = (int) (255 * (0.65F + 0.35F * Mth.sin(age * 0.3F)));
+        int alpha = (int) (255 * power * (0.8F + 0.2F * Mth.sin(age * 0.3F)));
         float v0 = frame / (float) FRAMES, v1 = (frame + 1) / (float) FRAMES;
         corner(vc, m, n, LEFT, TOP, 0, v0, alpha);
         corner(vc, m, n, LEFT, BOTTOM, 0, v1, alpha);
         corner(vc, m, n, RIGHT, BOTTOM, 1, v1, alpha);
         corner(vc, m, n, RIGHT, TOP, 1, v0, alpha);
         pose.popPose();
+    }
+
+    /**
+     * How strong the current is, 0 to 1: every few seconds it fades in at a random moment, holds, and dies away
+     * again, with nothing in between.
+     */
+    private static float surge(int id, float age) {
+        float time = age + Math.floorMod(id * 37, CYCLE);
+        RandomSource rand = RandomSource.create(id * 341873128712L + (long) (time / CYCLE) * 132897987541L);
+        float length = 24 + rand.nextInt(28);
+        float start = rand.nextFloat() * (CYCLE - length);
+        float t = time % CYCLE - start;
+        if (t <= 0 || t >= length) return 0;
+        return Mth.clamp(Math.min(t, length - t) / FADE, 0, 1);
     }
 
     private static void corner(VertexConsumer vc, Matrix4f m, Matrix3f n, float x, float y, float u, float v, int alpha) {
