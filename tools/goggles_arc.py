@@ -66,5 +66,16 @@ def frame(f):
     return rgba
 
 
+def geek_frame(f):
+    """Geek Squad's are electric blue with violet forks, and never take the same path as the big man's."""
+    out = frame((f + 3) % FRAMES)
+    forks = out[..., 3] == 190
+    out[..., :3] = (130, 214, 255)
+    out[forks, :3] = (176, 112, 255)
+    out[forks, 3] = 230
+    return out
+
+
 if __name__ == '__main__':
-    Image.fromarray(np.concatenate([frame(f) for f in range(FRAMES)]), 'RGBA').save(OUT)
+    for path, fn in ((OUT, frame), (OUT.replace('murphyquest', 'geek_squad'), geek_frame)):
+        Image.fromarray(np.concatenate([fn(f) for f in range(FRAMES)]), 'RGBA').save(path)

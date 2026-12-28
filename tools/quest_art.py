@@ -324,10 +324,11 @@ def scar_x(y):
     return -2.3 + 0.09 * (y - 34.5)
 
 
-def _portrait():
+def _portrait(geek=False):
     """The artist's face at six pixels to the unit: his brows, scar, nose, mouth and beard as drawn.
     Only the painted spectacles come off (they are built in 3D), and the scraps of afro round the edge."""
-    if 'face' not in _SHEET:
+    key = 'geek' if geek else 'face'
+    if key not in _SHEET:
         src = np.asarray(Image.open(os.path.join(HERE, 'sheets', 'murphyquest.png')).convert('RGB')
                          .crop((84, 110, 222, 263))).astype(np.float32)
         yy, xx = np.mgrid[0:src.shape[0], 0:src.shape[1]]
@@ -368,8 +369,9 @@ def _portrait():
         nostril = (row >= 24) & (row < 27) & (edge >= 16) & (dim < 0.6)
         mouth = (row >= 26) & (row < 37) & (edge >= 12)
         for mask in (brows, nostril, mouth):
-            a[mask] = art[mask]
-        strands = mouth & (dim < 0.5)
+            if not (geek and mask is mouth):
+                a[mask] = art[mask]
+        strands = mouth & (dim < 0.5) & (not geek)
         a[strands] = beard_colour((col + 0.5) / LIKENESS_PPU - 4, 40 - (row + 0.5) / LIKENESS_PPU, -4.0)[strands]
         a[30, 17:23] = (132, 70, 64)                                     # upper lip
         a[31, 16:24] = (36, 14, 18)
@@ -377,8 +379,14 @@ def _portrait():
         # one solid beard: along the jaw and under the chin, with no bare flecks
         jaw = np.select((edge < 3, edge < 6, edge < 9), (31, 34, 36), 38)
         beard = (row >= jaw) | ((row >= 27) & (dim < 0.45) & ~mouth)
+        if geek:                                  # moustache, a line round each corner of the mouth, goatee
+            beard = ((row >= 28) & (row < 30) & (edge >= 13)) | ((row >= 29) & (row < 38) & (edge >= 12) & (edge < 15))
+            beard |= (row >= 34) & (row < 36) & (edge >= 18)
+            beard |= (row >= 37) & (row < 44) & (edge >= np.where(row < 41, 11, 12))
+            strap = np.select((edge < 3, edge < 6, edge < 9), (31, 35, 39), 42)    # a slim line along the jaw
+            beard |= row >= strap
         a[beard] = beard_colour((col + 0.5) / LIKENESS_PPU - 4, 40 - (row + 0.5) / LIKENESS_PPU, -4.0)[beard]
-        for r in range(6, 30):
+        for r in range(6, 6 if geek else 30):
             y = 40 - (r + 0.5) / LIKENESS_PPU
             c = int((scar_x(y) + 4) * LIKENESS_PPU)
             # raised pink tissue: a mottled core with a pale lip
@@ -386,9 +394,9 @@ def _portrait():
             a[r, c - 1] = ((184, 96, 112), (166, 80, 100), (196, 110, 124))[(r * 5) % 3]
             if r % 4 == 1:
                 a[r, c + 1] = (108, 46, 54)
-        _SHEET['face'] = np.clip(a, 0, 255)
+        _SHEET[key] = np.clip(a, 0, 255)
         _SHEET['tan'] = tan
-    return _SHEET['face']
+    return _SHEET[key]
 
 
 def skin_grain(x, y, z):
@@ -416,8 +424,8 @@ def beard_colour(x, y, z):
     return tone('0f0e10', level)
 
 
-def face(f):
-    img = _portrait()
+def face(f, geek=False):
+    img = _portrait(geek)
     cols = np.clip(((f.x + 4) * LIKENESS_PPU).astype(int), 0, img.shape[1] - 1)
     rows = np.clip(((40 - f.y) * LIKENESS_PPU).astype(int), 0, img.shape[0] - 1)
     out = img[rows, cols].copy()
@@ -575,21 +583,21 @@ def _no_strays(cubes, hair):
     return out
 
 
-def _head():
+def _head(front_fn=face, side_fn=profile, lens_fn=lens, frame_fn=frame):
     hair = pix(curl)
-    m = [C(-4, 31, -4, 8, 9, 8, skin_art(profile, LIKENESS_PPU), front=skin_art(face, LIKENESS_PPU), bottom=pix(_above(neck)),
-           top=hair, back=skin_art(nape, LIKENESS_PPU), left=skin_art(profile, LIKENESS_PPU), right=skin_art(profile, LIKENESS_PPU))]
-    spec = pix(frame)
+    m = [C(-4, 31, -4, 8, 9, 8, skin_art(side_fn, LIKENESS_PPU), front=skin_art(front_fn, LIKENESS_PPU), bottom=pix(_above(neck)),
+           top=hair, back=skin_art(nape, LIKENESS_PPU), left=skin_art(side_fn, LIKENESS_PPU), right=skin_art(side_fn, LIKENESS_PPU))]
+    spec = pix(frame_fn)
     # square 3D spectacles, pressed to the face, each frame one piece with its lens set inside
     t = 5 / 12                        # every size a whole number of texels, or skin shows through the edges
     for x0 in (-3.75, 0.5):
         m += [C(x0, 36.75, -4.4, 3.25, 0.5, 0.5, spec), C(x0, 34.55, -4.4, 3.25, 0.5, 0.5, spec),
               C(x0, 35.0, -4.39, t, 1.75, t, spec), C(x0 + 3.25 - t, 35.0, -4.39, t, 1.75, t, spec),
-              C(x0 + 0.375, 35.0, -4.22, 2.5, 1.75, 0.25, pix(lens, FACE_PPU))]
+              C(x0 + 0.375, 35.0, -4.22, 2.5, 1.75, 0.25, pix(lens_fn, FACE_PPU))]
     m += [C(-0.5, 36.2, -4.38, 1.0, 0.5, t, spec),
           C(-4.25, 36.45, -4.37, 0.5, 0.5, 3.0, spec), C(3.75, 36.45, -4.37, 0.5, 0.5, 3.0, spec)]
     # the nose stands a little proud
-    m.append(C(-0.6, 33.7, -4.35, 1.2, 1.3, 0.4, skin_art(face, LIKENESS_PPU)))
+    m.append(C(-0.6, 33.7, -4.35, 1.2, 1.3, 0.4, skin_art(front_fn, LIKENESS_PPU)))
     # the afro: a solid rounded mass in steps ...
     m += [C(-5.5, 37.2, -2.0, 11, 3.3, 6.5, hair), C(-5.5, 34.5, 1.0, 11, 2.8, 3.5, hair),
           C(-4.3, 32.9, 1.4, 8.6, 1.8, 3.4, hair), C(-5.0, 39.5, -3.4, 10, 2.0, 7.4, hair),

@@ -17,20 +17,20 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 /**
- * White lightning jumping from MurphyQuest's glasses: hard pixel frames that snap rather
+ * Lightning jumping from a Murphy's glasses: hard pixel frames that snap rather
  * than blend, coming and going in surges. The frames (tools/goggles_arc.py) are blank over his skin.
  */
 public class GogglesArcLayer<T extends Mob & Animated> extends RenderLayer<T, NicoModel<T>> {
-    private static final RenderType ARCS = RenderType.entityTranslucentEmissive(
-            Nicoverse.id("textures/entity/murphyquest_arc.png"));
+    private final RenderType arcs;
     private static final int FRAMES = 8;
     private static final int CYCLE = 90;   // ticks: at most one surge in each
     private static final float FADE = 8;  // ticks to fade in, and to fade out
     /** The sheet the bolts are drawn on, in model pixels on the head (-y is up), well ahead of the frames. */
     private static final float LEFT = -7.0F, RIGHT = 7.0F, TOP = -8.5F, BOTTOM = -2.0F, FRONT = -4.95F;
 
-    public GogglesArcLayer(RenderLayerParent<T, NicoModel<T>> parent) {
+    public GogglesArcLayer(RenderLayerParent<T, NicoModel<T>> parent, String name) {
         super(parent);
+        arcs = RenderType.entityTranslucentEmissive(Nicoverse.id("textures/entity/" + name + "_arc.png"));
     }
 
     @Override
@@ -48,7 +48,7 @@ public class GogglesArcLayer<T extends Mob & Animated> extends RenderLayer<T, Ni
         pose.scale(1 / 16.0F, 1 / 16.0F, 1 / 16.0F);
         Matrix4f m = pose.last().pose();
         Matrix3f n = pose.last().normal();
-        VertexConsumer vc = buffers.getBuffer(ARCS);
+        VertexConsumer vc = buffers.getBuffer(arcs);
         int frame = Math.floorMod((int) (age / 2.0F) + mob.getId(), FRAMES); // the sword's two ticks a frame
         int alpha = (int) (255 * power * (0.8F + 0.2F * Mth.sin(age * 0.3F)));
         float v0 = frame / (float) FRAMES, v1 = (frame + 1) / (float) FRAMES;

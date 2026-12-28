@@ -1,6 +1,7 @@
 package com.nicoverse.client;
 
 // Keep the scale values in step with entity sizes in Reg.
+import com.nicoverse.entity.GeekSquad;
 import com.nicoverse.entity.MurphyQuest;
 import com.nicoverse.Nicoverse;
 import com.nicoverse.Reg;
@@ -51,8 +52,12 @@ public final class ClientSetup {
                 JokerData.ANIMATIONS, JokerData.GLOW, 1.0F));
         e.registerEntityRenderer(Reg.GOLDEN_KING.get(), c -> new NicoRenderer<>(c, "golden_king", layer("golden_king"),
                 GoldenKingData.ANIMATIONS, GoldenKingData.GLOW, 1.05F));
-        e.registerEntityRenderer(Reg.GEEK_SQUAD.get(), c -> new NicoRenderer<>(c, "geek_squad", layer("geek_squad"),
-                GeekSquadData.ANIMATIONS, GeekSquadData.GLOW, 1.05F));
+        e.registerEntityRenderer(Reg.GEEK_SQUAD.get(), c -> new NicoRenderer<GeekSquad>(c, "geek_squad", layer("geek_squad"),
+                GeekSquadData.ANIMATIONS, GeekSquadData.GLOW, 1.05F) {
+            {
+                addLayer(new GogglesArcLayer<>(this, "geek_squad"));
+            }
+        });
         e.registerEntityRenderer(Reg.NIGHT_STALKER.get(), c -> new NicoRenderer<>(c, "night_stalker", layer("night_stalker"),
                 NightStalkerData.ANIMATIONS, NightStalkerData.GLOW, 1.15F));
         e.registerEntityRenderer(Reg.CHILL_PUP.get(), c -> new NicoRenderer<>(c, "chill_pup", layer("chill_pup"),
@@ -62,7 +67,7 @@ public final class ClientSetup {
         e.registerEntityRenderer(Reg.MURPHYQUEST.get(), c -> new NicoRenderer<MurphyQuest>(c, "murphyquest", layer("murphyquest"),
                 MurphyquestData.ANIMATIONS, MurphyquestData.GLOW, 1.35F) {
             {
-                addLayer(new GogglesArcLayer<>(this));
+                addLayer(new GogglesArcLayer<>(this, "murphyquest"));
             }
         });
         e.registerEntityRenderer(Reg.JAGG.get(), c -> new NicoRenderer<>(c, "jagg", layer("jagg"),
