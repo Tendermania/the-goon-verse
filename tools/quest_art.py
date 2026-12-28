@@ -627,14 +627,16 @@ def quest():
             return x if sx > 0 else -x - w
         thigh = [C(at(0.3, 7), 8.5, -3.5, 7, 9.5, 7, legs)]
         shin = [C(at(1, 6), 2, -3, 6, 7.5, 6, legs),
-                C(at(0.75, 6.5), 7.0, -3.35, 6.5, 1.4, 6.7, plate(TRIM, 2.2)),   # shin band
-                # boots: a lighter leather upper over a pale sole, so they stand apart from the trousers
-                C(at(0.6, 7), 0.9, -4.5, 7, 2.6, 8, plate(BOOT, 2.1)),
-                C(at(0.8, 6.4), 3.45, -3.4, 6.4, 1.0, 6.8, plate(BOOT, 3.1)),        # padded ankle collar
+                # tall boots: trousers tucked into a shaft that climbs the shin, strapped and cuffed
+                C(at(0.6, 7), 0.9, -4.5, 7, 2.6, 8, plate(BOOT, 2.1)),               # foot
+                C(at(0.65, 6.9), 3.5, -3.55, 6.9, 3.9, 7.1, plate(BOOT, 2.1)),       # shaft
+                C(at(0.4, 7.4), 7.4, -3.85, 7.4, 1.2, 7.7, plate(BOOT, 3.2)),        # turned-over cuff
+                C(at(0.52, 7.16), 4.25, -3.7, 7.16, 0.65, 7.4, plate(SOLE, 2.0)),    # straps
+                C(at(0.52, 7.16), 5.8, -3.7, 7.16, 0.65, 7.4, plate(SOLE, 2.0)),
+                C(at(3.3, 1.6), 4.1, -3.95, 1.6, 0.95, 0.3, plate(SOLE, 3.6)),       # buckles
+                C(at(3.3, 1.6), 5.65, -3.95, 1.6, 0.95, 0.3, plate(SOLE, 3.6)),
                 C(at(0.45, 7.3), 0, -4.7, 7.3, 0.95, 8.4, plate(SOLE, 2.3)),         # sole
-                C(at(0.9, 6.4), 0.95, -4.85, 6.4, 1.3, 0.45, plate(BOOT, 3.0)),      # toe cap
-                C(at(2.3, 3.6), 2.35, -4.75, 3.6, 0.45, 0.35, plate(SOLE, 2.6)),     # lace bars
-                C(at(2.3, 3.6), 3.05, -4.75, 3.6, 0.3, 0.35, plate(SOLE, 2.6))]
+                C(at(0.9, 6.4), 0.95, -4.85, 6.4, 1.3, 0.45, plate(BOOT, 3.0))]      # toe cap
         parts.append(P(f'{side}_leg', (sx * 3.5, 13 + LIFT, 0), thigh, [P(f'{side}_shin', (sx * 4, 9.5, 0), shin)]))
     weapon = {id(c): (c.o, c.s) for c in _gauntlet_cubes(parts)}
     for d in parts[0].children[1].children[0].children:
