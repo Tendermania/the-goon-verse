@@ -70,8 +70,9 @@ def _patches(f, size, amount):
 
 
 def _weave(f, level):
-    """Nearly flat cloth, just enough grain not to look like plastic."""
-    return level + speckle(f, 0.08)
+    """A light knit: faint twill and a little speckle."""
+    twill = np.where((f.i + 2 * f.j) % 5 == 0, -0.14, np.where((f.i + 2 * f.j) % 5 == 2, 0.1, 0.0))
+    return level + twill + speckle(f, 0.14)
 
 
 def _stitched(f, level, line, horizontal=True):
@@ -131,7 +132,7 @@ def suit(f):
                                     (17.9, -0.28, 2.0, 3.0)):              # pulls in the cloth
             d = f.y - y0 - (ax - x0) * lean
             on = (ax > x0) & (ax < x0 + reach)
-            level = level - np.where(on & (np.abs(d) < 0.2), 0.35, 0.0)
+            level = level - np.where(on & (np.abs(d) < 0.2), 0.52, 0.0)
     elif f.side == 'back':
         for s in (-1, 1):
             path = [(s * 12, 29.0), (s * 1.6, 29.0), (s * 1.6, 26.0), (s * 3.3, 24.3), (s * 3.3, 18.6)]
@@ -142,7 +143,7 @@ def suit(f):
         for y0, lean in ((22.4, 0.4), (20.2, 0.24), (18.8, -0.2)):
             d = f.y - y0 - (ax - 4.0) * lean
             on = (ax > 3.9) & (ax < 7.4)
-            level = level - np.where(on & (np.abs(d) < 0.2), 0.32, 0.0)
+            level = level - np.where(on & (np.abs(d) < 0.2), 0.48, 0.0)
         level = level - np.where((np.abs(f.y - 17.6 - 0.25 * ax) < 0.2) & (ax < 4), 0.6, 0.0)
     elif f.side in ('left', 'right'):
         ink |= np.abs(f.y - 29.6) < 0.6
@@ -166,7 +167,7 @@ def lower_suit(f):
         level = _stitched(f, level, 1.0, False)
         for y0 in (14.2, 15.9):
             d = f.y - y0 - np.abs(f.x) * 0.18
-            level = level - np.where(np.abs(d) < 0.2, 0.3, 0.0)
+            level = level - np.where(np.abs(d) < 0.2, 0.45, 0.0)
     return rgba(tone(SUIT, level))
 
 
@@ -182,7 +183,7 @@ def sleeve(f):
             level = _stitched(f, level, seam)
         for fold in (19.3, 14.8):
             wave = f.y - fold - 0.3 * np.sin(f.x * 1.3 + f.z * 1.7)
-            level = level - np.where(np.abs(wave) < 0.2, 0.35, 0.0)
+            level = level - np.where(np.abs(wave) < 0.2, 0.5, 0.0)
     if f.side in ('left', 'right') and f.w > 6:
         level[:, f.w // 2] -= 0.6
     out = tone(SUIT, level)
@@ -196,7 +197,7 @@ def sleeve(f):
 
 def strap(f):
     """A raised black band with lit edges and a line of stitching."""
-    level = rim(f, lit(f, 2.15, 0.3) + speckle(f, 0.08), 1.0, 0.6)
+    level = rim(f, lit(f, 2.15, 0.3) + speckle(f, 0.14), 1.0, 0.6)
     return rgba(tone(BLACK, level))
 
 
@@ -226,7 +227,7 @@ def neck(f):
 
 
 def belt(f):
-    level = rim(f, lit(f, 2.2, 0.4) + speckle(f, 0.08), 1.0, 0.6)
+    level = rim(f, lit(f, 2.2, 0.4) + speckle(f, 0.14), 1.0, 0.6)
     if f.wall and f.h > 4:
         level[f.h // 2] -= 0.6
     return rgba(tone(BLACK, level))
@@ -249,13 +250,13 @@ def gem(f):
 
 def pants(f):
     """Black armoured trousers with two stepped seams of grey plate."""
-    level = lit(f, 2.3, 0.0) - 0.45 * np.clip((17 - f.y) / 17, 0, 1) + speckle(f, 0.08) if f.wall \
-        else lit(f, 2.3, 0.0) + speckle(f, 0.08)
+    level = lit(f, 2.3, 0.0) - 0.45 * np.clip((17 - f.y) / 17, 0, 1) + speckle(f, 0.14) if f.wall \
+        else lit(f, 2.3, 0.0) + speckle(f, 0.14)
 
     if f.wall:
         for crease, lean in ((16.0, 0.3), (12.4, -0.2), (7.9, 0.22), (4.0, -0.15)):
             d = f.y - crease - np.sin((f.x + f.z) * 1.7) * 0.22 - lean * (np.abs(f.x) - 3.5)
-            level = level - np.where(np.abs(d) < 0.18, 0.3, 0.0)
+            level = level - np.where(np.abs(d) < 0.18, 0.52, 0.0)
     trim = np.zeros((f.h, f.w), bool)
     if f.wall:
         across = np.abs(f.x) if f.side in ('front', 'back') else np.full((f.h, f.w), 7.0)
@@ -615,9 +616,7 @@ def quest():
     for side, sx in (('right', -1), ('left', 1)):
         def at(x, w):
             return x if sx > 0 else -x - w
-        thigh = [C(at(0.3, 7), 8.5, -3.5, 7, 9.5, 7, legs),
-                 C(at(5.9, 2.0), 11.0, -4.0, 2.0, 3.6, 2.6, pix(belt)),       # hip pouch
-                 C(at(6.3, 1.2), 12.3, -4.25, 1.2, 1.5, 0.3, pix(gem))]
+        thigh = [C(at(0.3, 7), 8.5, -3.5, 7, 9.5, 7, legs)]
         shin = [C(at(1, 6), 2, -3, 6, 7.5, 6, legs),
                 C(at(0.75, 6.5), 7.0, -3.35, 6.5, 1.4, 6.7, plate(TRIM, 2.2)),   # shin band
                 C(at(0.6, 7), 0.45, -4.5, 7, 2.55, 8, pix(strap)),              # boot
