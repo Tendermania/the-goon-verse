@@ -111,12 +111,9 @@ FONT = {'G': ('111', '100', '101', '101', '111'), 'E': ('111', '100', '110', '10
         'K': ('101', '101', '110', '101', '101'), 'S': ('111', '100', '111', '001', '111'),
         'Q': ('111', '101', '101', '111', '001'), 'U': ('101', '101', '101', '101', '111'),
         'A': ('111', '101', '111', '101', '101'), 'D': ('110', '101', '101', '101', '110')}
-LAPTOP = ('0111110', '0100010', '0111110', '1111111')
-
-
 def emblem(paint):
     """The chest painter with the badge worked into its own pixels: a violet hexagon stitched into the plate,
-    GEEK SQUAD lettered inside it and the little laptop under that, all on the suit's grid."""
+    GEEK SQUAD lettered inside it, all on the suit's grid."""
     def fn(f):
         out, glow = paint['fn'](f)
         if f.side != 'front':
@@ -147,9 +144,9 @@ def emblem(paint):
                 left += len(g[0]) + 1
 
         white = ((244, 246, 255), (232, 236, 252), (212, 218, 244), (186, 192, 226), (164, 170, 210))
-        stamp([FONT[c] for c in 'GEEK'], 2, white)
-        stamp([FONT[c] for c in 'SQUAD'], 8, white)
-        stamp([LAPTOP], h - 5, ((70, 210, 255), (60, 180, 255), (50, 150, 255), (36, 110, 236)))
+        top = (h - 11) // 2                                                  # the two words, centred in the badge
+        stamp([FONT[c] for c in 'GEEK'], top, white)
+        stamp([FONT[c] for c in 'SQUAD'], top + 6, white)
         return out, glow
     return pix(fn)
 
@@ -167,6 +164,13 @@ def _inside(x, y, shape):
     return hit
 
 
+def weave(f, row, col):
+    """Cloth grain on the cape's own pixels: a twill, worn patches and a few short creases."""
+    twill = np.where(np.mod(row + col, 4) == 0, -0.55, 0.0) + np.where((np.mod(row - col, 4) == 0) & (row % 2 == 0), 0.45, 0.0)
+    crease = (np.mod(row * 3 + (col // 5) * 17, 37) == 0) & (np.mod(col, 5) != 0)
+    return twill + q._patches(f, 3, 0.36) + np.where(crease, -0.75, 0.0) + np.where(np.roll(crease, 1, 0), 0.5, 0.0)
+
+
 def cape(f, inside=False):
     """Violet cloth with three soft folds, one glowing trim running round the sides and hem, and a single bolt that
     shades from blue to violet."""
@@ -176,7 +180,8 @@ def cape(f, inside=False):
     hem = h - 1 - row
     across = (col - (w - 1) / 2) / max(w / 2, 1)
     fold = np.cos(across * np.pi * 2.5)                                  # a ridge down the middle and near each side
-    level = 2.15 + np.select((fold > 0.6, fold < -0.6), (0.5, -0.6), 0.0) - 0.7 * (row / h) + speckle(f, 0.12)
+    level = 2.15 + np.select((fold > 0.6, fold < -0.6), (0.5, -0.6), 0.0) - 0.7 * (row / h) + speckle(f, 0.22)
+    level = level + weave(f, row, col)
     if inside:
         return rgba(tone('1c0b48', level - 0.3))
     out = np.array(tone(CAPE, level)[..., :3], np.float32)
@@ -216,7 +221,7 @@ def cape(f, inside=False):
 def mantle(f):
     """The fold of cloth over the shoulders: plain, darker towards its foot, with the trim along the bottom."""
     row = np.mgrid[0:f.h, 0:f.w][0]
-    level = 2.35 - 0.8 * row / max(f.h - 1, 1) + speckle(f, 0.12)
+    level = 2.35 - 0.8 * row / max(f.h - 1, 1) + speckle(f, 0.22) + weave(f, row, np.mgrid[0:f.h, 0:f.w][1])
     if f.side == 'top':
         level = level + 0.25
     out = np.array(tone(CAPE, level)[..., :3], np.float32)
