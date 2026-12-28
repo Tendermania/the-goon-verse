@@ -17,7 +17,7 @@ LIKENESS_PPU = 5                        # the face itself, finer, to stay close 
 
 # sampled from the artist's sheet
 SKIN, HAIR, SUIT, BLACK = '784d3a', '0d0c0e', '4a484e', '101012'
-BOOT, SOLE, BOOTSTRAP, BUCKLE = '6c6b73', '9b9aa2', '35343b', 'b4b2ba'
+BOOT, SOLE, BOOTSTRAP, BUCKLE = '48474e', '66656c', '26252b', '8e8c94'
 PANTS, TRIM = '141416', '2b2b30'
 BLUE = '1650a8'
 LIFT = 4                                # how much longer the legs are than the old skeleton's
@@ -176,6 +176,9 @@ def suit(f, fine=1):
         near = f.x ** 2 + (f.y - 25.5) ** 2 < 3.7 ** 2
         out[near & ink] = tone(BLACK, np.full((f.h, f.w), 1.9))[near & ink]
         out[near & ~ink] = tone(SUIT, level)[near & ~ink]
+        cast = np.roll(np.roll(ink, 3, axis=0), 3, axis=1)                  # a hard shadow, down and to one side
+        ring = (f.x ** 2 + (f.y - 25.5) ** 2 >= 3.15 ** 2) & (f.x ** 2 + (f.y - 25.3) ** 2 < 4.3 ** 2) & ~ink & cast & (f.y < 28.6)
+        out[ring] = tone(SUIT, level - 1.6)[ring]
     return rgba(out)
 
 
