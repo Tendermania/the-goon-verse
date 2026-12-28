@@ -9,7 +9,7 @@ from PIL import Image, ImageEnhance
 from scipy import ndimage
 
 from models import C, P, quest_gauntlet
-from stalker_art import pix, tone, lit, speckle, rim, rgba, _separate, _neighbours
+from stalker_art import PPU, pix, tone, lit, speckle, rim, rgba, _separate, _neighbours
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FACE_PPU = 4
@@ -70,18 +70,14 @@ def _patches(f, size, amount):
 
 
 def _weave(f, level):
-    """Basket weave over a mottled ground, with the odd slub and scuff."""
-    warp = np.where((f.i % 2 == 0) & (f.j % 4 < 2), 0.32, 0.0) - np.where((f.i % 2 == 1) & (f.j % 4 >= 2), 0.34, 0.0)
-    twill = np.where((f.i + f.j) % 6 == 0, -0.28, 0.0)
-    out = level + warp + twill + _patches(f, 3, 0.24) + speckle(f, 0.22)
-    scuff = f.rng.random((f.h, f.w))
-    out = out + np.where(scuff < 0.012, 0.9, 0.0) - np.where(scuff > 0.985, 0.8, 0.0)
-    return out
+    """A plain knit at the Stalker's grain: a faint twill and a little speckle."""
+    twill = np.where((f.i + 2 * f.j) % 5 == 0, -0.26, np.where((f.i + 2 * f.j) % 5 == 2, 0.18, 0.0))
+    return level + twill + speckle(f, 0.2)
 
 
 def _stitched(f, level, line, horizontal=True):
     """A seam: a dark groove with a row of thread dashes above it."""
-    px = 1.0 / FACE_PPU
+    px = 1.0 / PPU
     along = f.x + f.z if horizontal else f.y
     d = (f.y - line) if horizontal else (np.abs(f.x) - line)
     level = level - np.where(np.abs(d) < px * 0.55, 0.95, 0.0)
@@ -262,8 +258,7 @@ def pants(f):
     """Black armoured trousers with two stepped seams of grey plate."""
     level = lit(f, 2.3, 0.0) - 0.45 * np.clip((17 - f.y) / 17, 0, 1) + speckle(f, 0.22) if f.wall \
         else lit(f, 2.3, 0.0) + speckle(f, 0.2)
-    level = level + np.where((f.i + f.j) % 4 == 0, 0.34, -0.1) + np.where((f.i % 3 == 0) & (f.j % 3 == 0), -0.45, 0.0) \
-        + _patches(f, 3, 0.3)
+    level = level + np.where((f.i + f.j) % 4 == 0, 0.18, -0.06)
     if f.wall:
         for crease, lean in ((16.0, 0.3), (12.4, -0.2), (7.9, 0.22), (4.0, -0.15)):
             d = f.y - crease - np.sin((f.x + f.z) * 1.7) * 0.22 - lean * (np.abs(f.x) - 3.5)
@@ -297,6 +292,20 @@ def plate(colour, top=2.5):
 # ------------------------------------------------------------------ the face
 _SHEET = {}
 HAIRBLACK = np.array((24, 20, 19), np.float32)
+
+
+def scar_x(y):
+    """Where the scar runs at each height, so face, lens and frame carry one line."""
+    return -2.3 + 0.09 * (y - 34.5)
+
+
+def _scar_over(f, out):
+    """Lay the scar on top of the glasses; returns the pixels it covers."""
+    y = f.y - LIFT
+    mask = (np.abs(f.x - scar_x(y)) < 0.2) & (y > 34.2) & (y < 37.4) if f.side == 'front' \
+        else np.zeros((f.h, f.w), bool)
+    out[mask] = np.where(((f.j % 3) == 0)[..., None], (150, 62, 88), (178, 86, 108))[mask]
+    return mask
 
 
 def _portrait():
@@ -352,16 +361,14 @@ def _portrait():
         jaw = np.select((edge < 3, edge < 6, edge < 9), (31, 34, 36), 38)
         beard = (row >= jaw) | ((row >= 27) & (dim < 0.45) & ~mouth)
         a[beard] = beard_colour((col + 0.5) / LIKENESS_PPU - 4, 40 - (row + 0.5) / LIKENESS_PPU, -4.0)[beard]
-        for r, c in ((6, 30), (7, 29), (8, 30), (9, 30), (10, 30), (11, 31), (12, 31),
-                     (27, 30), (28, 30), (29, 31)):
-            c = a.shape[1] - 1 - c                                        # on the left, seen from in front
-            # raised pink tissue: a mottled core, a pale lip, and little puckers either side
+        for r in range(6, 30):
+            y = 40 - (r + 0.5) / LIKENESS_PPU
+            c = int((scar_x(y) + 4) * LIKENESS_PPU)
+            # raised pink tissue: a mottled core with a pale lip
             a[r, c] = ((150, 58, 82), (126, 44, 68), (166, 70, 94))[(r * 7) % 3]
             a[r, c - 1] = ((184, 96, 112), (166, 80, 100), (196, 110, 124))[(r * 5) % 3]
-            if r % 3 == 0:
-                a[r, c + 1] = (108, 46, 54)
             if r % 4 == 1:
-                a[r, c - 2] = (148, 78, 82)
+                a[r, c + 1] = (108, 46, 54)
         _SHEET['face'] = np.clip(a, 0, 255)
         _SHEET['tan'] = tan
     return _SHEET['face']
@@ -445,12 +452,7 @@ def lens(f):
     if f.side == 'front':
         glare[:max(1, f.h * 3 // 4), 1:-1] = True
     out[glare] = (244, 250, 255)
-    scar = np.zeros((f.h, f.w), bool)
-    if f.side == 'front' and float(f.cube.o[0]) < 0:                 # his scar, seen through the glass
-        up = (f.y - float(f.cube.o[1])) / float(f.cube.s[1])
-        scar = np.abs(f.x - (-2.3 + 0.12 * up)) < 0.2
-    out[scar] = np.where(((f.j % 3) == 0)[..., None], (150, 62, 88), (178, 86, 108))[scar]
-    glare = glare & ~scar
+    glare = glare & ~_scar_over(f, out)
     glow = np.zeros((f.h, f.w, 4), np.float32)
     glow[glare] = (244, 250, 255, 255)
     return rgba(out, glow=glow)
@@ -458,7 +460,9 @@ def lens(f):
 
 def frame(f):
     level = rim(f, lit(f, 1.9, 0.3), 1.3, 0.5)
-    return rgba(tone('16161c', level))
+    out = tone('16161c', level)
+    _scar_over(f, out)
+    return rgba(out)
 
 
 # ------------------------------------------------------------------ geometry
@@ -484,6 +488,25 @@ def _ease_behind_ears(cubes, hair):
     for y, z, size in ((36.3, 1.55, 1.1), (35.35, 1.8, 1.05), (34.4, 2.15, 1.0), (33.5, 2.45, 0.95),
                        (32.8, 2.85, 0.85), (35.8, 2.3, 1.2), (34.6, 2.9, 1.15), (33.6, 3.3, 1.0)):
         out += [C(4.05, y, z, size, size, size, hair), C(-4.05 - size, y, z, size, size, size, hair)]
+    return out
+
+
+def _no_strays(cubes, hair):
+    """Drop small curls that barely touch the rest: from some angles they float."""
+    boxes = [([float(v) for v in c.o], [float(o) + float(d) for o, d in zip(c.o, c.s)]) for c in cubes]
+
+    def shared(i, j):
+        span = [max(0.0, min(boxes[i][1][k], boxes[j][1][k]) - max(boxes[i][0][k], boxes[j][0][k]))
+                for k in range(3)]
+        return span[0] * span[1] * span[2]
+    out = []
+    for i, c in enumerate(cubes):
+        if c.mat is hair and max(float(v) for v in c.s) <= 1.5:
+            own = float(c.s[0]) * float(c.s[1]) * float(c.s[2])
+            held = sum(shared(i, j) for j, other in enumerate(cubes) if j != i and other.mat is hair)
+            if held < 0.3 * own:
+                continue
+        out.append(c)
     return out
 
 
@@ -539,7 +562,7 @@ def _head():
     for x, y, z, s in ((4.0, 37.7, -3.2, 1.5), (4.0, 38.9, -3.9, 1.45),
                        (2.5, 39.6, -4.7, 1.4), (0.7, 39.9, -4.8, 1.3)):
         m += [C(x, y, z, s, s, s, hair), C(-x - s, y, z, s, s, s, hair)]
-    m = _ease_behind_ears(m, hair)
+    m = _no_strays(_ease_behind_ears(m, hair), hair)
     m += [C(x, 34.1, -0.55, 0.7, 2.4, 1.45, pix(ear, FACE_PPU)) for x in (-4.6, 3.9)]
     return P('head', (0, 31, 0), m)
 
@@ -557,37 +580,37 @@ def skin_art(fn, ppu):
 
 
 def quest():
-    tunic, black = pix(_above(suit), FACE_PPU), pix(_above(strap), FACE_PPU)
+    tunic, black = pix(_above(suit)), pix(_above(strap))
     body = [C(-10, 22, -5, 20, 8, 10, tunic, inflate=0.2),
-            C(-7.5, 17, -4, 15, 5, 8, tunic), C(-6.1, 13.05, -3.62, 12.2, 3.95, 7.24, pix(_above(lower_suit), FACE_PPU)),
+            C(-7.5, 17, -4, 15, 5, 8, tunic), C(-6.1, 13.05, -3.62, 12.2, 3.95, 7.24, pix(_above(lower_suit))),
             C(-6, 29, -3, 12, 3, 6.88, tunic),
             # collar: open at the throat
-            C(-3.6, 31.4, -3.7, 2.7, 1.7, 1.0, pix(_above(plain_suit), FACE_PPU)), C(0.9, 31.4, -3.7, 2.7, 1.7, 1.0, pix(_above(plain_suit), FACE_PPU)),
-            C(-3.6, 31.4, -2.7, 0.9, 1.6, 6.2, pix(_above(plain_suit), FACE_PPU)), C(2.7, 31.4, -2.7, 0.9, 1.6, 6.2, pix(_above(plain_suit), FACE_PPU)),
-            C(-2.7, 31.4, 2.6, 5.4, 1.6, 0.9, pix(_above(plain_suit), FACE_PPU)),
+            C(-3.6, 31.4, -3.7, 2.7, 1.7, 1.0, pix(_above(plain_suit))), C(0.9, 31.4, -3.7, 2.7, 1.7, 1.0, pix(_above(plain_suit))),
+            C(-3.6, 31.4, -2.7, 0.9, 1.6, 6.2, pix(_above(plain_suit))), C(2.7, 31.4, -2.7, 0.9, 1.6, 6.2, pix(_above(plain_suit))),
+            C(-2.7, 31.4, 2.6, 5.4, 1.6, 0.9, pix(_above(plain_suit))),
             C(-2.2, 30.6, -3.2, 4.4, 1.6, 6.0, pix(_above(neck)))]
     # belt, with a pouch and a blue stone at each hip, front and back
     body.append(C(-6.35, 14.9, -3.95, 12.7, 2.3, 7.9, pix(_above(belt))))
     for x in (-6.7, 4.3):
         for z, depth in ((-4.55, 0.9), (3.65, 0.9)):
             body.append(C(x, 14.3, z, 2.4, 3.5, depth, pix(_above(belt))))
-        body += [C(x + 0.6, 15.6, -4.85, 1.2, 1.5, 0.35, pix(gem, FACE_PPU)),
-                 C(x + 0.6, 15.6, 4.5, 1.2, 1.5, 0.35, pix(gem, FACE_PPU))]
+        body += [C(x + 0.6, 15.6, -4.85, 1.2, 1.5, 0.35, pix(gem)),
+                 C(x + 0.6, 15.6, 4.5, 1.2, 1.5, 0.35, pix(gem))]
 
     arms = []
     for side, sx in (('right', -1), ('left', 1)):
         def at(x, w):
             return x if sx > 0 else -x - w
-        up = [C(at(9.5, 8), 23, -4.5, 8, 8, 9, pix(_above(sleeve), FACE_PPU), inflate=0.4),
-              C(at(10.5, 6), 18, -3, 6, 6, 6, pix(_above(sleeve), FACE_PPU)),
+        up = [C(at(9.5, 8), 23, -4.5, 8, 8, 9, pix(_above(sleeve)), inflate=0.4),
+              C(at(10.5, 6), 18, -3, 6, 6, 6, pix(_above(sleeve))),
               C(at(9.0, 9), 23.3, -5.1, 9, 1.8, 10.2, black),                 # the black armband
-              C(at(10.0, 7.4), 31.0, -4.2, 7.4, 1.0, 8.4, pix(_above(plain_suit), FACE_PPU))]
+              C(at(10.0, 7.4), 31.0, -4.2, 7.4, 1.0, 8.4, pix(_above(plain_suit)))]
         digits = []
         if sx < 0:
             low, digits = quest_gauntlet(-13.5)
             up.append(C(at(10.2, 6.6), 17.6, -3.3, 6.6, 0.9, 6.6, black))
         else:
-            low = [C(at(10, 7), 12, -3.5, 7, 7, 7, pix(_above(sleeve), FACE_PPU)),
+            low = [C(at(10, 7), 12, -3.5, 7, 7, 7, pix(_above(sleeve))),
                    C(at(9.8, 7.4), 18.04, -3.7, 7.4, 1.2, 7.4, pix(_above(cuff))),
                    C(at(9.75, 7.5), 12.0, -3.75, 7.5, 1.1, 7.5, black),
                    C(at(10.5, 6), 7, -3, 6, 5, 6, pix(_above(hand_skin))),
@@ -596,13 +619,13 @@ def quest():
 
     parts = [P('body', (0, 13, 0), body, [_head()] + arms)]
     _raise(parts[0])
-    legs = pix(pants, FACE_PPU)
+    legs = pix(pants)
     for side, sx in (('right', -1), ('left', 1)):
         def at(x, w):
             return x if sx > 0 else -x - w
         thigh = [C(at(0.3, 7), 8.5, -3.5, 7, 9.5, 7, legs),
                  C(at(5.9, 2.0), 11.0, -4.0, 2.0, 3.6, 2.6, pix(belt)),       # hip pouch
-                 C(at(6.3, 1.2), 12.3, -4.25, 1.2, 1.5, 0.3, pix(gem, FACE_PPU))]
+                 C(at(6.3, 1.2), 12.3, -4.25, 1.2, 1.5, 0.3, pix(gem))]
         shin = [C(at(1, 6), 2, -3, 6, 7.5, 6, legs),
                 C(at(0.75, 6.5), 7.0, -3.35, 6.5, 1.4, 6.7, plate(TRIM, 2.2)),   # shin band
                 C(at(0.6, 7), 0.45, -4.5, 7, 2.55, 8, pix(strap)),              # boot
