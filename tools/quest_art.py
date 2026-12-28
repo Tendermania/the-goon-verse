@@ -606,12 +606,15 @@ def _head():
         (x, y, z), (w, h, d) = c.o, c.s
         if c.mat is hair and y < 32.9 and z + d > 3.0 and abs(x + w / 2) < 3.0:
             c.o = (x, 32.9, z)
-    # ... then feathered: small curls hanging to different depths, so the nape tapers instead of being ruled
-    for x, y, z, sz in ((-4.35, 32.5, 3.25, 1.0), (-3.55, 32.0, 3.75, 1.25), (-2.45, 32.5, 4.05, 0.75),
-                        (-1.8, 31.75, 3.5, 1.0), (-0.95, 32.25, 3.95, 1.25), (0.15, 32.6, 3.65, 0.75),
-                        (0.75, 31.9, 3.85, 1.0), (1.65, 32.35, 4.15, 1.25), (2.75, 32.0, 3.55, 0.75),
-                        (3.3, 32.45, 3.3, 1.0)):
-        m.append(C(x, y, z, sz, sz, sz, hair))
+    # ... then feathered into a rough triangle: columns of curls overlapping side by side, longest in the
+    # middle of the nape and climbing toward each side
+    t = 1 / 12
+    for i, (x, low) in enumerate(((-4.35, 397), (-3.45, 391), (-2.55, 386), (-1.6, 381), (-0.65, 377),
+                                  (0.3, 379), (1.25, 384), (2.2, 389), (3.1, 395))):
+        low, z = low * t, 3.3 + (i * 5 % 9) * 0.07
+        m.append(C(x, low, z, 15 * t, 15 * t, 15 * t, hair))
+        m.append(C(x + t, low + 9 * t, z - 0.3 + (i % 2) * 0.13, 14 * t, max(8 * t, 33.4 - low - 9 * t),
+                   17 * t, hair))
     m += [C(x, 34.1, -0.55, 0.7, 2.4, 1.45, pix(ear, FACE_PPU)) for x in (-4.6, 3.9)]
     return P('head', (0, 31, 0), m)
 
