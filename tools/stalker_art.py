@@ -404,8 +404,8 @@ def _murphy():
                 gape = 2 if 17 <= c <= 22 else 1
                 a[top, c] = (150, 134, 112) if c % 3 == 0 else (222, 210, 188)          # teeth
                 a[top + 1:top + 1 + gape, c] = (32, 8, 10)                     # the open mouth
-                if c in (17, 22):
-                    a[top + 1, c] = (206, 192, 170)                            # a fang either side
+                if gape == 2 and c % 3 != 0:
+                    a[top + 1, c] = (206, 192, 170)                            # the longer teeth, to a point
                 a[top + 1 + gape, c] = (170, 102, 86)                          # lower lip
         _SHEET['murphy'] = np.clip(a, 0, 255)
         _SHEET['tan'] = tan
@@ -414,7 +414,7 @@ def _murphy():
 
 # blood from under the lenses: (left edge, width, lowest point).  A heavy stream thins as it falls, with a finer
 # thread or two beside it; no two are alike and the sides do not mirror.
-DRIPS = ((-2.6, 0.4, 25.4), (-1.6, 0.2, 26.2), (2.0, 0.4, 25.9), (2.8, 0.2, 25.2), (1.2, 0.2, 26.4))
+DRIPS = ((-2.6, 0.4, 25.4), (-1.6, 0.2, 26.2), (-3.4, 0.2, 26.4), (2.0, 0.4, 25.9), (2.8, 0.2, 25.2))
 BLOOD = (120, 2, 10)
 
 
@@ -426,8 +426,7 @@ def blood(x, y, top):
     col = np.floor((x + 4) * MURPHY_PPU).astype(int)
     for left, wide, end in DRIPS:
         first = int(round((left + 4) * MURPHY_PPU))
-        # the outermost stream under the left lens stays full width to its tip
-        neck = end if left == -2.6 else end + (26.8 - end) * 0.55
+        neck = end + (26.8 - end) * 0.55
         cells = (col >= first) & (col < first + round(wide * MURPHY_PPU)) & (y >= neck)
         cells |= (col == first) & (y < neck) & (y >= end)
         cells &= y < top
