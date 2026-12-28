@@ -459,6 +459,17 @@ def profile(f):
     return rgba(out)
 
 
+def nape(f):
+    """Back of the head: hair down to where the curls end, then bare neck, the same skin as the sides."""
+    _portrait()
+    level = 2.2 - 0.55 * np.clip((36 - f.y) / 6, 0, 1) + speckle(f, 0.22)
+    out = (_SHEET['tan'] * np.clip(0.9 + (level - 2.2) * 0.14, 0.72, 1.0)[..., None]
+           * skin_grain(f.x, f.y, f.z)).astype(np.float32)
+    hair = f.y > 33.3
+    out[hair] = curl(f)[0][..., :3][hair]
+    return rgba(out)
+
+
 def ear(f):
     level = np.full((f.h, f.w), 2.2) + speckle(f, 0.18)
     if f.side in ('left', 'right') and f.w > 3 and f.h > 4:
@@ -540,7 +551,7 @@ def _no_strays(cubes, hair):
 def _head():
     hair = pix(curl)
     m = [C(-4, 31, -4, 8, 9, 8, skin_art(profile, LIKENESS_PPU), front=skin_art(face, LIKENESS_PPU), bottom=pix(_above(neck)),
-           top=hair, back=hair, left=skin_art(profile, LIKENESS_PPU), right=skin_art(profile, LIKENESS_PPU))]
+           top=hair, back=skin_art(nape, LIKENESS_PPU), left=skin_art(profile, LIKENESS_PPU), right=skin_art(profile, LIKENESS_PPU))]
     spec = pix(frame)
     # square 3D spectacles, pressed to the face, each frame one piece with its lens set inside
     t = 5 / 12                        # every size a whole number of texels, or skin shows through the edges
@@ -591,6 +602,10 @@ def _head():
                        (2.5, 39.6, -4.7, 1.4), (0.7, 39.9, -4.8, 1.3)):
         m += [C(x, y, z, s, s, s, hair), C(-x - s, y, z, s, s, s, hair)]
     m = _no_strays(_ease_behind_ears(m, hair), hair)
+    for c in m[1:]:                          # one straight line along the nape: no curl hanging under it
+        (x, y, z), (w, h, d) = c.o, c.s
+        if c.mat is hair and y < 32.9 and z + d > 3.0 and abs(x + w / 2) < 3.0:
+            c.o = (x, 32.9, z)
     m += [C(x, 34.1, -0.55, 0.7, 2.4, 1.45, pix(ear, FACE_PPU)) for x in (-4.6, 3.9)]
     return P('head', (0, 31, 0), m)
 
