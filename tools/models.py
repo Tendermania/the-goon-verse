@@ -634,6 +634,15 @@ def muscle_boss(hd, k, chest_extra, arm_r_extra=(), arm_l_extra=(), body_childre
     return out
 
 
+def _turn_about(part):
+    """Swap a part's front and back, children included."""
+    part.pivot = (part.pivot[0], part.pivot[1], -part.pivot[2])
+    for c in part.cubes:
+        c.o = (c.o[0], c.o[1], -c.o[2] - c.s[2])
+    for child in part.children:
+        _turn_about(child)
+
+
 def quest_gauntlet(cx):
     """MurphyQuest's own gauntlet as a forearm: hewn stone, blue energy and four jointed fingers."""
     stone, dark, trim = W('78766c', 'stone'), W('34343f', 'stone'), W('5c5a52', 'metal')
@@ -660,6 +669,8 @@ def quest_gauntlet(cx):
     thumb_tip = P('thumbb', (cx + 4.6, 9.5, -4.6),
                   [C(cx - 0.5, 8.5, -6.0, 5.8, 2.1, 2.2, stone), C(cx - 1.7, 8.75, -5.85, 1.2, 1.6, 1.8, trim)])
     digits.append(P('thumb', (cx + 4.9, 13, -2), [C(cx + 3.95, 8.8, -3.6, 1.9, 5.8, 3.3, stone)], [thumb_tip]))
+    for digit in digits:
+        _turn_about(digit)                             # knuckles to the front, fingers and thumb curled behind
     return cubes, digits
 
 
@@ -1185,10 +1196,10 @@ def fist(animation):
                 out.append((t, kind, 0, 0, -9 * o))
             elif name.endswith('b'):
                 o, _ = opened(x, 48)
-                out.append((t, kind, 6 * o, 0, 0))
+                out.append((t, kind, -6 * o, 0, 0))
             else:
                 o, _ = opened(x, 42)
-                out.append((t, kind, 11 * o, 0, 0))                # the whole curled finger lifts, in one piece
+                out.append((t, kind, -11 * o, 0, 0))                # the whole curled finger lifts, in one piece
         tracks[name] = out
     return (length, loop, tracks)
 
