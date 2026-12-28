@@ -602,10 +602,15 @@ def murphy_gauntlet():
     stone, dark, gem, pale = M('8e8c82', 'stone'), M('34343f', 'stone'), M('48a0ff', 'glow'), M('d8f0ff', 'glow')
     m.box(0, -3, 0, 5.4, 5, 5.4, dark).box(0, 0.4, 0, 6.2, 1.2, 6.2, stone)
     m.box(0, 2, 0, 8, 7, 6, stone).box(0, 9, 0, 9, 1.4, 6.6, dark)
-    for x in (-3.3, -1.1, 1.1, 3.3):
-        m.box(x, 10.4, 0, 2, 4.4, 5, stone).box(x, 14.8, 0, 2, 1.6, 4.4, dark)
-        m.box(x, 11.6, 0, 1, 1, 5.6, gem, glow=True)
-    m.box(-5, 3, 0, 2.4, 3, 3.6, stone).tilt(-5.4, 6, 2, 3.6, 3, stone, 22.5)
+    nail = M('6e6c64', 'stone')
+    for x in (-3.3, -1.1, 1.1, 3.3):                       # a closed fist: knuckle, fold, tip turned back down
+        m.box(x, 10.4, -0.4, 2, 3.4, 5.4, stone).box(x, 11.5, -3.1, 1, 1, 0.3, gem, glow=True)
+        m.box(x, 13.8, 0.9, 1.96, 2, 6, stone)
+        m.box(x, 11.4, 4.2, 1.9, 2.4, 1.8, stone)
+        m.box(x, 10.4, 4.1, 1.4, 1.0, 1.5, nail)
+    m.box(-4.9, 4.4, 1.6, 1.9, 5.8, 3.2, stone)            # thumb, wrapped across the fingers
+    m.box(-2.4, 8.2, 4.3, 5.8, 2.1, 2.2, stone)
+    m.box(1.0, 8.45, 4.3, 1.2, 1.6, 1.8, nail)
     for z in (-3.2, 3.2):
         m.box(0, 3.4, z, 4.2, 4.2, 0.8, dark).box(0, 4.2, z * 1.12, 2.6, 2.6, 0.8, gem, glow=True)
         m.box(-0.5, 5.6, z * 1.2, 0.8, 0.8, 0.6, pale, glow=True)

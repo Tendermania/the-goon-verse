@@ -649,17 +649,19 @@ def quest_gauntlet(cx):
     cubes += gem(cx - 5.4, 12, -1, 0.6, 2.2, 2)
     for x, y in ((-4.35, 16.6), (4.05, 16.6), (-4.6, 11), (4.3, 11)):  # seams of light down the plates
         cubes.append(C(cx + x, y - 0.6, -3.2, 0.3, 2.6, 0.5, lamp))
-    digits = []
+    digits = []                                        # a closed fist: fingers curled forward, thumb across them
     for i, off in enumerate((-3.45, -1.15, 1.15, 3.45)):
         x = cx + off
-        tip = P(f'finger{i}b', (x, 5, -0.4), [C(x - 0.95, 2.2, -2.1, 1.9, 2.9, 3.4, dark),
-                                             C(x - 0.6, 1.3, -1.9, 1.2, 1.0, 1.6, trim)])
+        tip = P(f'finger{i}b', (x, 5.6, -2.3), [C(x - 0.95, 2.8, -2.3, 1.9, 2.9, 2.5, stone),
+                                             C(x - 0.7, 1.9, -2.1, 1.4, 1.0, 2.0, trim)], rot=(-145, 0, 0))
         digits.append(P(f'finger{i}', (x, 8.6, -0.4),
-                        [C(x - 1.05, 5, -2.3, 2.1, 3.7, 3.8, stone),
-                         C(x - 0.55, 6.6, -2.75, 1.1, 1.1, 0.5, lamp)], [tip]))
+                        [C(x - 1.05, 5.6, -2.4, 2.1, 3.1, 3.9, stone),
+                         C(x - 0.55, 6.6, -2.75, 1.1, 1.1, 0.5, lamp)], [tip], rot=(-10, 0, 0)))
     tx = cx + 4.6
-    digits.append(P('thumb', (tx, 12.4, -1.6), [C(tx - 0.6, 8.6, -3.4, 2.2, 4, 2.8, stone)],
-                    [P('thumbb', (tx + 0.5, 8.6, -2), [C(tx - 0.4, 6.2, -3.1, 1.8, 2.6, 2.4, dark)])]))
+    thumb_tip = P('thumbb', (tx + 0.4, 7.6, -5.0),
+                  [C(tx - 0.5, 3.4, -6.2, 1.8, 4.4, 2.0, stone), C(tx - 0.25, 2.4, -5.9, 1.3, 1.0, 1.5, trim)],
+                  rot=(0, 0, 82))
+    digits.append(P('thumb', (tx, 12.4, -1.6), [C(tx - 0.6, 6.8, -5.4, 2.2, 5.6, 2.6, stone)], [thumb_tip]))
     return cubes, digits
 
 
@@ -1165,6 +1167,34 @@ WAVE = (1.2, False, {
 STAGED = {'intro': INTRO, 'roar': ROAR, 'death': DEATH}
 
 
+def fist(animation):
+    """Finger tracks for a hand whose resting shape is a closed fist: a negative curl opens it from there."""
+    length, loop, tracks = animation
+    tracks = dict(tracks)
+
+    def opened(v, full):
+        return min(1.0, max(0.0, -v / full)), min(1.0, max(0.0, v / 90.0))   # (how open, how tightly clenched)
+    for name, keys in list(tracks.items()):
+        if not name.startswith(('finger', 'thumb')):
+            continue
+        out = []
+        for t, kind, x, y, z in keys:
+            if name == 'thumb':
+                o, _ = opened(x, 25)
+                out.append((t, kind, 12 * o, 0, 8 * o))
+            elif name == 'thumbb':
+                o, _ = opened(x, 31)
+                out.append((t, kind, 0, 0, -75 * o))
+            elif name.endswith('b'):
+                o, c = opened(x, 48)
+                out.append((t, kind, 138 * o - 5 * c, 0, 0))
+            else:
+                o, c = opened(x, 42)
+                out.append((t, kind, 12 * o - 4 * c, 0, 0))
+        tracks[name] = out
+    return (length, loop, tracks)
+
+
 # id -> (builder, atlas scale, animations)
 MODELS = {
     'nico_cockroach': (roach, 12, {'idle': IDLE, 'summon': SUMMON, 'eat': EAT, 'throw': THROW, 'quake': QUAKE, 'uppercut': UPPERCUT,
@@ -1193,14 +1223,14 @@ MODELS = {
     'bong_walker': (bong, 12, {'idle': (3.0, True, {'body': T((0, 0, 0, 0), (1.5, 0, -1, 0), (3, 0, 0, 0)),
                                                   'head': R((0, 0, 0, 0), (1, 4, 0, 6), (2, -3, 0, -6), (3, 0, 0, 0))})}),
     'murphyquest': (murphy, 12, {
-        'idle': flex(IDLE, 7, 14), 'attack': hands(PUNCH, (0, 0), (0.12, -28), (0.25, 82), (0.55, 88), (0.8, 0)),
-        'uppercut': hands(UPPERCUT, (0, 20), (0.55, 86), (0.7, 88), (0.95, -36), (1.3, 0)),
-        'dive': hands(DIVE, (0, 10), (0.3, -40), (0.55, 84), (0.65, 90), (1.15, 40), (1.7, 0)),
-        'charge': hands(CHARGE, (0, 0), (0.45, 70), (0.7, -34), (1.4, -44), (2.1, -48), (2.3, 78)),
-        'drag': hands(DRAG, (0, 62), (0.25, 70), (0.6, 58), (1.0, 72), (1.4, 60), (1.8, -40), (2.2, 0)),
-        'fly': hands(FLY, (0, 24), (0.2, 34), (0.4, 24), lag=0.0),
-        'laser': hands(LASER, (0, 0), (0.35, 75), (0.6, 80), (0.7, -38), (2.3, -30), (2.6, 0)),
-        'stagger': hands(STAGGER, (0, 0), (0.1, -45), (0.45, 34), (1.0, 16), (1.5, 0)), **STAGED}),
+        'idle': fist(flex(IDLE, 4, 0)), 'attack': fist(hands(PUNCH, (0, 0), (0.12, -28), (0.25, 82), (0.55, 88), (0.8, 0))),
+        'uppercut': fist(hands(UPPERCUT, (0, 20), (0.55, 86), (0.7, 88), (0.95, -36), (1.3, 0))),
+        'dive': fist(hands(DIVE, (0, 10), (0.3, -40), (0.55, 84), (0.65, 90), (1.15, 40), (1.7, 0))),
+        'charge': fist(hands(CHARGE, (0, 0), (0.45, 70), (0.7, -34), (1.4, -44), (2.1, -48), (2.3, 78))),
+        'drag': fist(hands(DRAG, (0, 62), (0.25, 70), (0.6, 58), (1.0, 72), (1.4, 60), (1.8, -40), (2.2, 0))),
+        'fly': fist(hands(FLY, (0, 24), (0.2, 34), (0.4, 24), lag=0.0)),
+        'laser': fist(hands(LASER, (0, 0), (0.35, 75), (0.6, 80), (0.7, -38), (2.3, -30), (2.6, 0))),
+        'stagger': fist(hands(STAGGER, (0, 0), (0.1, -45), (0.45, 34), (1.0, 16), (1.5, 0))), **STAGED}),
     'jagg': (jagg, 12, {'idle': IDLE, 'attack': PUNCH, 'uppercut': UPPERCUT, 'dive': DIVE, 'charge': CHARGE, 'drag': DRAG,
                        'throw': THROW, 'cast': CAST, 'curl': CURL, 'stagger': STAGGER,
                        'fly': FLY, 'laser': LASER, 'summon': SUMMON, **STAGED}),
