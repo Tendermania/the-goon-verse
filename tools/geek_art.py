@@ -46,7 +46,7 @@ def _lights(out):
 
 
 # MurphyQuest paints in a few flat tones; so does the suit: deep gap, plate, raised plate, lit bevel
-TONES = np.array(((11, 11, 17), (25, 24, 34), (41, 40, 54), (66, 64, 86)), np.float32)
+TONES = np.array(((19, 19, 26), (28, 27, 37), (41, 40, 54), (63, 61, 82)), np.float32)     # close steps: darks blend
 BOLT = np.array(((24, 70, 170), (46, 150, 255), (150, 226, 255), (58, 24, 130), (146, 62, 240), (214, 160, 255)),
                 np.float32)                                # dim, lit and hot, in blue then violet
 
@@ -70,7 +70,48 @@ def _plates(box, w, h):
     return _CACHE[key]
 
 
-def art(box, u0, u1, y0, y1, sides=None, edge=(1.14, 0.8), ppu=ART_PPU, shine=True):
+def stone(f):
+    """Stone grain on the suit's own pixels: mottled blocks, fine speckle, chipped pits with a lit edge under each."""
+    pit = f.rng.random((f.h, f.w)) < 0.06
+    grain = 1.0 + q._patches(f, 3, 0.2) + q._patches(f, 1, 0.1)
+    grain = np.where(pit, grain * 0.74, grain)
+    under = np.roll(pit, 1, 0)
+    under[0] = False
+    return np.where(under & ~pit, grain * 1.24, grain)
+
+
+def current(f, out, bolt_):
+    """The lightning in the seams: a white-hot spine, short forks, a two-step glow bleeding into the stone, and a
+    colour that slides between blue and violet as it travels."""
+    along = f.y + np.abs(f.x if f.side in ('front', 'back') else f.z) * 0.6
+    v = np.clip(np.sin(along * np.pi / 2.6) * 1.7, -1, 1)[..., None] * 0.5 + 0.5          # 0 blue .. 1 violet
+    dim, mid, hot = (BOLT[i] * (1 - v) + BOLT[i + 3] * v for i in range(3))
+
+    def shifted(m, dy, dx):
+        r = np.zeros_like(m)
+        h, w = m.shape
+        r[max(dy, 0):h + min(dy, 0), max(dx, 0):w + min(dx, 0)] = m[max(-dy, 0):h + min(-dy, 0), max(-dx, 0):w + min(-dx, 0)]
+        return r
+
+    pick = f.rng.random(bolt_.shape)
+    fork = np.zeros_like(bolt_)                                            # twigs jumping off the seam
+    for dx, lo in ((1, 0.0), (-1, 0.07)):
+        first = shifted(bolt_ & (pick >= lo) & (pick < lo + 0.045), -1, dx) & ~bolt_
+        fork |= first | (shifted(first, -1, dx) & ~bolt_)
+    lit_ = bolt_ | fork
+    near = ndimage.binary_dilation(lit_) & ~lit_
+    far = ndimage.binary_dilation(lit_, iterations=2) & ~lit_ & ~near
+    out[far] = out[far] * 0.82 + dim[far] * 0.18
+    out[near] = out[near] * 0.52 + dim[near] * 0.48
+    out[fork] = (dim * 0.35 + mid * 0.65)[fork]
+    out[bolt_] = mid[bolt_]
+    spine = bolt_ & ~shifted(bolt_, 0, 1)                                  # one bright thread along each seam
+    out[spine] = (hot * 0.55 + mid * 0.45)[spine]
+    node = spine & (pick > 0.86)
+    out[node] = (hot * 0.6 + 255 * 0.4)[node]
+
+
+def art(box, u0, u1, y0, y1, sides=None, edge=(1.12, 0.9), ppu=ART_PPU, shine=True):
     """Lay a sheet box over u0..u1 across, y0..y1 up. Side faces take `sides`; tops and bottoms are plate."""
     def fn(f):
         if f.side in ('top', 'bottom'):
@@ -86,18 +127,13 @@ def art(box, u0, u1, y0, y1, sides=None, edge=(1.14, 0.8), ppu=ART_PPU, shine=Tr
         rows = np.clip(((y1 - f.y) * ppu).astype(int), 0, high - 1)
         if not shine:
             out = _crop(b, wide, high)[rows, cols].copy()
+            out = np.where(out.mean(axis=2, keepdims=True) < 30, out * 0.5 + TONES[1] * 0.5, out) * stone(f)[..., None]
         else:
             tones, on, violet = _plates(b, wide, high)
             grain = speckle(f, 1.0)
-            out = TONES[tones[rows, cols]] * np.where(grain > 0.45, 1.09, np.where(grain < -0.45, 0.9, 1.0))[..., None]
+            out = TONES[tones[rows, cols]] * (np.where(grain > 0.45, 1.06, np.where(grain < -0.45, 0.94, 1.0)) * stone(f))[..., None]
             bolt_ = on[rows, cols]
-            # the current alternates: blue and violet take turns down every seam
-            v = np.mod(np.floor((f.y + np.abs(f.x if f.side in ('front', 'back') else f.z) * 0.6) / 2.6), 2) == 1
-            near = ndimage.binary_dilation(bolt_) & ~bolt_                       # the seam it sits in
-            out[near] = out[near] * 0.55 + BOLT[np.where(v, 3, 0)][near] * 0.45
-            out[bolt_] = BOLT[np.where(v, 4, 1)][bolt_]
-            hot = bolt_ & ((f.i * 7 + f.j * 3) % 6 == 0)
-            out[hot] = BOLT[np.where(v, 5, 2)][hot]
+            current(f, out, bolt_)
         if edge and f.h > 3:                                   # a lit top lip and a dark foot: crisp slabs
             out[0] *= edge[0]
             out[-1] *= edge[1]
@@ -223,8 +259,8 @@ def cape(f, inside=False):
             rim_ |= np.roll(bolt, (dy, dx), (0, 1))
         lay(rim_ & ~bolt, (14, 8, 32), False)                            # hard dark outline
         t = np.clip(y / 33, 0, 1)
-        fill = np.where((t < 0.34)[..., None], (84, 208, 255), np.where((t < 0.66)[..., None], (78, 142, 255),
-                                                                         (150, 84, 255))).astype(np.float32)
+        fill = np.stack([np.interp(t, (0.0, 0.5, 1.0), c) for c in ((88, 78, 150), (214, 142, 84), (255, 255, 255))],
+                        axis=2).astype(np.float32)               # one smooth fade: pale blue, blue, violet
         lit_ = bolt & ~np.roll(bolt, 1, 1)                               # a bright left edge
         # charged texture: grain, blocky mottling, slanted streaks of current and a shaded right side
         grain = speckle(f, 1.0)
@@ -259,7 +295,8 @@ def mantle(f):
 def plate(colour=PLATE, top=2.5):
     def fn(f):
         level = rim(f, lit(f, top, 0.5) + speckle(f, 0.22), 0.9, 1.0)
-        return rgba(tone(colour, level))
+        out = np.array(tone(colour, level)[..., :3], np.float32) * stone(f)[..., None]
+        return rgba(np.clip(out, 0, 255))
     return pix(fn)
 
 
@@ -417,7 +454,7 @@ def geek():
             C(-5, 12, -2.75, 10, 6, 5.5, chest, front=unprinted(chest), back=back),
             C(-5.2, 11.9, -2.95, 10.4, 1.4, 5.9, band('46454f', 2.3)),      # belt: dark grey, so it reads against the suit
             C(-1.1, 11.75, -3.2, 2.2, 1.7, 0.45, band(METAL))]
-    black = band(SUIT, 1.3)                                  # the yoke over the shoulders, black like the suit
+    black = plate(SUIT, 1.3)                                 # the yoke over the shoulders, black like the suit
     for x in (-6.45, 3.85):                                                                  # the draped collar
         body += [C(x, 22.6, -3.45, 2.6, 1.8, 6.9, black), C(x + 0.35, 21.7, -3.35, 1.9, 0.9, 6.7, black)]
     body += [C(-5.6, 21.6, 2.2, 11.2, 2.6, 1.5, black)]
