@@ -155,16 +155,28 @@ def emblem(paint):
 
 
 # ------------------------------------------------------------------ the cape
+# the bolt on the back, as corners in cape pixels: x from the middle, y from its top
+BOLT_SHAPE = ((2, 0), (10, 0), (3, 12), (9, 12), (-7, 33), (-2, 18), (-8, 18))
+
+
+def _inside(x, y, shape):
+    hit = np.zeros(x.shape, bool)
+    for (x0, y0), (x1, y1) in zip(shape, shape[1:] + shape[:1]):
+        if y0 != y1:
+            hit ^= ((y0 > y) != (y1 > y)) & (x < x0 + (y - y0) * (x1 - x0) / (y1 - y0))
+    return hit
+
+
 def cape(f, inside=False):
-    """Violet cloth in MurphyQuest's manner: broad stepped folds, a circuit-stitched border that glows, a falling
-    bolt and a saw-toothed hem."""
+    """Violet cloth with three soft folds, one glowing trim running round the sides and hem, and a single bolt that
+    shades from blue to violet."""
     h, w = f.h, f.w
     row, col = np.mgrid[0:h, 0:w]
     edge = np.minimum(col, w - 1 - col)
-    across = col - (w - 1) / 2
-    fold = np.sin(across * 0.62 + 0.7 * np.sign(across) * row / h)
-    level = 2.3 + np.select((fold > 0.55, fold < -0.6), (0.75, -0.85), 0.0) * np.clip(row / h * 2.2, 0.35, 1)
-    level = level - 0.6 * (row / h) + speckle(f, 0.2)
+    hem = h - 1 - row
+    across = (col - (w - 1) / 2) / max(w / 2, 1)
+    fold = np.cos(across * np.pi * 2.5)                                  # a ridge down the middle and near each side
+    level = 2.15 + np.select((fold > 0.6, fold < -0.6), (0.5, -0.6), 0.0) - 0.7 * (row / h) + speckle(f, 0.12)
     if inside:
         return rgba(tone('1c0b48', level - 0.3))
     out = np.array(tone(CAPE, level)[..., :3], np.float32)
@@ -173,31 +185,45 @@ def cape(f, inside=False):
     def lay(mask, colour, shine=True):
         out[mask] = colour
         if shine:
-            glow[mask] = tuple(colour) + (255,)
+            glow[mask] = np.concatenate([colour[mask] if np.ndim(colour) == 3 else np.broadcast_to(colour, (mask.sum(), 3)),
+                                         np.full((mask.sum(), 1), 255)], 1)
 
-    hem = h - 1 - row
-    point = 1 + np.abs((col % 6) - 3)
-    teeth = hem < point                                                 # dark points cut up into the foot
-    lay(teeth, (14, 8, 30), False)
-    lay(hem == point, (146, 62, 240))
     if w > 20 and h > 40:
-        body = ~teeth & (hem > 6) & (row > 7)
-        lay((edge == 1) & body, (112, 44, 214))                         # side stitching
-        lay((edge == 3) & (row % 12 < 7) & body, (46, 150, 255))        # circuit runs, each ending in a pad
-        lay((edge >= 3) & (edge < 6) & (row % 12 == 6) & body, (46, 150, 255))
-        lay((edge >= 5) & (edge < 7) & (row % 12 >= 6) & (row % 12 < 8) & body, (150, 226, 255))
-        x = (w - 1) // 2 + 2                                            # one long bolt down the back
-        for j, step in enumerate((0, -1, -1, -1, 0, 1, 1, 0, -1, -1, -1, -1, 0, 1, 1, 1, 0, -1, -1, -1, 0, 1,
-                                  1, 0, -1, -1, -1, 0, 1, 1, 0, -1, -1, -1, 0, 1)):
-            x += step
-            y = 14 + j
-            if y < h - 8:
-                lay((row == y) & (col >= x - 1) & (col <= x), (70, 200, 255) if (j // 6) % 2 == 0 else (164, 84, 255))
-                if 9 <= j < 17:
-                    lay((row == y) & (col == x + 2 + (j - 9) // 2), (176, 100, 255))
-                if 22 <= j < 29:
-                    lay((row == y) & (col == x - 3 - (j - 22) // 2), (176, 100, 255))
+        lay((edge == 0) | (hem == 0), (16, 8, 36), False)                # a dark rolled edge
+        down = np.clip(row / h, 0, 1)[..., None]
+        trim = np.array((72, 140, 255)) * (1 - down) + np.array((150, 62, 240)) * down
+        frame = ((edge == 2) & (hem >= 2)) | ((hem == 2) & (edge >= 2))
+        out[frame] = trim[frame]
+        glow[frame, :3] = trim[frame]
+        glow[frame, 3] = 255
+        x, y = col + 0.5 - w / 2, row + 0.5 - 15
+        bolt = _inside(x, y, BOLT_SHAPE)
+        rim_ = np.zeros((h, w), bool)
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)):
+            rim_ |= np.roll(bolt, (dy, dx), (0, 1))
+        lay(rim_ & ~bolt, (14, 8, 32), False)                            # hard dark outline
+        t = np.clip(y / 33, 0, 1)
+        fill = np.where((t < 0.34)[..., None], (84, 208, 255), np.where((t < 0.66)[..., None], (78, 142, 255),
+                                                                         (150, 84, 255))).astype(np.float32)
+        lit_ = bolt & ~np.roll(bolt, 1, 1)                               # a bright left edge
+        out[bolt] = fill[bolt]
+        out[lit_] = np.minimum(fill[lit_] * 0.45 + 150, 255)
+        glow[bolt, :3] = out[bolt]
+        glow[bolt, 3] = 255
     return rgba(out, glow=glow)
+
+
+def mantle(f):
+    """The fold of cloth over the shoulders: plain, darker towards its foot, with the trim along the bottom."""
+    row = np.mgrid[0:f.h, 0:f.w][0]
+    level = 2.35 - 0.8 * row / max(f.h - 1, 1) + speckle(f, 0.12)
+    if f.side == 'top':
+        level = level + 0.25
+    out = np.array(tone(CAPE, level)[..., :3], np.float32)
+    if f.wall and f.h > 4:
+        out[f.h - 2] = (122, 66, 220)
+        out[f.h - 1] = (16, 8, 36)
+    return rgba(out)
 
 
 # ------------------------------------------------------------------ cloth, seams and plate
@@ -367,8 +393,8 @@ def geek():
         body += [C(x, 22.6, -3.45, 2.6, 1.8, 6.9, purple), C(x + 0.35, 21.7, -3.35, 1.9, 0.9, 6.7, purple)]
     body += [C(-5.6, 21.6, 2.2, 11.2, 2.6, 1.5, cloth())]
     drape, lining = pix(cape), pix(lambda f: cape(f, inside=True))
-    cape_ = P('cape', (0, 23, 3), [C(-6.6, 3, 3.05, 13.2, 19.45, 0.8, cloth(folds=True), front=lining, back=drape),
-                                   C(-6.9, 19.6, 2.95, 13.8, 3.3, 1.3, cloth(top=2.9))])
+    cape_ = P('cape', (0, 23, 3), [C(-6.6, 3, 3.05, 13.2, 19.45, 0.8, cloth(top=1.8), front=lining, back=drape),
+                                   C(-6.9, 19.6, 2.95, 13.8, 3.3, 1.3, pix(mantle))])
 
     arms = []
     for side, sx in (('right', -1), ('left', 1)):
