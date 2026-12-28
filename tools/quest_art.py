@@ -20,12 +20,13 @@ SKIN, HAIR, SUIT, BLACK = '885842', '0d0c0e', '4a484e', '101012'
 PANTS, TRIM = '141416', '2b2b30'
 BLUE = '1650a8'
 LIFT = 4                                # how much longer the legs are than the old skeleton's
+DROP = 1.0                              # the head sits straight on the torso, with no neck
 
 
 def _above(fn):
     """Upper-body painters are drawn in the old coordinates, before the legs were lengthened."""
     def painted(f):
-        f.y = f.y - LIFT
+        f.y = f.y - LIFT + f.cube.mat.get('drop', 0)     # the head is painted where it was built
         return fn(f)
     return painted
 
@@ -42,6 +43,7 @@ def _raise(part):
 def curl(f):
     """One tight curl: dark crevices, a small lit crescent, each clump its own shade."""
     (ox, oy, oz) = (float(v) for v in f.cube.o)
+    oy += f.cube.mat.get('drop', 0)
     shade = (int(abs(ox * 7 + oy * 13 + oz * 5)) % 3 - 1) * 0.38
     level = np.full((f.h, f.w), 1.35 + shade) + speckle(f, 0.4)
     step = 3
@@ -294,7 +296,7 @@ def scar_x(y):
 
 def _scar_over(f, out):
     """Lay the scar on top of the glasses; returns the pixels it covers."""
-    y = f.y - LIFT
+    y = f.y - LIFT + f.cube.mat.get('drop', 0)
     mask = (np.abs(f.x - scar_x(y)) < 0.2) & (y > 34.2) & (y < 37.4) if f.side == 'front' \
         else np.zeros((f.h, f.w), bool)
     out[mask] = np.where(((f.j % 3) == 0)[..., None], (150, 62, 88), (178, 86, 108))[mask]
@@ -569,6 +571,16 @@ def _gauntlet_cubes(parts):
         yield from _gauntlet_cubes(p.children)
 
 
+def _lower(part):
+    """Set the head down on the shoulders."""
+    part.pivot = (part.pivot[0], part.pivot[1] - DROP, part.pivot[2])
+    for c in part.cubes:
+        c.o = (c.o[0], c.o[1] - DROP, c.o[2])
+        c.mat['drop'] = DROP
+    for child in part.children:
+        _lower(child)
+
+
 def skin_art(fn, ppu):
     out = pix(_above(fn), ppu)
     out['exact'] = True
@@ -578,8 +590,7 @@ def skin_art(fn, ppu):
 def quest():
     tunic, black = pix(_above(suit)), pix(_above(strap))
     body = [C(-10, 22, -5, 20, 8, 10, tunic, inflate=0.2),
-            C(-7.5, 17, -4, 15, 5, 8, tunic), C(-6.1, 13.05, -3.62, 12.2, 3.95, 7.24, pix(_above(lower_suit))),
-            C(-2.2, 30.6, -3.2, 4.4, 1.6, 6.0, pix(_above(neck)))]
+            C(-7.5, 17, -4, 15, 5, 8, tunic), C(-6.1, 13.05, -3.62, 12.2, 3.95, 7.24, pix(_above(lower_suit)))]
     # belt, with a pouch and a blue stone at each hip, front and back
     body.append(C(-6.35, 14.9, -3.95, 12.7, 2.3, 7.9, pix(_above(belt))))
     for x in (-6.7, 4.3):
@@ -610,6 +621,7 @@ def quest():
 
     parts = [P('body', (0, 13, 0), body, [_head()] + arms)]
     _raise(parts[0])
+    _lower(next(c for c in parts[0].children if c.name == 'head'))
     legs = pix(pants)
     for side, sx in (('right', -1), ('left', 1)):
         def at(x, w):
