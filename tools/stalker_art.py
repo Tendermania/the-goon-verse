@@ -410,7 +410,7 @@ def _murphy():
 
 # blood from under the lenses: (left edge, width, lowest point).  A heavy stream thins as it falls, with a finer
 # thread or two beside it; no two are alike and the sides do not mirror.
-DRIPS = ((-2.6, 0.4, 25.4), (-1.6, 0.2, 26.2), (-3.4, 0.2, 26.4), (2.0, 0.6, 26.2), (2.8, 0.2, 25.2))
+DRIPS = ((-2.6, 0.4, 25.4), (-1.6, 0.2, 26.2), (-3.4, 0.2, 26.4), (2.0, 0.4, 25.9), (2.8, 0.4, 26.0))
 BLOOD = (120, 2, 10)
 
 
@@ -422,7 +422,7 @@ def blood(x, y, top):
     col = np.floor((x + 4) * MURPHY_PPU).astype(int)
     for left, wide, end in DRIPS:
         first = int(round((left + 4) * MURPHY_PPU))
-        blunt = wide > 0.5                                              # the short thick one keeps its width
+        blunt = left == 2.8                                             # the short thick one keeps its width
         neck = end if blunt else end + (26.8 - end) * 0.55
         cells = (col >= first) & (col < first + round(wide * MURPHY_PPU)) & (y >= neck)
         cells |= (col == first) & (y < neck) & (y >= end)
