@@ -405,9 +405,9 @@ def _murphy():
                 a[line + 1, c] = (170, 102, 86)                               # lower lip
         for c in (15, 18, 21, 24):                                            # sewn shut: thread across both lips
             line = smile(c)
-            a[line - 2:line + 3, c] = (20, 12, 12)
+            a[line - 2:line + 3, c] = a[line - 2:line + 3, c] * 0.55 + np.array((20, 12, 12)) * 0.45      # faint
             for r in (line - 2, line + 2):                                    # the raw, pulled holes
-                a[r, c] = (84, 14, 16)
+                a[r, c] = a[r, c] * 0.7 + np.array((84, 14, 16)) * 0.3
         _SHEET['murphy'] = np.clip(a, 0, 255)
         _SHEET['tan'] = tan
     return _SHEET['murphy']
