@@ -417,10 +417,10 @@ def geek():
             C(-5, 12, -2.75, 10, 6, 5.5, chest, front=unprinted(chest), back=back),
             C(-5.2, 11.9, -2.95, 10.4, 1.4, 5.9, band('46454f', 2.3)),      # belt: dark grey, so it reads against the suit
             C(-1.1, 11.75, -3.2, 2.2, 1.7, 0.45, band(METAL))]
-    purple = cloth(top=2.7)
+    black = band(SUIT, 1.3)                                  # the yoke over the shoulders, black like the suit
     for x in (-6.45, 3.85):                                                                  # the draped collar
-        body += [C(x, 22.6, -3.45, 2.6, 1.8, 6.9, purple), C(x + 0.35, 21.7, -3.35, 1.9, 0.9, 6.7, purple)]
-    body += [C(-5.6, 21.6, 2.2, 11.2, 2.6, 1.5, cloth())]
+        body += [C(x, 22.6, -3.45, 2.6, 1.8, 6.9, black), C(x + 0.35, 21.7, -3.35, 1.9, 0.9, 6.7, black)]
+    body += [C(-5.6, 21.6, 2.2, 11.2, 2.6, 1.5, black)]
     drape, lining = pix(cape), pix(lambda f: cape(f, inside=True))
     cape_ = P('cape', (0, 23, 3), [C(-6.6, 3, 3.05, 13.2, 19.45, 0.8, cloth(top=1.8), front=lining, back=drape),
                                    C(-6.9, 19.6, 2.95, 13.8, 3.3, 1.3, pix(mantle))])
