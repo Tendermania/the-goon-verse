@@ -89,7 +89,7 @@ def _cloth_level(f, top=2.25, span=(8.0, 32.0)):
     if f.wall:
         level = top - 0.8 * np.clip((span[1] - f.y) / (span[1] - span[0]), 0, 1)
     if f.side == 'top':
-        level = level + 0.45
+        level = level - 0.3                                        # tops sit a shade deeper
     if f.side == 'bottom':
         level = level - 1.1
     if f.side in ('left', 'right'):
