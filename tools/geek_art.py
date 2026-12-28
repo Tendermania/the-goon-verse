@@ -181,9 +181,9 @@ def _inside(x, y, shape):
 
 def weave(f, row, col):
     """Cloth grain on the cape's own pixels: a twill, worn patches and a few short creases."""
-    twill = np.where(np.mod(row + col, 4) == 0, -0.55, 0.0) + np.where((np.mod(row - col, 4) == 0) & (row % 2 == 0), 0.45, 0.0)
+    twill = np.where(np.mod(row + col, 4) == 0, -0.3, 0.0) + np.where((np.mod(row - col, 4) == 0) & (row % 2 == 0), 0.18, 0.0)
     crease = (np.mod(row * 3 + (col // 5) * 17, 37) == 0) & (np.mod(col, 5) != 0)
-    return twill + q._patches(f, 3, 0.36) + np.where(crease, -0.75, 0.0) + np.where(np.roll(crease, 1, 0), 0.5, 0.0)
+    return twill + q._patches(f, 3, 0.18) + np.where(crease, -0.42, 0.0) + np.where(np.roll(crease, 1, 0), 0.24, 0.0)
 
 
 def cape(f, inside=False):
@@ -195,7 +195,7 @@ def cape(f, inside=False):
     hem = h - 1 - row
     across = (col - (w - 1) / 2) / max(w / 2, 1)
     fold = np.cos(across * np.pi * 2.5)                                  # a ridge down the middle and near each side
-    level = 2.15 + np.select((fold > 0.6, fold < -0.6), (0.5, -0.6), 0.0) - 0.7 * (row / h) + speckle(f, 0.22)
+    level = 2.15 + np.select((fold > 0.6, fold < -0.6), (0.5, -0.6), 0.0) - 0.7 * (row / h) + speckle(f, 0.13)
     level = level + weave(f, row, col)
     if inside:
         return rgba(tone('1c0b48', level - 0.3))
@@ -226,6 +226,15 @@ def cape(f, inside=False):
         fill = np.where((t < 0.34)[..., None], (84, 208, 255), np.where((t < 0.66)[..., None], (78, 142, 255),
                                                                          (150, 84, 255))).astype(np.float32)
         lit_ = bolt & ~np.roll(bolt, 1, 1)                               # a bright left edge
+        # charged texture: grain, blocky mottling, slanted streaks of current and a shaded right side
+        grain = speckle(f, 1.0)
+        shade = np.where(grain > 0.4, 1.14, np.where(grain < -0.4, 0.82, 1.0))
+        shade = shade * (1.0 + q._patches(f, 2, 0.16))
+        shade = np.where(np.mod(row + col // 2, 6) == 0, shade * 0.8, shade)
+        fill = np.clip(fill * shade[..., None], 0, 255)
+        streak = (np.mod(col * 2 + row, 11) == 0) & (np.mod(row, 7) < 4)
+        fill[streak] = fill[streak] * 0.45 + 140
+        fill[bolt & ~np.roll(bolt, -1, 1)] *= 0.68
         out[bolt] = fill[bolt]
         out[lit_] = np.minimum(fill[lit_] * 0.45 + 150, 255)
         glow[bolt, :3] = out[bolt]
