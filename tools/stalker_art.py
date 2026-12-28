@@ -385,27 +385,20 @@ def _murphy():
         put(31, 32, 15, 18, tan * 0.36)
         shade(30, 31, 14, 16, 0.78)
         shade(31, 32, 18, 20, 0.7)
-        # an evil grin: the mouth runs wide and hooks up at the corners, teeth bared, the goatee drawn out round it
+        # moustache, running down both sides into the goatee
         beard = q.beard_colour(x, y, -4.0) * (1.5, 1.2, 1.1)                     # his is a very dark brown
-        hairy = (((row == 33) & (edge >= 14)) | ((row == 34) & (edge >= 13))
-                 | ((row == 35) & (edge >= 12) & (edge < 16))
-                 | ((row >= 35) & (row < 43) & (edge >= 8) & (edge < 10))       # goatee sides, outside the grin
-                 | ((row >= 42) & (row < 44) & (edge >= 9))                     # chin
-                 | ((row == 44) & (edge >= 11))
-                 | ((row >= 41) & (row < 42) & (edge >= 18)))                   # soul patch
+        hairy = (((row == 33) & (edge >= 15)) | ((row == 34) & (edge >= 13))
+                 | ((row == 35) & (edge >= 11))
+                 | ((row >= 36) & (row < 43) & (edge >= 11) & (edge < 13))     # thin sides of the goatee
+                 | ((row >= 41) & (row < 42) & (edge >= 18))                    # soul patch
+                 | ((row == 43) & (edge >= 11)) | ((row == 44) & (edge >= 13)))  # rounded chin
         a[hairy] = beard[hairy]
-        lip = np.select((edge < 10, edge < 11, edge < 12, edge < 14, edge < 17), (99, 33, 34, 35, 36), 36)
-        deep = np.select((edge < 10, edge < 11, edge < 12, edge < 14, edge < 17), (0, 1, 2, 3, 3), 3)
-        inside = (row > lip) & (row <= lip + deep)
-        a[row == lip] = (58, 20, 18)                                           # the upper lip's hard edge
-        a[inside] = (30, 6, 8)
-        teeth = inside & (row <= lip + 2) & (edge >= 12)
-        a[teeth] = np.where(((col % 3) == 0)[..., None], np.array((150, 134, 112)), np.array((226, 214, 188)))[teeth]
-        a[teeth & (row == lip + 2) & (((col + 1) % 3) == 0)] = (30, 6, 8)        # points along the bite
-        under = (row == lip + deep + 1) & (edge >= 11)
-        a[under] = (150, 78, 66)                                               # lower lip
-        for r, e in ((32, 8), (33, 9)):                                        # creases where the corners pull up
-            a[(row == r) & (edge == e)] = tan * 0.62
+        # a closed, knowing smirk kept wholly inside the goatee: the mouth line hooks up at its corners
+        a[(row == 36) & (edge >= 15)] = (128, 70, 62)                                   # upper lip
+        a[(row == 37) & (edge >= 15)] = (44, 16, 16)                                    # the line of the mouth
+        a[(row == 36) & (edge >= 13) & (edge < 15)] = (44, 16, 16)                      # corners turned up
+        a[(row == 36) & (edge == 13) & (col < 20)] = (84, 44, 36)                       # one side hooks higher
+        a[(row == 38) & (edge >= 15)] = (170, 104, 86)                                  # lower lip
         _SHEET['murphy'] = np.clip(a, 0, 255)
         _SHEET['tan'] = tan
     return _SHEET['murphy']

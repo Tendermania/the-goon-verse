@@ -90,7 +90,9 @@ def art(box, u0, u1, y0, y1, sides=None, edge=(1.14, 0.8), ppu=ART_PPU, shine=Tr
             tones, on, violet = _plates(b, wide, high)
             grain = speckle(f, 1.0)
             out = TONES[tones[rows, cols]] * np.where(grain > 0.45, 1.09, np.where(grain < -0.45, 0.9, 1.0))[..., None]
-            bolt_, v = on[rows, cols], violet[rows, cols]
+            bolt_ = on[rows, cols]
+            # the current alternates: blue and violet take turns down every seam
+            v = np.mod(np.floor((f.y + np.abs(f.x if f.side in ('front', 'back') else f.z) * 0.6) / 2.6), 2) == 1
             near = ndimage.binary_dilation(bolt_) & ~bolt_                       # the seam it sits in
             out[near] = out[near] * 0.55 + BOLT[np.where(v, 3, 0)][near] * 0.45
             out[bolt_] = BOLT[np.where(v, 4, 1)][bolt_]
@@ -153,14 +155,9 @@ def emblem(paint):
 
 
 # ------------------------------------------------------------------ the cape
-# the laptop crest, drawn pixel by pixel, with a bolt on its screen
-CREST = ('..1111111111..', '.11........11.', '.11......22.1.', '.11.....22..1.', '.11....22...1.',
-         '.11...2222..1.', '.11.....22..1.', '.11....22...1.', '.111111111111.', '11111111111111', '.111111111111.')
-
-
 def cape(f, inside=False):
-    """Violet cloth in MurphyQuest's manner: broad stepped folds, a circuit-stitched border that glows, his crest
-    between the shoulders, a falling bolt and a saw-toothed hem."""
+    """Violet cloth in MurphyQuest's manner: broad stepped folds, a circuit-stitched border that glows, a falling
+    bolt and a saw-toothed hem."""
     h, w = f.h, f.w
     row, col = np.mgrid[0:h, 0:w]
     edge = np.minimum(col, w - 1 - col)
@@ -189,24 +186,17 @@ def cape(f, inside=False):
         lay((edge == 3) & (row % 12 < 7) & body, (46, 150, 255))        # circuit runs, each ending in a pad
         lay((edge >= 3) & (edge < 6) & (row % 12 == 6) & body, (46, 150, 255))
         lay((edge >= 5) & (edge < 7) & (row % 12 >= 6) & (row % 12 < 8) & body, (150, 226, 255))
-        top, left = 14, (w - len(CREST[0])) // 2       # clear of the hood that covers the shoulders
-        hexagon = np.abs(across) + np.abs(row - (top + 5)) * 1.1
-        lay(hexagon < 13, (22, 10, 54), False)
-        lay((hexagon >= 11.8) & (hexagon < 13), (146, 62, 240))
-        for j, line in enumerate(CREST):
-            for i, bit in enumerate(line):
-                if bit != '.':
-                    colour = (232, 238, 255) if bit == '1' else (70, 200, 255)
-                    out[top + j, left + i] = colour
-                    glow[top + j, left + i] = colour + (255,)
-        x = (w - 1) // 2 + 1                                            # the bolt falling toward the hem
-        for j, step in enumerate((0, -1, -1, -1, 0, 1, 1, 0, -1, -1, -1, -1, 0, 1, 1, 1, 0, -1, -1, -1, 0, 1)):
+        x = (w - 1) // 2 + 2                                            # one long bolt down the back
+        for j, step in enumerate((0, -1, -1, -1, 0, 1, 1, 0, -1, -1, -1, -1, 0, 1, 1, 1, 0, -1, -1, -1, 0, 1,
+                                  1, 0, -1, -1, -1, 0, 1, 1, 0, -1, -1, -1, 0, 1)):
             x += step
-            y = top + 19 + j
+            y = 14 + j
             if y < h - 8:
-                lay((row == y) & (col >= x - 1) & (col <= x), (70, 200, 255))
+                lay((row == y) & (col >= x - 1) & (col <= x), (70, 200, 255) if (j // 6) % 2 == 0 else (164, 84, 255))
                 if 9 <= j < 17:
                     lay((row == y) & (col == x + 2 + (j - 9) // 2), (176, 100, 255))
+                if 22 <= j < 29:
+                    lay((row == y) & (col == x - 3 - (j - 22) // 2), (176, 100, 255))
     return rgba(out, glow=glow)
 
 
