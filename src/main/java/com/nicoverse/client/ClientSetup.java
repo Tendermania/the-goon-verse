@@ -1,6 +1,7 @@
 package com.nicoverse.client;
 
 // Keep the scale values in step with entity sizes in Reg.
+import com.nicoverse.entity.MurphyQuest;
 import com.nicoverse.Nicoverse;
 import com.nicoverse.Reg;
 import com.nicoverse.client.model.*;
@@ -58,8 +59,12 @@ public final class ClientSetup {
                 ChillPupData.ANIMATIONS, ChillPupData.GLOW, 0.95F));
         e.registerEntityRenderer(Reg.BONG_WALKER.get(), c -> new NicoRenderer<>(c, "bong_walker", layer("bong_walker"),
                 BongWalkerData.ANIMATIONS, BongWalkerData.GLOW, 1.0F));
-        e.registerEntityRenderer(Reg.MURPHYQUEST.get(), c -> new NicoRenderer<>(c, "murphyquest", layer("murphyquest"),
-                MurphyquestData.ANIMATIONS, MurphyquestData.GLOW, 1.35F));
+        e.registerEntityRenderer(Reg.MURPHYQUEST.get(), c -> new NicoRenderer<MurphyQuest>(c, "murphyquest", layer("murphyquest"),
+                MurphyquestData.ANIMATIONS, MurphyquestData.GLOW, 1.35F) {
+            {
+                addLayer(new GogglesArcLayer<>(this));
+            }
+        });
         e.registerEntityRenderer(Reg.JAGG.get(), c -> new NicoRenderer<>(c, "jagg", layer("jagg"),
                 JaggData.ANIMATIONS, JaggData.GLOW, 1.55F));
         e.registerEntityRenderer(Reg.FUSE_FIEND.get(), c -> new NicoRenderer<>(c, "fuse_fiend", layer("fuse_fiend"),
