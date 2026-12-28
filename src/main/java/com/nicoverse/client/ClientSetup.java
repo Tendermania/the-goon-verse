@@ -3,6 +3,7 @@ package com.nicoverse.client;
 // Keep the scale values in step with entity sizes in Reg.
 import com.nicoverse.entity.GeekSquad;
 import com.nicoverse.entity.MurphyQuest;
+import com.nicoverse.entity.NightStalker;
 import com.nicoverse.Nicoverse;
 import com.nicoverse.Reg;
 import com.nicoverse.client.model.*;
@@ -58,8 +59,12 @@ public final class ClientSetup {
                 addLayer(new GogglesArcLayer<>(this, "geek_squad"));
             }
         });
-        e.registerEntityRenderer(Reg.NIGHT_STALKER.get(), c -> new NicoRenderer<>(c, "night_stalker", layer("night_stalker"),
-                NightStalkerData.ANIMATIONS, NightStalkerData.GLOW, 1.15F));
+        e.registerEntityRenderer(Reg.NIGHT_STALKER.get(), c -> new NicoRenderer<NightStalker>(c, "night_stalker", layer("night_stalker"),
+                NightStalkerData.ANIMATIONS, NightStalkerData.GLOW, 1.15F) {
+            {
+                addLayer(new GogglesArcLayer<>(this, "night_stalker", -4.05F, true));   // inside the frames
+            }
+        });
         e.registerEntityRenderer(Reg.CHILL_PUP.get(), c -> new NicoRenderer<>(c, "chill_pup", layer("chill_pup"),
                 ChillPupData.ANIMATIONS, ChillPupData.GLOW, 0.95F));
         e.registerEntityRenderer(Reg.BONG_WALKER.get(), c -> new NicoRenderer<>(c, "bong_walker", layer("bong_walker"),

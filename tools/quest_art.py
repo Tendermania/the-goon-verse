@@ -368,8 +368,8 @@ def _portrait(geek=False):
         brows = (row >= 10) & (row < 16) & (dim < 0.55)      # nothing stray above them
         nostril = (row >= 24) & (row < 27) & (edge >= 16) & (dim < 0.6)
         mouth = (row >= 26) & (row < 37) & (edge >= 12)
-        for mask in (brows, nostril):                  # the mouth is drawn clean below, not copied off the art
-            a[mask] = art[mask]
+        a[brows] = art[brows]                          # the nose and mouth are drawn clean below
+        a[(row == 25) & (edge >= 16) & (edge < 18)] = tan * 0.66          # two nostrils
         # one beard shape for both Murphys: a slim line up the jaw, moustache and goatee
         import geek_art  # late: geek_art builds on this module
         geek_art._portrait()
@@ -381,9 +381,11 @@ def _portrait(geek=False):
         a[30, 19:21] = (112, 58, 52)                                     # the dip in the upper lip
         lips = (row >= 30) & (row < 34) & (edge >= np.select((row == 31, row == 32), (16, 17), 18))
         soul = (row >= 35) & (row < 37) & (edge >= 18)
-        # one solid moustache that thins outward and drops into the goatee at both corners
-        tache = (((row == 27) & (edge >= 17)) | ((row == 28) & (edge >= 15)) | ((row == 29) & (edge >= 14))
-                 | ((row >= 30) & (row < 36) & (edge >= 13) & (edge < 15)))
+        # one thick moustache sitting on the lip, its ends drooping straight into the goatee
+        tache = (((row == 27) & (edge >= 14)) | ((row >= 28) & (row < 30) & (edge >= 13))      # flat, not arched
+                 | ((row >= 30) & (row < 34) & (edge >= 13) & (edge < 16))        # full round the mouth corners
+                 | ((row >= 34) & (row < 36) & (edge >= 13) & (edge < 15)))
+        inside |= (row >= 26) & (row < 30) & (edge >= 12)                # and none of the Geek's tufts above it
         beard = (geek_art._CACHE['beard'] & ~inside) | tache | soul
         beard &= ~lips
         if geek:                                  # moustache, a line round each corner of the mouth, goatee

@@ -419,6 +419,16 @@ def blood(x, y, top):
     return mask, out
 
 
+def spectacle(f):
+    """The black frame, one even tone with a lit top edge so joins do not show."""
+    level = np.full((f.h, f.w), 1.8)
+    if f.side == 'top':
+        level += 0.5
+    elif f.side == 'bottom':
+        level -= 0.6
+    return rgba(tone('17161c', level))
+
+
 def blood_wet(f):
     """The same blood where it crosses the frames."""
     return rgba(np.full((f.h, f.w, 3), BLOOD, np.float32))
@@ -668,17 +678,18 @@ def stalker():
     head_c = [C(-4, 24, -4, 8, 9, 7, hair, front=pix(face, MURPHY_PPU), bottom=flesh,
                 left=pix(side_head, MURPHY_PPU), right=pix(side_head, MURPHY_PPU))]
     head_c += [C(sx, 26.0, -0.8, 0.75, 2.5, 1.5, pix(ear, FACE_PPU)) for sx in (-4.65, 3.9)]
-    frame, edge = leather('17161c', stitch=False), -4.3
-    head_c.append(C(-4.2, 28.9, edge, 8.4, 0.45, 0.35, frame))
-    for x0 in (-4.2, 0.3):
-        head_c += [C(x0, 26.85, edge, 3.9, 0.45, 0.35, frame),
-                   C(x0, 27.2, edge + 0.02, 0.45, 1.85, 0.33, frame), C(x0 + 3.45, 27.2, edge + 0.02, 0.45, 1.85, 0.33, frame)]
+    frame, edge = pix(spectacle, MURPHY_PPU), -4.3
+    head_c.append(C(-4.4, 28.8, edge, 8.8, 0.6, 0.4, frame))                        # one brow bar, hinge to hinge
+    for x0 in (-4.4, 0.2):
+        head_c.append(C(x0, 26.8, edge, 4.2, 0.4, 0.4, frame))                      # lower rim
+        head_c += [C(x0 + dx, 27.2, edge, 0.6, 1.6, 0.4, frame) for dx in (0, 3.6)]  # posts, rim to brow bar
+    head_c.append(C(-0.2, 28.2, edge, 0.4, 0.6, 0.4, frame))                        # bridge
+    head_c += [C(x, 28.8, edge + 0.4, 0.45, 0.6, 3.3, frame) for x in (-4.4, 3.95)]  # arms, out of the brow bar
+    # the streaks cross the front of the lower rim, then drop back under it onto the face
     for col, _ in DRIPS:
         x = -4 + col / MURPHY_PPU
-        head_c += [C(x, 26.85, edge - 0.03, 0.2, 0.45, 0.03, pix(blood_wet, MURPHY_PPU)),
-                   C(x, 26.65, edge - 0.03, 0.2, 0.2, -4.0 - edge + 0.03, pix(blood_wet, MURPHY_PPU))]
-    head_c += [C(-0.3, 28.35, edge + 0.02, 0.6, 0.7, 0.33, frame),
-               C(-4.4, 28.45, -4.29, 0.48, 0.55, 3.69, frame), C(3.92, 28.45, -4.29, 0.48, 0.55, 3.69, frame)]
+        head_c += [C(x, 26.8, edge - 0.03, 0.2, 0.4, 0.03, pix(blood_wet, MURPHY_PPU)),
+                   C(x, 26.6, edge - 0.03, 0.2, 0.2, -4.0 - edge + 0.03, pix(blood_wet, MURPHY_PPU))]
     head_c += [C(-5, 26, 0.6, 1, 4.7, 2.7, hair), C(4, 26, 0.6, 1, 4.7, 2.7, hair),
                C(-4.67, 28.67, -0.8, 0.67, 2, 1.67, hair), C(4.0, 28.67, -0.8, 0.67, 2, 1.67, hair),  # over the ears
                C(-3.6, 24.7, 3, 7.2, 6, 0.8, hair), C(-4.45, 25.8, 2.9, 8.9, 3.9, 0.75, hair)]
