@@ -125,7 +125,7 @@ def emblem(paint):
         dx = np.abs(col - mid)
         half = np.minimum(13.5, 9.5 + np.minimum(row, h - 1 - row))        # chamfered corners
         field = dx <= half
-        out[field, :3] = out[field, :3] * 0.3 + np.array((17, 15, 28)) * 0.7
+        out[field, :3] = (17, 15, 28)                                          # solid: none of the old art shows through
         glow[field] = 0
         rim_ = field & ((dx > half - 1) | (row == 0) | (row == h - 1))
         tint = np.clip(row / (h - 1), 0, 1)[..., None]
@@ -147,6 +147,21 @@ def emblem(paint):
         top = (h - 11) // 2                                                  # the two words, centred in the badge
         stamp([FONT[c] for c in 'GEEK'], top, white)
         stamp([FONT[c] for c in 'SQUAD'], top + 6, white)
+        return out, glow
+    return pix(fn)
+
+
+def unprinted(paint):
+    """The sheet art had a little laptop at the foot of its badge; under ours it is plain plate."""
+    def fn(f):
+        out, glow = paint['fn'](f)
+        if f.side != 'front':
+            return out, glow
+        patch = (np.abs(f.x) < 1.7) & (f.y > 15.9)
+        plain = TONES[1] * np.where(speckle(f, 1.0) > 0.45, 1.09, 1.0)[..., None]
+        out[patch, :3] = plain[patch]
+        if glow is not None:
+            glow[patch] = 0
         return out, glow
     return pix(fn)
 
@@ -390,7 +405,7 @@ def geek():
     chest = art(TORSO, -6, 6, 12, 24, sides=FLANK)
     back = art(BACK, -6, 6, 12, 24, sides=FLANK)
     body = [C(-6, 18, -3, 12, 6, 6, chest, front=emblem(chest), back=back),
-            C(-5, 12, -2.75, 10, 6, 5.5, chest, back=back),
+            C(-5, 12, -2.75, 10, 6, 5.5, chest, front=unprinted(chest), back=back),
             C(-5.2, 11.9, -2.95, 10.4, 1.4, 5.9, band('46454f', 2.3)),      # belt: dark grey, so it reads against the suit
             C(-1.1, 11.75, -3.2, 2.2, 1.7, 0.45, band(METAL))]
     purple = cloth(top=2.7)
