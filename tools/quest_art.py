@@ -125,13 +125,13 @@ def suit(f, fine=1):
     ax = np.abs(f.x)
     if f.side == 'front':
         stripe = 29.2 + 0.09 * np.clip(ax - 1.2, 0, 9)                    # droops a little to the middle
-        ink |= (np.abs(f.y - stripe) < 0.6) & (ax > 1.15)
+        ink |= np.abs(f.y - stripe) < 0.6                                  # runs right into the centre strip
         ink |= (ax < 0.7) & (f.y > 17.0) & (f.y < 31.2)                    # the centre strip
-        disc = (f.x ** 2 + (f.y - 25.3) ** 2 < 3.45 ** 2) & (f.y > 22.0)
+        disc = (f.x ** 2 + (f.y - 24.65) ** 2 < 2.8 ** 2) & (f.y > 22.0)
         ink |= disc
-        slit = (np.abs(f.x + 1.45) < 0.27) & (f.y > 25.5)                  # cut down from the top
-        slit |= (np.abs(f.x - 0.25) < 0.27) & (np.abs(f.y - 25.1) < 1.2)    # the middle slot
-        slit |= (np.abs(f.x - 1.75) < 0.27) & (f.y < 24.6)                  # cut up from the foot
+        slit = (np.abs(f.x + 1.18) < 0.25) & (f.y > 24.8)                  # cut down from the top
+        slit |= (np.abs(f.x - 0.2) < 0.25) & (np.abs(f.y - 24.5) < 0.95)    # the middle slot
+        slit |= (np.abs(f.x - 1.42) < 0.25) & (f.y < 24.1)                  # cut up from the foot
         ink &= ~(slit & disc)
         for fold, lean in ((-4.6, 0.35), (4.4, -0.35)):                    # creases under the chest
             line = (np.abs(f.x - fold - (20 - f.y) * lean) < 0.2) & (f.y > 17.8) & (f.y < 22)
@@ -172,12 +172,12 @@ def suit(f, fine=1):
     under[:fine] = False
     out[under] = tone(SUIT, level - 0.8)[under]
     if f.side == 'front':                                                  # the emblem
-        r = np.sqrt(f.x ** 2 + (f.y - 25.3) ** 2)
-        near = r < 4.3
+        r = np.sqrt(f.x ** 2 + (f.y - 24.65) ** 2)
+        near = r < 3.6
         grain = _coarse(speckle(f, 0.55), fine)
         out[near & ink] = tone(BLACK, 2.0 + grain)[near & ink]             # worn, grainy black
         out[near & ~ink] = tone(SUIT, level)[near & ~ink]
-        ring = (r >= 3.45) & (r < 3.65) & (f.y > 21.85) & ~ink             # a one-pixel dark edge all round
+        ring = (r >= 2.8) & (r < 3.0) & (f.y > 21.85) & ~ink             # a one-pixel dark edge all round
         out[ring] = tone(SUIT, 0.55 + 0.9 * grain)[ring]
     return rgba(out)
 
