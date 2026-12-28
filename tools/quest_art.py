@@ -171,21 +171,33 @@ def suit(f, fine=1):
     under = ~ink & np.roll(ink, fine, axis=0)                              # and its shadow on the cloth
     under[:fine] = False
     out[under] = tone(SUIT, level - 0.8)[under]
-    if f.side == 'front':                                                  # the emblem
-        r = np.sqrt(f.x ** 2 + (f.y - 24.65) ** 2)
-        near = r < 3.6
+    if f.side == 'front':                                  # every strap and the emblem in one style
         grain = _coarse(speckle(f, 0.55), fine)
-        out[near & ink] = tone(BLACK, 2.0 + grain)[near & ink]             # worn, grainy black
-        out[near & ~ink] = tone(SUIT, level)[near & ~ink]
-        ring = (r >= 2.8) & (r < 3.0) & (f.y > 21.85) & ~ink             # a one-pixel dark edge all round
-        out[ring] = tone(SUIT, 0.55 + 0.9 * grain)[ring]
+        openings = slit & (f.x ** 2 + (f.y - 24.65) ** 2 < 3.2 ** 2)       # the emblem's slots stay clean
+        mid = (f.x ** 2 + (f.y - 24.65) ** 2 < 3.6 ** 2) | ((ax < 1.0) & (f.y < 28.6))
+        out[mid & ink] = tone(BLACK, 2.0 + grain)[mid & ink]               # worn, grainy black
+        out[mid & ~ink] = tone(SUIT, level)[mid & ~ink]
+        edge = mid & ndimage.binary_dilation(ink) & ~ink & ~openings       # a one-pixel dark edge
+        out[edge] = tone(SUIT, 0.55 + 0.9 * grain)[edge]
     return rgba(out)
 
 
-def lower_suit(f):
+def lower_front(f):
+    """The foot of the tunic, painted finely so the strip and its edge match the chest's."""
+    base = lower_suit(f, strip=False)[0][..., :3]
+    ax = np.abs(f.x)
+    grain = _coarse(speckle(f, 0.55), 2)
+    ink = ax < 0.7
+    base[ink] = tone(BLACK, 2.0 + grain)[ink]
+    edge = ~ink & (ax < 0.7 + 1.0 / (PPU * 2))
+    base[edge] = tone(SUIT, 0.55 + 0.9 * grain)[edge]
+    return rgba(base)
+
+
+def lower_suit(f, strip=True):
     level = _cloth_level(f, 2.05)
     if f.side in ('front', 'back'):
-        level = level - np.where(np.abs(f.x) < 0.65, 1.5, 0.0)
+        level = level - np.where(strip & (np.abs(f.x) < 0.65), 1.5, 0.0)
         level = _stitched(f, level, 1.0, False)
         for y0 in (14.2, 15.9):
             d = f.y - y0 - np.abs(f.x) * 0.18
@@ -427,13 +439,14 @@ def profile(f):
     ragged = 0.22 * np.sin(f.z * 5.1 + f.y * 2.3)
     # the beard sweeps up from the chin into the sideburn on a curve, and falls away behind it on another
     d = np.clip(np.abs(f.z + 1.15) - 0.55, 0, None)                      # distance out from the sideburn
-    base = np.interp(f.z, (-4.0, -1.8, -0.5, 0.2, 0.8, 1.5), (33.8, 33.7, 34.0, 34.25, 34.0, 32.4))  # up to the ear
+    base = np.interp(f.z, (-4.0, -1.8, -0.5, 0.2, 0.8, 1.5), (33.8, 33.8, 34.2, 34.4, 34.4, 34.4))  # up to the ear
     jaw = base + 2.3 * np.clip(1 - d / 2.1, 0, 1) ** 2
     beard = (f.y < jaw + 0.6 * ragged) & (f.z < 1.3 + ragged)
     sideburn = (np.abs(f.z + 1.15) < 0.62) & (f.y >= jaw - 0.3) & (f.y < 37.6)
-    fleck = np.mod(np.sin(np.floor(f.z * 5) * 12.9898 + np.floor(f.y * 5) * 78.233) * 43758.5453, 1.0)
-    reach = (f.y - jaw) / 0.9                                             # loose hairs thinning upward
-    beard |= (reach >= 0) & (reach < 1) & (fleck < 0.55 * (1 - reach)) & (f.z > -3.2) & (f.z < 1.0)
+    under = np.interp(f.z, (-2.8, -2.0, -1.3, -0.7, -0.2, 0.2, 0.6),
+                      (30.0, 31.2, 31.9, 32.6, 33.4, 34.0, 35.0))        # bare neck below this curve
+    beard &= (f.y >= under) | (f.z < -2.8)
+    sideburn &= f.y >= under
     hairline = 37.7 - np.clip(f.z + 3.0, 0, 3.0) * 0.45 + ragged          # thick through the temple
     back = 1.55 + 0.3 * np.clip(36.0 - f.y, 0, 4) + 0.15 * np.sin(f.y * 2.9)
     afro = (f.y > hairline) | ((f.z > back) & (f.y > 32.4 + ragged))
@@ -605,7 +618,7 @@ def quest():
     tunic, black = pix(_above(suit)), pix(_above(strap))
     chest = pix(_above(suit_front), PPU * 2)
     body = [C(-10, 22, -5, 20, 8, 10, tunic, inflate=0.2, front=chest),
-            C(-7.5, 17, -4, 15, 5, 8, tunic, front=chest), C(-6.1, 13.05, -3.62, 12.2, 3.95, 7.24, pix(_above(lower_suit)))]
+            C(-7.5, 17, -4, 15, 5, 8, tunic, front=chest), C(-6.1, 13.05, -3.62, 12.2, 3.95, 7.24, pix(_above(lower_suit)), front=pix(_above(lower_front), PPU * 2))]
     # belt, with a pouch and a blue stone at each hip, front and back
     body.append(C(-6.35, 14.9, -3.95, 12.7, 2.3, 7.9, pix(_above(belt))))
     for x in (-6.7, 4.3):

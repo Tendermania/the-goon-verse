@@ -636,7 +636,7 @@ def muscle_boss(hd, k, chest_extra, arm_r_extra=(), arm_l_extra=(), body_childre
 
 def quest_gauntlet(cx):
     """MurphyQuest's own gauntlet as a forearm: hewn stone, blue energy and four jointed fingers."""
-    stone, dark, trim = W('8a8a96', 'stone'), W('34343f', 'stone'), W('6a6c78', 'metal')
+    stone, dark, trim = W('b8902e', 'stone'), W('34343f', 'stone'), W('96722a', 'metal')
     lamp, core = W('48a0ff', 'glow'), W('d8f0ff', 'glow')
 
     def gem(x, y, z, w, h, d):
