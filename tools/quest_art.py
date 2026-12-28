@@ -447,7 +447,9 @@ def profile(f):
                       (30.0, 31.2, 31.9, 32.6, 33.4, 34.0, 35.0))        # bare neck below this curve
     beard &= (f.y >= under) | (f.z < -2.8)
     sideburn &= f.y >= under
-    hairline = 37.7 - np.clip(f.z + 3.0, 0, 3.0) * 0.45 + ragged          # thick through the temple
+    # high at the front corner, then down into the afro: no lock hanging beside the brow
+    hairline = np.interp(f.z, (-4.0, -2.6, -1.6, -1.0, 0.0), (39.4, 39.0, 37.8, 36.8, 36.35))
+    hairline = hairline + np.where(f.z > -1.4, ragged, 0.0)
     back = 1.55 + 0.3 * np.clip(36.0 - f.y, 0, 4) + 0.15 * np.sin(f.y * 2.9)
     afro = (f.y > hairline) | ((f.z > back) & (f.y > 32.4 + ragged))
     black = tone(HAIR, 1.5 + speckle(f, 0.6))
@@ -506,22 +508,9 @@ def _ease_behind_ears(cubes, hair):
         else:                                           # a single curl: slide it back, a little smaller
             k = min(1.0, 1.35 / w)
             out.append(C(x + w * (1 - k) / 2, y + h * (1 - k) / 2, front(y), w * k, h * k, d * k, hair))
-    for y, z, size in ((36.3, 1.55, 1.1), (35.35, 1.8, 1.05), (34.4, 2.15, 1.0),
-                       (35.8, 2.3, 1.2), (34.6, 2.9, 1.15)):              # no trailing tail below these
+    for y, z, size in ((36.3, 1.55, 1.1), (35.35, 1.8, 1.05), (34.4, 2.15, 1.0), (33.5, 2.45, 0.95),
+                       (32.8, 2.85, 0.85), (35.8, 2.3, 1.2), (34.6, 2.9, 1.15), (33.6, 3.3, 1.0)):
         out += [C(4.05, y, z, size, size, size, hair), C(-4.05 - size, y, z, size, size, size, hair)]
-    return out
-
-
-def _no_drips(cubes, hair):
-    """Nothing hangs below the hair at the back: lift the lowest curls up into it."""
-    low = 37.3 - LIFT                                    # where the back hair ends
-    out = []
-    for c in cubes:
-        (x, y, z), (w, h, d) = [float(v) for v in c.o], [float(v) for v in c.s]
-        if c.mat is not hair or y >= low or z + d <= 1.5:
-            out.append(c)
-        elif h > 2.5:                                    # a tall block: raise its foot
-            out.append(C(x, low, z, w, y + h - low, d, hair))
     return out
 
 
@@ -554,12 +543,13 @@ def _head():
            top=hair, back=hair, left=skin_art(profile, LIKENESS_PPU), right=skin_art(profile, LIKENESS_PPU))]
     spec = pix(frame)
     # square 3D spectacles, pressed to the face, each frame one piece with its lens set inside
+    t = 5 / 12                        # every size a whole number of texels, or skin shows through the edges
     for x0 in (-3.75, 0.5):
-        m += [C(x0, 36.75, -4.4, 3.25, 0.45, 0.45, spec), C(x0, 34.6, -4.4, 3.25, 0.4, 0.45, spec),
-              C(x0, 35.0, -4.39, 0.4, 1.75, 0.43, spec), C(x0 + 2.85, 35.0, -4.39, 0.4, 1.75, 0.43, spec),
-              C(x0 + 0.4, 35.0, -4.22, 2.45, 1.75, 0.25, pix(lens, FACE_PPU))]
-    m += [C(-0.5, 36.2, -4.38, 1.0, 0.45, 0.4, spec),
-          C(-4.28, 36.45, -4.37, 0.55, 0.45, 2.9, spec), C(3.73, 36.45, -4.37, 0.55, 0.45, 2.9, spec)]
+        m += [C(x0, 36.75, -4.4, 3.25, 0.5, 0.5, spec), C(x0, 34.55, -4.4, 3.25, 0.5, 0.5, spec),
+              C(x0, 35.0, -4.39, t, 1.75, t, spec), C(x0 + 3.25 - t, 35.0, -4.39, t, 1.75, t, spec),
+              C(x0 + 0.375, 35.0, -4.22, 2.5, 1.75, 0.25, pix(lens, FACE_PPU))]
+    m += [C(-0.5, 36.2, -4.38, 1.0, 0.5, t, spec),
+          C(-4.25, 36.45, -4.37, 0.5, 0.5, 3.0, spec), C(3.75, 36.45, -4.37, 0.5, 0.5, 3.0, spec)]
     # the nose stands a little proud
     m.append(C(-0.6, 33.7, -4.35, 1.2, 1.3, 0.4, skin_art(face, LIKENESS_PPU)))
     # the afro: a solid rounded mass in steps ...
@@ -593,14 +583,14 @@ def _head():
     # a loose fringe tumbling over the forehead, uneven, higher over the scar
     for x, y, z, sz in ((-4.2, 39.15, -4.8, 1.2), (-2.4, 39.6, -4.7, 1.1), (-1.6, 38.85, -4.9, 1.2),
                         (-0.55, 38.45, -5.0, 1.15), (0.35, 38.85, -4.8, 1.35), (1.55, 38.3, -4.9, 1.2),
-                        (2.5, 38.75, -4.75, 1.4), (1.0, 39.5, -5.05, 1.2), (-1.0, 39.6, -5.1, 1.1),
+                        (2.6, 38.75, -4.75, 1.5), (1.0, 39.5, -5.05, 1.2), (-1.0, 39.6, -5.1, 1.1),
                         (0.15, 37.95, -4.75, 0.7), (2.4, 37.85, -4.7, 0.65)):
         m.append(C(x, y, z, sz, sz, sz, hair))
     # curls framing the face, down past the temples
     for x, y, z, s in ((4.0, 37.7, -3.2, 1.5), (4.0, 38.9, -3.9, 1.45),
                        (2.5, 39.6, -4.7, 1.4), (0.7, 39.9, -4.8, 1.3)):
         m += [C(x, y, z, s, s, s, hair), C(-x - s, y, z, s, s, s, hair)]
-    m = _no_drips(_no_strays(_ease_behind_ears(m, hair), hair), hair)
+    m = _no_strays(_ease_behind_ears(m, hair), hair)
     m += [C(x, 34.1, -0.55, 0.7, 2.4, 1.45, pix(ear, FACE_PPU)) for x in (-4.6, 3.9)]
     return P('head', (0, 31, 0), m)
 
