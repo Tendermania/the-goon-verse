@@ -16,15 +16,15 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 /**
- * Electricity crawling over MurphyQuest's glasses, like the Pixel Sword's blade: hard pixel frames that snap rather
- * than fade, swelling and ebbing in a pulse. The frames (tools/goggles_arc.py) are blank off the lenses and frames.
+ * White lightning jumping from MurphyQuest's glasses: hard pixel frames that snap rather
+ * than fade, swelling and ebbing in a pulse. The frames (tools/goggles_arc.py) are blank over his skin.
  */
 public class GogglesArcLayer<T extends Mob & Animated> extends RenderLayer<T, NicoModel<T>> {
     private static final RenderType ARCS = RenderType.entityTranslucentEmissive(
             Nicoverse.id("textures/entity/murphyquest_arc.png"));
     private static final int FRAMES = 8;
-    /** The glasses on the head in model pixels (-y is up), sitting just ahead of the frames. */
-    private static final float LEFT = -3.75F, RIGHT = 3.75F, TOP = -6.25F, BOTTOM = -3.5F, FRONT = -4.43F;
+    /** The sheet the bolts are drawn on, in model pixels on the head (-y is up), just ahead of the frames. */
+    private static final float LEFT = -7.0F, RIGHT = 7.0F, TOP = -8.5F, BOTTOM = -2.0F, FRONT = -4.5F;
 
     public GogglesArcLayer(RenderLayerParent<T, NicoModel<T>> parent) {
         super(parent);
