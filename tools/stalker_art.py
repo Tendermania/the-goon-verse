@@ -385,42 +385,57 @@ def _murphy():
         put(31, 32, 15, 18, tan * 0.36)
         shade(30, 31, 14, 16, 0.78)
         shade(31, 32, 18, 20, 0.7)
-        # moustache, running down both sides into the goatee
+        # an evil grin: the mouth runs wide and hooks up at the corners, teeth bared, the goatee drawn out round it
         beard = q.beard_colour(x, y, -4.0) * (1.5, 1.2, 1.1)                     # his is a very dark brown
-        hairy = (((row == 33) & (edge >= 15)) | ((row == 34) & (edge >= 13))
-                 | ((row == 35) & (edge >= 11))
-                 | ((row >= 36) & (row < 43) & (edge >= 11) & (edge < 13))     # thin sides of the goatee
-                 | ((row >= 40) & (row < 42) & (edge >= 18))                    # soul patch
-                 | ((row == 43) & (edge >= 11)) | ((row == 44) & (edge >= 13)))  # rounded chin
+        hairy = (((row == 33) & (edge >= 14)) | ((row == 34) & (edge >= 13))
+                 | ((row == 35) & (edge >= 12) & (edge < 16))
+                 | ((row >= 35) & (row < 43) & (edge >= 8) & (edge < 10))       # goatee sides, outside the grin
+                 | ((row >= 42) & (row < 44) & (edge >= 9))                     # chin
+                 | ((row == 44) & (edge >= 11))
+                 | ((row >= 41) & (row < 42) & (edge >= 18)))                   # soul patch
         a[hairy] = beard[hairy]
-        put(36, 37, 14, 20, (128, 70, 62))                              # upper lip
-        put(37, 38, 13, 20, (44, 20, 20))
-        put(38, 39, 14, 20, (170, 104, 86))                             # lower lip
+        lip = np.select((edge < 10, edge < 11, edge < 12, edge < 14, edge < 17), (99, 33, 34, 35, 36), 36)
+        deep = np.select((edge < 10, edge < 11, edge < 12, edge < 14, edge < 17), (0, 1, 2, 3, 3), 3)
+        inside = (row > lip) & (row <= lip + deep)
+        a[row == lip] = (58, 20, 18)                                           # the upper lip's hard edge
+        a[inside] = (30, 6, 8)
+        teeth = inside & (row <= lip + 2) & (edge >= 12)
+        a[teeth] = np.where(((col % 3) == 0)[..., None], np.array((150, 134, 112)), np.array((226, 214, 188)))[teeth]
+        a[teeth & (row == lip + 2) & (((col + 1) % 3) == 0)] = (30, 6, 8)        # points along the bite
+        under = (row == lip + deep + 1) & (edge >= 11)
+        a[under] = (150, 78, 66)                                               # lower lip
+        for r, e in ((32, 8), (33, 9)):                                        # creases where the corners pull up
+            a[(row == r) & (edge == e)] = tan * 0.62
         _SHEET['murphy'] = np.clip(a, 0, 255)
         _SHEET['tan'] = tan
     return _SHEET['murphy']
 
 
-# blood from under each lens: how far left or right of the nose, and the height it has run down to
-DRIPS = ((1.0, 25.9), (1.4, 26.4), (2.2, 26.1), (2.6, 25.5), (3.4, 26.2))
-DRIP_WIDE = 0.4                             # two face pixels, the same on the frame as off it
-BLOOD = (134, 4, 10)
-
-
-def drips():
-    """(left edge, lowest point) of every streak; the two sides never run quite alike."""
-    return [(s * d - DRIP_WIDE / 2, end + (0.2 if s > 0 else 0.0)) for s in (-1, 1) for d, end in DRIPS]
+# blood from under the lenses: (left edge, width, lowest point).  A heavy stream thins as it falls, with a finer
+# thread or two beside it; no two are alike and the sides do not mirror.
+DRIPS = ((-2.6, 0.4, 25.4), (-1.6, 0.2, 26.2), (-3.4, 0.2, 26.4), (2.0, 0.4, 25.9), (2.8, 0.2, 25.2), (1.2, 0.2, 26.4))
+BLOOD = (120, 2, 10)
 
 
 def blood(x, y, top):
-    """Streaks running down from `top`, darker where they bead at the tip. Returns the mask and its colours."""
+    """Streaks running down from `top`. A wide one narrows to a thread halfway; every one ends in a dark bead with
+    a single wet glint. Returns the mask and its colours."""
     mask = np.zeros(x.shape, bool)
     out = np.zeros(x.shape + (3,), np.float32)
-    for left, end in drips():
-        run = (x > left) & (x < left + DRIP_WIDE) & (y < top) & (y >= end)
-        mask |= run
-        out[run] = BLOOD
-        out[run & (y < end + 0.4)] = (92, 0, 6)
+    col = np.floor((x + 4) * MURPHY_PPU).astype(int)
+    for left, wide, end in DRIPS:
+        first = int(round((left + 4) * MURPHY_PPU))
+        neck = end + (26.8 - end) * 0.55
+        cells = (col >= first) & (col < first + round(wide * MURPHY_PPU)) & (y >= neck)
+        cells |= (col == first) & (y < neck) & (y >= end)
+        cells &= y < top
+        mask |= cells
+        deep = np.clip((26.8 - y) / max(26.8 - end, 0.2), 0, 1)[..., None]     # darkening as it runs
+        out[cells] = (np.array(BLOOD) * (1 - deep) + np.array((76, 0, 6)) * deep)[cells]
+        bead = (col >= first) & (col < first + 2) & (y >= end) & (y < end + 0.2) & (y < top)
+        mask |= bead
+        out[bead] = (70, 0, 5)
+        out[bead & (col == first)] = (168, 26, 28)
     return mask, out
 
 
@@ -451,7 +466,7 @@ def lens_colour(x, y, beat):
 
 
 def blood_wet(f):
-    """The same blood where it crosses the frames."""
+    """The same streaks where they cross the frames."""
     return rgba(np.full((f.h, f.w, 3), BLOOD, np.float32))
 
 
@@ -702,10 +717,9 @@ def stalker():
     head_c.append(C(-0.2, 28.2, edge, 0.4, 0.6, 0.4, frame))                        # bridge
     head_c += [C(x, 28.8, edge + 0.4, 0.45, 0.6, 3.3, frame) for x in (-4.4, 3.95)]  # arms, out of the brow bar
     # the streaks cross the front of the lower rim, then drop back under it onto the face
-    for left, _ in drips():
-        x = round(left, 2)
-        head_c += [C(x, 26.8, edge - 0.03, DRIP_WIDE, 0.4, 0.03, pix(blood_wet, MURPHY_PPU)),
-                   C(x, 26.6, edge - 0.03, DRIP_WIDE, 0.2, -4.0 - edge + 0.03, pix(blood_wet, MURPHY_PPU))]
+    for left, wide, _ in DRIPS:
+        head_c += [C(left, 26.8, edge - 0.03, wide, 0.4, 0.03, pix(blood_wet, MURPHY_PPU)),
+                   C(left, 26.6, edge - 0.03, wide, 0.2, -4.0 - edge + 0.03, pix(blood_wet, MURPHY_PPU))]
     head_c += [C(-5, 26, 0.6, 1, 4.7, 2.7, hair), C(4, 26, 0.6, 1, 4.7, 2.7, hair),
                C(-4.67, 28.67, -0.8, 0.67, 2, 1.67, hair), C(4.0, 28.67, -0.8, 0.67, 2, 1.67, hair),  # over the ears
                C(-3.6, 24.7, 3, 7.2, 6, 0.8, hair), C(-4.45, 25.8, 2.9, 8.9, 3.9, 0.75, hair)]

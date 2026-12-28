@@ -16,7 +16,7 @@ SHIFT = 7                                   # his head sits this much lower than
 
 # ------------------------------------------------------------------ the artist's armour, at a hard pixel grain
 SHEET = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sheets', 'geek_squad.png')
-ART_PPU = 4                                  # between MurphyQuest's three and a full six
+ART_PPU = PPU                                # the same pixel size as MurphyQuest
 _CACHE = {}
 
 
@@ -45,6 +45,31 @@ def _lights(out):
     return glow
 
 
+# MurphyQuest paints in a few flat tones; so does the suit: deep gap, plate, raised plate, lit bevel
+TONES = np.array(((11, 11, 17), (25, 24, 34), (41, 40, 54), (66, 64, 86)), np.float32)
+BOLT = np.array(((24, 70, 170), (46, 150, 255), (150, 226, 255), (58, 24, 130), (146, 62, 240), (214, 160, 255)),
+                np.float32)                                # dim, lit and hot, in blue then violet
+
+
+def _plates(box, w, h):
+    """The sheet box at w x h pixels, sorted: which tone of armour each pixel is, where the lightning runs and
+    whether it is violet or blue."""
+    key = ('plates', box, w, h)
+    if key not in _CACHE:
+        src = Image.open(SHEET).convert('RGB').crop(box)
+        big = np.asarray(src.resize((w * 3, h * 3), Image.LANCZOS), np.float32)
+        r, g, b = big[..., 0], big[..., 1], big[..., 2]
+        on = (b > 140) & (b - g > 45)
+        cells = lambda a: a.reshape((h, 3, w, 3) + a.shape[2:]).swapaxes(1, 2).reshape((h, w, 9) + a.shape[2:])
+        lit_cells = cells(on)
+        count = lit_cells.sum(axis=2)
+        violet = (cells(r) * lit_cells).sum(axis=2) > (cells(g) * lit_cells).sum(axis=2) + 15 * count
+        stone = np.median(cells(np.where(on, 18.0, big.mean(axis=2))), axis=2)      # armour alone
+        stone = ndimage.median_filter(stone, 3)
+        _CACHE[key] = (np.digitize(stone, (13, 27, 50)), count >= 3, violet)
+    return _CACHE[key]
+
+
 def art(box, u0, u1, y0, y1, sides=None, edge=(1.14, 0.8), ppu=ART_PPU, shine=True):
     """Lay a sheet box over u0..u1 across, y0..y1 up. Side faces take `sides`; tops and bottoms are plate."""
     def fn(f):
@@ -56,16 +81,133 @@ def art(box, u0, u1, y0, y1, sides=None, edge=(1.14, 0.8), ppu=ART_PPU, shine=Tr
         if f.side in ('left', 'right'):
             b, a0, a1 = sides or (box, -3.0, 3.0)
             u = f.z
-        img = _crop(b, max(1, round((a1 - a0) * ppu)), max(1, round((y1 - y0) * ppu)))
-        cols = np.clip(((u - a0) * ppu).astype(int), 0, img.shape[1] - 1)
-        rows = np.clip(((y1 - f.y) * ppu).astype(int), 0, img.shape[0] - 1)
-        out = img[rows, cols].copy()
+        wide, high = max(1, round((a1 - a0) * ppu)), max(1, round((y1 - y0) * ppu))
+        cols = np.clip(((u - a0) * ppu).astype(int), 0, wide - 1)
+        rows = np.clip(((y1 - f.y) * ppu).astype(int), 0, high - 1)
+        if not shine:
+            out = _crop(b, wide, high)[rows, cols].copy()
+        else:
+            tones, on, violet = _plates(b, wide, high)
+            grain = speckle(f, 1.0)
+            out = TONES[tones[rows, cols]] * np.where(grain > 0.45, 1.09, np.where(grain < -0.45, 0.9, 1.0))[..., None]
+            bolt_, v = on[rows, cols], violet[rows, cols]
+            near = ndimage.binary_dilation(bolt_) & ~bolt_                       # the seam it sits in
+            out[near] = out[near] * 0.55 + BOLT[np.where(v, 3, 0)][near] * 0.45
+            out[bolt_] = BOLT[np.where(v, 4, 1)][bolt_]
+            hot = bolt_ & ((f.i * 7 + f.j * 3) % 6 == 0)
+            out[hot] = BOLT[np.where(v, 5, 2)][hot]
         if edge and f.h > 3:                                   # a lit top lip and a dark foot: crisp slabs
             out[0] *= edge[0]
             out[-1] *= edge[1]
         out = np.clip(out, 0, 255)
         return rgba(out, glow=_lights(out) if shine else None)
     return pix(fn, ppu)
+
+
+# ------------------------------------------------------------------ the emblem, part of the chest itself
+FONT = {'G': ('111', '100', '101', '101', '111'), 'E': ('111', '100', '110', '100', '111'),
+        'K': ('101', '101', '110', '101', '101'), 'S': ('111', '100', '111', '001', '111'),
+        'Q': ('111', '101', '101', '111', '001'), 'U': ('101', '101', '101', '101', '111'),
+        'A': ('111', '101', '111', '101', '101'), 'D': ('110', '101', '101', '101', '110')}
+LAPTOP = ('0111110', '0100010', '0111110', '1111111')
+
+
+def emblem(paint):
+    """The chest painter with the badge worked into its own pixels: a violet hexagon stitched into the plate,
+    GEEK SQUAD lettered inside it and the little laptop under that, all on the suit's grid."""
+    def fn(f):
+        out, glow = paint['fn'](f)
+        if f.side != 'front':
+            return out, glow
+        h, w = out.shape[:2]
+        glow = np.zeros((h, w, 4), np.float32) if glow is None else glow
+        row, col = np.mgrid[0:h, 0:w]
+        mid = (w - 1) / 2
+        dx = np.abs(col - mid)
+        half = np.minimum(13.5, 9.5 + np.minimum(row, h - 1 - row))        # chamfered corners
+        field = dx <= half
+        out[field, :3] = out[field, :3] * 0.3 + np.array((17, 15, 28)) * 0.7
+        glow[field] = 0
+        rim_ = field & ((dx > half - 1) | (row == 0) | (row == h - 1))
+        tint = np.clip(row / (h - 1), 0, 1)[..., None]
+        out[rim_, :3] = (np.array((150, 70, 240)) * (1 - tint) + np.array((66, 30, 140)) * tint)[rim_]
+        glow[rim_, :3], glow[rim_, 3] = out[rim_, :3], 255
+
+        def stamp(glyphs, top, colours):
+            wide = sum(len(g[0]) + 1 for g in glyphs) - 1
+            left = (w - wide) // 2
+            for g in glyphs:
+                for j, line in enumerate(g):
+                    for i, bit in enumerate(line):
+                        if bit == '1':
+                            out[top + j, left + i, :3] = colours[min(j, len(colours) - 1)]
+                            glow[top + j, left + i] = tuple(colours[min(j, len(colours) - 1)]) + (255,)
+                left += len(g[0]) + 1
+
+        white = ((244, 246, 255), (232, 236, 252), (212, 218, 244), (186, 192, 226), (164, 170, 210))
+        stamp([FONT[c] for c in 'GEEK'], 2, white)
+        stamp([FONT[c] for c in 'SQUAD'], 8, white)
+        stamp([LAPTOP], h - 5, ((70, 210, 255), (60, 180, 255), (50, 150, 255), (36, 110, 236)))
+        return out, glow
+    return pix(fn)
+
+
+# ------------------------------------------------------------------ the cape
+# the laptop crest, drawn pixel by pixel, with a bolt on its screen
+CREST = ('..1111111111..', '.11........11.', '.11......22.1.', '.11.....22..1.', '.11....22...1.',
+         '.11...2222..1.', '.11.....22..1.', '.11....22...1.', '.111111111111.', '11111111111111', '.111111111111.')
+
+
+def cape(f, inside=False):
+    """Violet cloth in MurphyQuest's manner: broad stepped folds, a circuit-stitched border that glows, his crest
+    between the shoulders, a falling bolt and a saw-toothed hem."""
+    h, w = f.h, f.w
+    row, col = np.mgrid[0:h, 0:w]
+    edge = np.minimum(col, w - 1 - col)
+    across = col - (w - 1) / 2
+    fold = np.sin(across * 0.62 + 0.7 * np.sign(across) * row / h)
+    level = 2.3 + np.select((fold > 0.55, fold < -0.6), (0.75, -0.85), 0.0) * np.clip(row / h * 2.2, 0.35, 1)
+    level = level - 0.6 * (row / h) + speckle(f, 0.2)
+    if inside:
+        return rgba(tone('1c0b48', level - 0.3))
+    out = np.array(tone(CAPE, level)[..., :3], np.float32)
+    glow = np.zeros((h, w, 4), np.float32)
+
+    def lay(mask, colour, shine=True):
+        out[mask] = colour
+        if shine:
+            glow[mask] = tuple(colour) + (255,)
+
+    hem = h - 1 - row
+    point = 1 + np.abs((col % 6) - 3)
+    teeth = hem < point                                                 # dark points cut up into the foot
+    lay(teeth, (14, 8, 30), False)
+    lay(hem == point, (146, 62, 240))
+    if w > 20 and h > 40:
+        body = ~teeth & (hem > 6) & (row > 7)
+        lay((edge == 1) & body, (112, 44, 214))                         # side stitching
+        lay((edge == 3) & (row % 12 < 7) & body, (46, 150, 255))        # circuit runs, each ending in a pad
+        lay((edge >= 3) & (edge < 6) & (row % 12 == 6) & body, (46, 150, 255))
+        lay((edge >= 5) & (edge < 7) & (row % 12 >= 6) & (row % 12 < 8) & body, (150, 226, 255))
+        top, left = 14, (w - len(CREST[0])) // 2       # clear of the hood that covers the shoulders
+        hexagon = np.abs(across) + np.abs(row - (top + 5)) * 1.1
+        lay(hexagon < 13, (22, 10, 54), False)
+        lay((hexagon >= 11.8) & (hexagon < 13), (146, 62, 240))
+        for j, line in enumerate(CREST):
+            for i, bit in enumerate(line):
+                if bit != '.':
+                    colour = (232, 238, 255) if bit == '1' else (70, 200, 255)
+                    out[top + j, left + i] = colour
+                    glow[top + j, left + i] = colour + (255,)
+        x = (w - 1) // 2 + 1                                            # the bolt falling toward the hem
+        for j, step in enumerate((0, -1, -1, -1, 0, 1, 1, 0, -1, -1, -1, -1, 0, 1, 1, 1, 0, -1, -1, -1, 0, 1)):
+            x += step
+            y = top + 19 + j
+            if y < h - 8:
+                lay((row == y) & (col >= x - 1) & (col <= x), (70, 200, 255))
+                if 9 <= j < 17:
+                    lay((row == y) & (col == x + 2 + (j - 9) // 2), (176, 100, 255))
+    return rgba(out, glow=glow)
 
 
 # ------------------------------------------------------------------ cloth, seams and plate
@@ -226,19 +368,17 @@ FLANK = ((562, 480, 650, 555), -3.0, 3.0)
 def geek():
     chest = art(TORSO, -6, 6, 12, 24, sides=FLANK)
     back = art(BACK, -6, 6, 12, 24, sides=FLANK)
-    body = [C(-6, 18, -3, 12, 6, 6, chest, back=back), C(-5, 12, -2.75, 10, 6, 5.5, chest, back=back),
-            C(-5.2, 16.9, -3.55, 10.4, 6, 0.8, plate(SUIT), front=art((1100, 699, 1306, 826), -5.2, 5.2, 16.9, 22.9,
-                                                                    edge=None, ppu=6)),
+    body = [C(-6, 18, -3, 12, 6, 6, chest, front=emblem(chest), back=back),
+            C(-5, 12, -2.75, 10, 6, 5.5, chest, back=back),
             C(-5.2, 11.9, -2.95, 10.4, 1.4, 5.9, band('46454f', 2.3)),      # belt: dark grey, so it reads against the suit
             C(-1.1, 11.75, -3.2, 2.2, 1.7, 0.45, band(METAL))]
-    purple = art((228, 340, 320, 372), -6.5, -3.8, 21.7, 24.4, sides=((228, 340, 320, 372), -3.5, 3.5), shine=False)
+    purple = cloth(top=2.7)
     for x in (-6.45, 3.85):                                                                  # the draped collar
         body += [C(x, 22.6, -3.45, 2.6, 1.8, 6.9, purple), C(x + 0.35, 21.7, -3.35, 1.9, 0.9, 6.7, purple)]
     body += [C(-5.6, 21.6, 2.2, 11.2, 2.6, 1.5, cloth())]
-    drape = art((864, 390, 1092, 646), -6.6, 6.6, 3, 22.6, edge=None, shine=False)
-    hood = art((862, 342, 1090, 420), -6.9, 6.9, 19.6, 22.9, edge=None, shine=False)
-    cape = P('cape', (0, 23, 3), [C(-6.6, 3, 3.05, 13.2, 19.45, 0.8, cloth(folds=True), front=drape, back=drape),
-                                  C(-6.9, 19.6, 2.95, 13.8, 3.3, 1.3, cloth(top=2.7), back=hood)])
+    drape, lining = pix(cape), pix(lambda f: cape(f, inside=True))
+    cape_ = P('cape', (0, 23, 3), [C(-6.6, 3, 3.05, 13.2, 19.45, 0.8, cloth(folds=True), front=lining, back=drape),
+                                   C(-6.9, 19.6, 2.95, 13.8, 3.3, 1.3, cloth(top=2.9))])
 
     arms = []
     for side, sx in (('right', -1), ('left', 1)):
@@ -265,7 +405,7 @@ def geek():
                C(at(6.15, 5.7), 16.9, -2.95, 5.7, 0.9, 5.9, art((505, 735, 618, 758), u0, u1, 16.9, 17.8))]
         arms.append(P(f'{side}_arm', (sx * 7, 22, 0), up, [P(f'{side}_forearm', (cx, 18, 0), low)]))
 
-    parts = [P('body', (0, 12, 0), body, [_head()] + arms + [cape])]
+    parts = [P('body', (0, 12, 0), body, [_head()] + arms + [cape_])]
     for side, sx in (('right', -1), ('left', 1)):
         def at(x, w):
             return x if sx > 0 else -x - w
