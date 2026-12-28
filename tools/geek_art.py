@@ -112,44 +112,62 @@ def current(f, out, bolt_):
     out[node] = (hot * 0.6 + 255 * 0.4)[node]
 
 
-# joins across the seams, as (x, y) points on the front of him; the colour fades from the first end to the last
-BLUE, VIOLET = (60, 172, 255), (156, 78, 244)
-CHEST_LINKS = ((((-3.55, 18.45), (-3.85, 17.95), (-3.7, 17.45), (-3.6, 17.0)), VIOLET, BLUE),
-               (((-3.75, 17.7), (-4.5, 17.6)), BLUE, BLUE),
-               (((3.7, 18.45), (4.0, 17.9), (3.75, 17.45), (3.55, 17.0)), VIOLET, BLUE))
-ARM_LINKS = ((((-9.0, 19.0), (-9.0, 18.3), (-8.7, 17.7), (-8.9, 17.15), (-8.6, 16.6)), BLUE, VIOLET),
-             (((8.95, 19.0), (9.0, 18.3), (9.3, 17.7), (9.15, 17.15), (9.5, 16.6)), BLUE, VIOLET))
+# strands drawn over the seams: (x, y) points from the top down on the front of him, the colour at each height
+# (0 blue, 1 violet, rising), and whether it replaces the bolt already there
+CHEST_LINKS = ((((-4.17, 18.5), (-4.17, 17.83), (-3.83, 17.5), (-3.83, 17.17)), ((17.17, 0), (18.5, 1)), False),
+               (((3.83, 18.5), (3.83, 17.83), (3.5, 17.5), (3.5, 17.17), (3.17, 16.83)), ((16.83, 0), (18.5, 1)), False))
+# each arm's main bolt, one line from the pauldron to the cuff
+ARM_LINKS = ((((-8.33, 22.0), (-8.33, 19.7), (-9.0, 18.7), (-9.0, 17.85), (-8.67, 16.85), (-9.35, 16.15),
+               (-10.3, 15.75), (-11.4, 15.4)), ((16.4, 1), (18.6, 0)), True),
+             (((9.5, 22.0), (9.5, 19.7), (9.0, 18.7), (9.0, 17.85), (9.33, 16.85), (8.65, 16.15),
+               (7.8, 15.75), (6.9, 15.4)), ((15.6, 0), (16.8, 1), (18.6, 0), (20.0, 0), (21.2, 1)), True))
 
 
 def linked(paint, links):
-    """The painter with the joins run over its front: a bright core, a glow about it, one colour easing into the other."""
+    """The painter with the joins run over its front, one strand each: a bright thread beside a full colour pixel
+    with a thin glow either side, the colour easing from one end to the other."""
     def fn(f):
         out, glow = paint['fn'](f)
         if f.side != 'front':
             return out, glow
         out = out.copy()
         glow = np.zeros(out.shape[:2] + (4,), np.float32) if glow is None else glow.copy()
-        for points, start, end in links:
-            pts = np.array(points, float)
-            steps = np.hypot(*np.diff(pts, axis=0).T)
-            run = np.concatenate([[0], np.cumsum(steps)])
-            best, along = np.full(f.x.shape, 1e9), np.zeros(f.x.shape)
-            for k in range(len(steps)):
-                a, d = pts[k], pts[k + 1] - pts[k]
-                t = np.clip(((f.x - a[0]) * d[0] + (f.y - a[1]) * d[1]) / (d @ d), 0, 1)
-                dist = np.hypot(f.x - a[0] - d[0] * t, f.y - a[1] - d[1] * t)
-                near_ = dist < best
-                best = np.where(near_, dist, best)
-                along = np.where(near_, (run[k] + steps[k] * t) / run[-1], along)
-            mix = np.clip(along * 1.3 - 0.15, 0, 1)[..., None]              # a long, even fade
-            colour = np.array(start, np.float32) * (1 - mix) + np.array(end, np.float32) * mix
-            core, halo = best < 0.21, (best >= 0.21) & (best < 0.55)
-            dim = out[..., :3].max(axis=2) < 110                            # never wash out a neighbouring bolt
-            out[halo & dim, :3] = out[halo & dim, :3] * 0.6 + colour[halo & dim] * 0.4
-            out[core, :3] = colour[core]
-            heart = core & (best < 0.09)
-            out[heart, :3] = colour[heart] * 0.55 + 255 * 0.45
-            glow[core, :3], glow[core, 3] = out[core, :3], 255
+        h, w = out.shape[:2]
+        for points, stops, replace in links:
+            xs, ys = np.array(points, float)[::-1].T                    # np.interp wants y rising
+            if replace:                                                 # lift the old bolt off the stone first
+                gap = np.full(f.x.shape, 1e9)
+                for k in range(len(xs) - 1):
+                    ax, ay, dx, dy = xs[k], ys[k], xs[k + 1] - xs[k], ys[k + 1] - ys[k]
+                    t = np.clip(((f.x - ax) * dx + (f.y - ay) * dy) / (dx * dx + dy * dy), 0, 1)
+                    gap = np.minimum(gap, np.hypot(f.x - ax - dx * t, f.y - ay - dy * t))
+                gap = np.minimum(gap, np.hypot(f.x - 7.35, f.y - 16.2) + 0.1)      # and a loose fleck by his left cuff
+                old = (gap < 0.6) & (out[..., :3].max(axis=2) > 45)
+                out[old, :3] = TONES[1]
+                glow[old] = 0
+            last_col = None
+            for r in range(h):                                          # texture rows run top down
+                y = f.y[r, 0]
+                if not ys[0] - 0.17 <= y <= ys[-1] + 0.17:
+                    continue
+                xt = np.interp(y, ys, xs)
+                if not f.x[r].min() - 0.2 <= xt <= f.x[r].max() + 0.2:
+                    continue
+                c = int(np.argmin(np.abs(f.x[r] - xt)))
+                v = np.interp(y, *np.array(stops, float).T)
+                mid, hot = (BOLT[i] * (1 - v) + BOLT[i + 3] * v for i in (1, 2))
+                dim = BOLT[0] * (1 - v) + BOLT[3] * v
+                lo, hi = c, c + 1
+                if last_col is not None:                                # never leave a step unjoined
+                    lo, hi = min(lo, last_col + 1), max(hi, last_col)
+                last_col = c
+                for k, share in ((lo - 2, 0.18), (lo - 1, 0.48), (hi + 1, 0.48), (hi + 2, 0.18)):
+                    if 0 <= k < w and out[r, k, :3].max() < 110:
+                        out[r, k, :3] = out[r, k, :3] * (1 - share) + dim * share
+                for k in range(lo, hi + 1):
+                    if 0 <= k < w:
+                        out[r, k, :3] = hot * 0.55 + mid * 0.45 if k == c else mid
+                        glow[r, k, :3], glow[r, k, 3] = out[r, k, :3], 255
         return out, glow
     return dict(paint, fn=fn)
 
