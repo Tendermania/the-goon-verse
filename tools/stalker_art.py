@@ -36,10 +36,22 @@ class Face:
         self.wall = side not in ('top', 'bottom')
 
 
+class _Plain:
+    """A cube seen without its material, to shade it the ordinary way."""
+
+    def __init__(self, cube):
+        self.o, self.s, self.near, self.mat = cube.o, cube.s, getattr(cube, 'near', ()), {}
+
+
 def contact_shadow(f):
     """Darken pixels tucked under or beside another box, so every layer reads as raised."""
     if f.cube.mat.get('exact'):
         return np.ones((f.h, f.w))              # painted faces are shown as they are
+    if getattr(f, 'fine', False):
+        # his face is painted twice as fine for one thin stitch; keep its shading on the face's own pixels
+        coarse = Face(f.side, f.cube, MURPHY_PPU, f.rng)
+        coarse.cube = _Plain(f.cube)
+        return contact_shadow(coarse).repeat(2, 0).repeat(2, 1)
     if f.cube.mat.get('fn') is skin and abs(float(f.cube.o[0]) + float(f.cube.s[0]) / 2) > 5:
         return np.ones((f.h, f.w))              # arms stay unbroken: no shadow lines where their boxes meet
     others = [c for c in getattr(f.cube, 'near', ()) if c is not f.cube and min(c.s) > 0.1]
@@ -403,11 +415,11 @@ def _murphy():
             if 15 <= c <= 24:
                 a[line - 1, c] = (126, 68, 58)                                # upper lip
                 a[line + 1, c] = (170, 102, 86)                               # lower lip
-        for c in (15, 18, 21, 24):                                            # sewn shut: thread across both lips
+        for c in (18, 21, 24):                                                # sewn shut (face() adds the fine left one)
             line = smile(c)
-            a[line - 2:line + 3, c] = a[line - 2:line + 3, c] * 0.55 + np.array((20, 12, 12)) * 0.45      # faint
+            a[line - 2:line + 3, c] = a[line - 2:line + 3, c] * 0.28 + np.array((20, 12, 12)) * 0.72
             for r in (line - 2, line + 2):                                    # the raw, pulled holes
-                a[r, c] = a[r, c] * 0.7 + np.array((84, 14, 16)) * 0.3
+                a[r, c] = a[r, c] * 0.35 + np.array((84, 14, 16)) * 0.65
         _SHEET['murphy'] = np.clip(a, 0, 255)
         _SHEET['tan'] = tan
     return _SHEET['murphy']
@@ -485,9 +497,17 @@ def face(f):
     if f.side != 'front':
         return rgba(out)
     # burning red eyes filling both lenses, lit from within, and blood running out under the frames
-    eyes = lens_mask(f.x, f.y)
-    out[eyes] = lens_colour(f.x, f.y, 0.5)[eyes]
-    wet, colour = blood(f.x, f.y, 27.3)
+    f.fine = True                                   # painted finer than the grid: contact_shadow() allows for it
+    # the leftmost stitch is half a face pixel wide; everything else stays on the face's own grid
+    thread = (f.x > -0.9) & (f.x < -0.8) & (f.y > 24.8) & (f.y < 25.8)
+    hole = thread & ((f.y > 25.6) | (f.y < 25.0))
+    out[thread] = out[thread] * 0.28 + np.array((20, 12, 12)) * 0.72
+    out[hole] = out[hole] * 0.35 + np.array((84, 14, 16)) * 0.65
+    x = (np.floor((f.x + 4) * MURPHY_PPU) + 0.5) / MURPHY_PPU - 4
+    y = 33 - (np.floor((33 - f.y) * MURPHY_PPU) + 0.5) / MURPHY_PPU
+    eyes = lens_mask(x, y)
+    out[eyes] = lens_colour(x, y, 0.5)[eyes]
+    wet, colour = blood(x, y, 27.3)
     out[wet] = colour[wet]
     glow = np.zeros(out.shape[:2] + (4,), np.float32)
     glow[eyes, :3] = out[eyes]
@@ -709,7 +729,7 @@ def stalker():
     cushion = leather('55506a', stitch=False)
 
     # head: face, ears, nose, glasses, curls and the beanie
-    head_c = [C(-4, 24, -4, 8, 9, 7, hair, front=pix(face, MURPHY_PPU), bottom=flesh,
+    head_c = [C(-4, 24, -4, 8, 9, 7, hair, front=pix(face, MURPHY_PPU * 2), bottom=flesh,
                 left=pix(side_head, MURPHY_PPU), right=pix(side_head, MURPHY_PPU))]
     head_c += [C(sx, 26.0, -0.8, 0.75, 2.5, 1.5, pix(ear, FACE_PPU)) for sx in (-4.65, 3.9)]
     frame, edge = leather('17161c', stitch=False), -4.3
