@@ -45,23 +45,7 @@ def _lights(out):
     return glow
 
 
-def _seams(box, w, h):
-    """The sheet box at w x h as two layers: which pixels are lightning (and their colour), and how light the
-    armour under it is."""
-    key = ('seams', box, w, h)
-    if key not in _CACHE:
-        big = np.asarray(Image.open(SHEET).convert('RGB').crop(box).resize((w * 3, h * 3), Image.LANCZOS), np.float32)
-        b, g = big[..., 2], big[..., 1]
-        on = (b > 150) & (b - g > 45)
-        cells = lambda a: a.reshape((h, 3, w, 3) + a.shape[2:]).swapaxes(1, 2).reshape((h, w, 9) + a.shape[2:])
-        lit_cells, colours, stone = cells(on), cells(big), cells(big).mean(axis=(2, 3))
-        count = lit_cells.sum(axis=2)
-        colour = (colours * lit_cells[..., None]).sum(axis=2) / np.maximum(count, 1)[..., None]
-        _CACHE[key] = (count >= 3, np.clip(colour * 1.2, 0, 255), ndimage.median_filter(stone, 3))
-    return _CACHE[key]
-
-
-def art(box, u0, u1, y0, y1, sides=None, edge=(1.14, 0.8), ppu=PPU, shine=True, matte=True):
+def art(box, u0, u1, y0, y1, sides=None, edge=(1.14, 0.8), ppu=ART_PPU, shine=True):
     """Lay a sheet box over u0..u1 across, y0..y1 up. Side faces take `sides`; tops and bottoms are plate."""
     def fn(f):
         if f.side in ('top', 'bottom'):
@@ -72,19 +56,10 @@ def art(box, u0, u1, y0, y1, sides=None, edge=(1.14, 0.8), ppu=PPU, shine=True, 
         if f.side in ('left', 'right'):
             b, a0, a1 = sides or (box, -3.0, 3.0)
             u = f.z
-        w, h = max(1, round((a1 - a0) * ppu)), max(1, round((y1 - y0) * ppu))
-        cols = np.clip(((u - a0) * ppu).astype(int), 0, w - 1)
-        rows = np.clip(((y1 - f.y) * ppu).astype(int), 0, h - 1)
-        if matte and shine:
-            # MurphyQuest's matte knit, shaded in two or three broad steps after the sheet's plates, seams on top
-            on, colour, stone = _seams(b, w, h)
-            shade = np.clip(np.round((stone[rows, cols] - 30) / 45), 0, 2) * 0.6
-            level = lit(f, 2.0, 0.5 if f.wall else 0.0) + shade + speckle(f, 0.2) + q._patches(f, 2, 0.14)
-            level = level + np.where((f.i + 2 * f.j) % 5 == 0, -0.25, np.where((f.i + 2 * f.j) % 5 == 2, 0.2, 0.0))
-            out = np.array(tone(SUIT, level)[..., :3], np.float32)
-            out[on[rows, cols]] = colour[rows, cols][on[rows, cols]]
-        else:
-            out = _crop(b, w, h)[rows, cols].copy()
+        img = _crop(b, max(1, round((a1 - a0) * ppu)), max(1, round((y1 - y0) * ppu)))
+        cols = np.clip(((u - a0) * ppu).astype(int), 0, img.shape[1] - 1)
+        rows = np.clip(((y1 - f.y) * ppu).astype(int), 0, img.shape[0] - 1)
+        out = img[rows, cols].copy()
         if edge and f.h > 3:                                   # a lit top lip and a dark foot: crisp slabs
             out[0] *= edge[0]
             out[-1] *= edge[1]
@@ -253,7 +228,7 @@ def geek():
     back = art(BACK, -6, 6, 12, 24, sides=FLANK)
     body = [C(-6, 18, -3, 12, 6, 6, chest, back=back), C(-5, 12, -2.75, 10, 6, 5.5, chest, back=back),
             C(-5.2, 16.9, -3.55, 10.4, 6, 0.8, plate(SUIT), front=art((1100, 699, 1306, 826), -5.2, 5.2, 16.9, 22.9,
-                                                                    edge=None, ppu=5, matte=False)),
+                                                                    edge=None, ppu=6)),
             C(-5.2, 11.9, -2.95, 10.4, 1.4, 5.9, band('46454f', 2.3)),      # belt: dark grey, so it reads against the suit
             C(-1.1, 11.75, -3.2, 2.2, 1.7, 0.45, band(METAL))]
     purple = art((228, 340, 320, 372), -6.5, -3.8, 21.7, 24.4, sides=((228, 340, 320, 372), -3.5, 3.5), shine=False)
@@ -270,8 +245,8 @@ def geek():
         def at(x, w):
             return x if sx > 0 else -x - w
         u0, u1 = (-12.0, -6.0) if sx < 0 else (6.0, 12.0)
-        front = (38, 313, 162, 640) if sx < 0 else (552, 313, 662, 640)
-        flank = ((714, 320, 810, 643), -3.0, 3.0) if sx < 0 else ((1421, 343, 1504, 642), -3.0, 3.0)
+        front = (552, 313, 662, 640)                   # both arms: the sheet's right has the gadget painted on
+        flank = ((1421, 343, 1504, 642), -3.0, 3.0)
         sleeve = art(front, u0, u1, 11, 24, sides=flank)
         cx = sx * 9.0
         stone = (505, 690, 618, 760)

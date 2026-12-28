@@ -401,32 +401,53 @@ def _murphy():
     return _SHEET['murphy']
 
 
-# blood from under the lenses: (column of the face grid, height it has run down to)
-DRIPS = ((4, 26.0), (7, 26.4), (12, 25.8), (28, 26.4), (31, 25.6), (35, 26.2))
-BLOOD = (132, 4, 10)
+# blood from under each lens: how far left or right of the nose, and the height it has run down to
+DRIPS = ((1.0, 25.9), (1.4, 26.4), (2.2, 26.1), (2.6, 25.5), (3.4, 26.2))
+DRIP_WIDE = 0.4                             # two face pixels, the same on the frame as off it
+BLOOD = (134, 4, 10)
+
+
+def drips():
+    """(left edge, lowest point) of every streak; the two sides never run quite alike."""
+    return [(s * d - DRIP_WIDE / 2, end + (0.2 if s > 0 else 0.0)) for s in (-1, 1) for d, end in DRIPS]
 
 
 def blood(x, y, top):
-    """Short one-pixel streaks running down from `top`, darker at the tip. Returns the mask and its colours."""
-    col = np.floor((x + 4) * MURPHY_PPU).astype(int)
+    """Streaks running down from `top`, darker where they bead at the tip. Returns the mask and its colours."""
     mask = np.zeros(x.shape, bool)
     out = np.zeros(x.shape + (3,), np.float32)
-    for c, end in DRIPS:
-        run = (col == c) & (y < top) & (y >= end)
+    for left, end in drips():
+        run = (x > left) & (x < left + DRIP_WIDE) & (y < top) & (y >= end)
         mask |= run
         out[run] = BLOOD
-        out[run & (y < end + 0.2)] = (88, 0, 6)
+        out[run & (y < end + 0.4)] = (92, 0, 6)
     return mask, out
 
 
-def spectacle(f):
-    """The black frame, one even tone with a lit top edge so joins do not show."""
-    level = np.full((f.h, f.w), 1.8)
-    if f.side == 'top':
-        level += 0.5
-    elif f.side == 'bottom':
-        level -= 0.6
-    return rgba(tone('17161c', level))
+HOT = ((64, 0, 4), (104, 0, 8), (146, 2, 10), (186, 4, 12), (222, 12, 16), (250, 34, 26), (255, 82, 50),
+       (255, 148, 100), (255, 216, 182))
+
+
+def lens_mask(x, y):
+    return (np.abs(x) > 0.8) & (np.abs(x) < 3.8) & (y > 27.2) & (y < 28.8)
+
+
+def lens_colour(x, y, beat):
+    """A burning eye on the face's own pixel grid: a hot core, grainy red around it and ragged streaks running
+    out to a dark rim. beat (0..1) is where it is in its throb."""
+    col = np.floor((x + 4) * MURPHY_PPU)
+    row = np.floor((33 - y) * MURPHY_PPU)
+    u = ((col + 0.5) / MURPHY_PPU - 4)
+    u = (np.abs(u) - 2.3) / 1.5
+    v = (33 - (row + 0.5) / MURPHY_PPU - 28.0) / 0.8
+    grain = np.mod(np.abs(np.sin(col * 12.9898 + row * 78.233) * 43758.5453), 1.0)
+    far = np.hypot(u, v * 0.85)
+    streak = np.sin(np.arctan2(v, u) * 5 + np.where(col < 20, 0.7, 2.1))
+    level = 6.6 - far * 5.0 + (grain - 0.5) * 2.4 + beat * 1.6
+    level = level + np.where(far > 0.3, np.select((streak > 0.7, streak < -0.75), (1.5, -1.4), 0.0), 0.0)
+    level = level - np.where(row == np.floor((33 - 28.6) * MURPHY_PPU), 1.0, 0.0)        # shade under the brow bar
+    level = np.where((far < 0.22 + 0.16 * beat), 8, level)
+    return np.array(HOT, np.float32)[np.clip(np.round(level), 0, 8).astype(int)]
 
 
 def blood_wet(f):
@@ -445,14 +466,9 @@ def face(f):
         out *= 0.86
     if f.side != 'front':
         return rgba(out)
-    # solid red eyes filling both lenses, lit from within, and blood running out under the frames
-    eyes = (np.abs(f.x) > 0.7) & (np.abs(f.x) < 3.8) & (f.y > 27.2) & (f.y < 29.0)
-    out[eyes] = (178, 2, 10)
-    # a hot core in the middle of each lens, stepping down to deep red at the rim
-    far = np.maximum(np.abs(np.abs(f.x) - 2.2) / 1.0, np.abs(f.y - 28.1) / 0.6) + 0.35 * np.hypot(
-        (np.abs(f.x) - 2.2) / 1.0, (f.y - 28.1) / 0.6)
-    for reach, colour in ((1.25, (214, 6, 14)), (0.9, (248, 22, 24)), (0.6, (255, 72, 48)), (0.3, (255, 176, 132))):
-        out[eyes & (far < reach)] = colour
+    # burning red eyes filling both lenses, lit from within, and blood running out under the frames
+    eyes = lens_mask(f.x, f.y)
+    out[eyes] = lens_colour(f.x, f.y, 0.5)[eyes]
     wet, colour = blood(f.x, f.y, 27.3)
     out[wet] = colour[wet]
     glow = np.zeros(out.shape[:2] + (4,), np.float32)
@@ -678,7 +694,7 @@ def stalker():
     head_c = [C(-4, 24, -4, 8, 9, 7, hair, front=pix(face, MURPHY_PPU), bottom=flesh,
                 left=pix(side_head, MURPHY_PPU), right=pix(side_head, MURPHY_PPU))]
     head_c += [C(sx, 26.0, -0.8, 0.75, 2.5, 1.5, pix(ear, FACE_PPU)) for sx in (-4.65, 3.9)]
-    frame, edge = pix(spectacle, MURPHY_PPU), -4.3
+    frame, edge = leather('17161c', stitch=False), -4.3
     head_c.append(C(-4.4, 28.8, edge, 8.8, 0.6, 0.4, frame))                        # one brow bar, hinge to hinge
     for x0 in (-4.4, 0.2):
         head_c.append(C(x0, 26.8, edge, 4.2, 0.4, 0.4, frame))                      # lower rim
@@ -686,10 +702,10 @@ def stalker():
     head_c.append(C(-0.2, 28.2, edge, 0.4, 0.6, 0.4, frame))                        # bridge
     head_c += [C(x, 28.8, edge + 0.4, 0.45, 0.6, 3.3, frame) for x in (-4.4, 3.95)]  # arms, out of the brow bar
     # the streaks cross the front of the lower rim, then drop back under it onto the face
-    for col, _ in DRIPS:
-        x = -4 + col / MURPHY_PPU
-        head_c += [C(x, 26.8, edge - 0.03, 0.2, 0.4, 0.03, pix(blood_wet, MURPHY_PPU)),
-                   C(x, 26.6, edge - 0.03, 0.2, 0.2, -4.0 - edge + 0.03, pix(blood_wet, MURPHY_PPU))]
+    for left, _ in drips():
+        x = round(left, 2)
+        head_c += [C(x, 26.8, edge - 0.03, DRIP_WIDE, 0.4, 0.03, pix(blood_wet, MURPHY_PPU)),
+                   C(x, 26.6, edge - 0.03, DRIP_WIDE, 0.2, -4.0 - edge + 0.03, pix(blood_wet, MURPHY_PPU))]
     head_c += [C(-5, 26, 0.6, 1, 4.7, 2.7, hair), C(4, 26, 0.6, 1, 4.7, 2.7, hair),
                C(-4.67, 28.67, -0.8, 0.67, 2, 1.67, hair), C(4.0, 28.67, -0.8, 0.67, 2, 1.67, hair),  # over the ears
                C(-3.6, 24.7, 3, 7.2, 6, 0.8, hair), C(-4.45, 25.8, 2.9, 8.9, 3.9, 0.75, hair)]

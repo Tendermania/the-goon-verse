@@ -92,18 +92,17 @@ def geek_frame(f):
 
 
 def stalker_frame(f):
-    """The Murphy Stalker's eyes throbbing: the hot core of each lens swells and dies back, never past the rim."""
-    w, h = int(WIDTH * PPU), int(HEIGHT * PPU)
-    x = LEFT + (np.arange(w) + 0.5) / PPU + np.zeros((h, 1))
-    y = TOP + (np.arange(h) + 0.5)[:, None] / PPU + np.zeros((1, w))
+    """The Murphy Stalker's eyes throbbing: the same grainy burning eye as on his face, swelling and dying back."""
+    import stalker_art as s
+    fine = 10                                          # two texels a face pixel, so the grids line up exactly
+    w, h = int(WIDTH * fine), int(HEIGHT * fine)
+    x = LEFT + (np.arange(w) + 0.5) / fine + np.zeros((h, 1))
+    y = 24 - (TOP + (np.arange(h) + 0.5)[:, None] / fine) + np.zeros((1, w))      # head model units
     beat = 0.5 - 0.5 * np.cos(2 * np.pi * f / FRAMES)
-    lens = (np.abs(x) >= 0.8) & (np.abs(x) <= 3.8) & (y >= -4.8) & (y <= -3.2)
-    far = np.hypot((np.abs(x) - 2.3) / 1.5, (y + 4.0) / 0.8)
     rgba = np.zeros((h, w, 4), np.uint8)
-    for reach, colour, alpha in ((1.5, (255, 14, 16), 150), (0.95, (255, 48, 30), 200), (0.6, (255, 110, 70), 235),
-                                 (0.3, (255, 214, 180), 255)):
-        cells = lens & (far < reach * (0.45 + 0.65 * beat))
-        rgba[cells] = colour + (int(alpha * (0.35 + 0.65 * beat)),)
+    lens = s.lens_mask(x, y)
+    rgba[lens, :3] = s.lens_colour(x, y, beat)[lens]
+    rgba[lens, 3] = 255
     return rgba
 
 
