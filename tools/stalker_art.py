@@ -393,12 +393,20 @@ def _murphy():
                  | ((row >= 41) & (row < 42) & (edge >= 18))                    # soul patch
                  | ((row == 43) & (edge >= 11)) | ((row == 44) & (edge >= 13)))  # rounded chin
         a[hairy] = beard[hairy]
-        # a closed, knowing smirk kept wholly inside the goatee: the mouth line hooks up at its corners
-        a[(row == 36) & (edge >= 15)] = (128, 70, 62)                                   # upper lip
-        a[(row == 37) & (edge >= 15)] = (44, 16, 16)                                    # the line of the mouth
-        a[(row == 36) & (edge >= 13) & (edge < 15)] = (44, 16, 16)                      # corners turned up
-        a[(row == 36) & (edge == 13) & (col < 20)] = (84, 44, 36)                       # one side hooks higher
-        a[(row == 38) & (edge >= 15)] = (170, 104, 86)                                  # lower lip
+        # a lopsided, wicked smirk: the mouth line climbs steeply to one side, a flash of teeth riding above it
+        climb = {13: 37, 14: 38, 15: 38, 16: 38, 17: 38, 18: 38, 19: 38, 20: 38, 21: 38, 22: 37, 23: 37, 24: 36,
+                 25: 36, 26: 35}
+        for c, r in climb.items():
+            a[r, c] = (34, 8, 10)                                             # the line of the mouth
+            if climb.get(c - 1, r) > r:
+                a[r + 1, c] = (34, 8, 10)                                     # no break at the steps
+            if 17 <= c <= 24:
+                a[r - 1, c] = (222, 210, 188) if c < 23 else (178, 164, 144)   # teeth
+                a[r - 2, c] = (86, 34, 32)                                     # upper lip drawn back off them
+            if 15 <= c <= 23:
+                a[r + 1, c] = (168, 100, 84)                                   # lower lip
+        for r, c in ((34, 29), (33, 30), (32, 30)):                            # the cheek creasing on that side
+            a[r, c] = tan * 0.52
         _SHEET['murphy'] = np.clip(a, 0, 255)
         _SHEET['tan'] = tan
     return _SHEET['murphy']
@@ -406,7 +414,7 @@ def _murphy():
 
 # blood from under the lenses: (left edge, width, lowest point).  A heavy stream thins as it falls, with a finer
 # thread or two beside it; no two are alike and the sides do not mirror.
-DRIPS = ((-2.6, 0.4, 25.4), (-1.6, 0.2, 26.2), (-3.4, 0.2, 26.4), (2.0, 0.4, 25.9), (2.8, 0.2, 25.2), (1.2, 0.2, 26.4))
+DRIPS = ((-2.6, 0.4, 25.4), (-1.6, 0.2, 26.2), (2.0, 0.4, 25.9), (2.8, 0.2, 25.2), (1.2, 0.2, 26.4))
 BLOOD = (120, 2, 10)
 
 
