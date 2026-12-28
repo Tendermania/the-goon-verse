@@ -17,6 +17,7 @@ LIKENESS_PPU = 5                        # the face itself, finer, to stay close 
 
 # sampled from the artist's sheet
 SKIN, HAIR, SUIT, BLACK = '784d3a', '0d0c0e', '4a484e', '101012'
+BOOT, SOLE = '2e2d34', '5a5962'
 PANTS, TRIM = '141416', '2b2b30'
 BLUE = '1650a8'
 LIFT = 4                                # how much longer the legs are than the old skeleton's
@@ -344,7 +345,7 @@ def _portrait():
         shade = shade * np.where((row >= 22) & (row < 27) & (edge >= 5) & (edge < 12), 1.05, 1.0)   # cheekbones
         a = tan * shade[..., None] * skin_grain((col + 0.5) / LIKENESS_PPU - 4, 40 - (row + 0.5) / LIKENESS_PPU, -4.0)
         # the artist's own features on top
-        brows = (row >= 7) & (row < 16) & (dim < 0.55)
+        brows = (row >= 10) & (row < 16) & (dim < 0.55)      # nothing stray above them
         nostril = (row >= 24) & (row < 27) & (edge >= 16) & (dim < 0.6)
         mouth = (row >= 26) & (row < 37) & (edge >= 12)
         for mask in (brows, nostril, mouth):
@@ -627,9 +628,13 @@ def quest():
         thigh = [C(at(0.3, 7), 8.5, -3.5, 7, 9.5, 7, legs)]
         shin = [C(at(1, 6), 2, -3, 6, 7.5, 6, legs),
                 C(at(0.75, 6.5), 7.0, -3.35, 6.5, 1.4, 6.7, plate(TRIM, 2.2)),   # shin band
-                C(at(0.6, 7), 0.45, -4.5, 7, 2.55, 8, pix(strap)),              # boot
-                C(at(0.5, 7.2), 0, -4.65, 7.2, 0.55, 8.3, plate(TRIM, 2.0)),     # sole
-                C(at(1.2, 5.8), 1.5, -4.85, 5.8, 0.75, 0.4, plate(TRIM, 2.4))]   # toe plate
+                # boots: a lighter leather upper over a pale sole, so they stand apart from the trousers
+                C(at(0.6, 7), 0.9, -4.5, 7, 2.6, 8, plate(BOOT, 2.1)),
+                C(at(0.8, 6.4), 3.45, -3.4, 6.4, 1.0, 6.8, plate(BOOT, 3.1)),        # padded ankle collar
+                C(at(0.45, 7.3), 0, -4.7, 7.3, 0.95, 8.4, plate(SOLE, 2.3)),         # sole
+                C(at(0.9, 6.4), 0.95, -4.85, 6.4, 1.3, 0.45, plate(BOOT, 3.0)),      # toe cap
+                C(at(2.3, 3.6), 2.35, -4.75, 3.6, 0.45, 0.35, plate(SOLE, 2.6)),     # lace bars
+                C(at(2.3, 3.6), 3.05, -4.75, 3.6, 0.3, 0.35, plate(SOLE, 2.6))]
         parts.append(P(f'{side}_leg', (sx * 3.5, 13 + LIFT, 0), thigh, [P(f'{side}_shin', (sx * 4, 9.5, 0), shin)]))
     weapon = {id(c): (c.o, c.s) for c in _gauntlet_cubes(parts)}
     for d in parts[0].children[1].children[0].children:
