@@ -451,7 +451,7 @@ def profile(f):
     hairline = np.interp(f.z, (-4.0, -2.6, -1.6, -1.0, 0.0), (39.4, 39.0, 37.8, 36.8, 36.35))
     hairline = hairline + np.where(f.z > -1.4, ragged, 0.0)
     back = 1.55 + 0.3 * np.clip(36.0 - f.y, 0, 4) + 0.15 * np.sin(f.y * 2.9)
-    afro = (f.y > hairline) | ((f.z > back) & (f.y > 33.3))
+    afro = (f.y > hairline) | ((f.z > back) & (f.y > 34.6 + np.clip(f.z - 2.5, 0, 1.5) * 0.45))
     black = tone(HAIR, 1.5 + speckle(f, 0.6))
     out[sideburn] = black[sideburn]
     out[beard] = beard_colour(f.x, f.y, f.z)[beard]
@@ -465,7 +465,7 @@ def nape(f):
     level = 2.2 - 0.55 * np.clip((36 - f.y) / 6, 0, 1) + speckle(f, 0.22)
     out = (_SHEET['tan'] * np.clip(0.9 + (level - 2.2) * 0.14, 0.72, 1.0)[..., None]
            * skin_grain(f.x, f.y, f.z)).astype(np.float32)
-    hair = f.y > 33.3
+    hair = f.y > np.interp(np.abs(f.x), (0.0, 1.0, 2.2, 3.2, 4.0), (31.7, 32.4, 33.2, 34.3, 35.3))
     out[hair] = curl(f)[0][..., :3][hair]
     return rgba(out)
 
@@ -522,6 +522,33 @@ def _ease_behind_ears(cubes, hair):
     for y, z, size in ((36.3, 1.55, 1.1), (35.35, 1.8, 1.05), (34.4, 2.15, 1.0), (33.5, 2.45, 0.95),
                        (32.8, 2.85, 0.85), (35.8, 2.3, 1.2), (34.6, 2.9, 1.15), (33.6, 3.3, 1.0)):
         out += [C(4.05, y, z, size, size, size, hair), C(-4.05 - size, y, z, size, size, size, hair)]
+    return out
+
+
+def _taper_nape(cubes, hair):
+    """Draw the back of the afro in from high up, so it narrows steadily into the point at the nape."""
+    top, t = 36.5, 1 / 12
+    out = []
+    for i, c in enumerate(cubes):
+        (x, y, z), (w, h, d) = [float(v) for v in c.o], [float(v) for v in c.s]
+        if c.mat is not hair or y >= top or z + d / 2 <= 1.2:
+            out.append(c)
+            continue
+        if y + h > top:
+            out.append(C(x, top, z, w, y + h - top, d, hair))
+        low = y
+        while low < min(y + h, top) - 1e-6:
+            tall = min(9 * t, min(y + h, top) - low)
+            half = float(np.interp(low + tall / 2, (31.2, 32.2, 33.3, 34.6, 35.8, 36.5),
+                                   (1.0, 2.2, 3.2, 4.2, 5.0, 5.5)))
+            half = round(half * 12) * t - (i % 4) * t      # a ragged edge, and no two faces share a plane
+            a, b = max(x, -half), min(x + w, half)
+            if b - a >= 0.5:
+                deep = d
+                if low < 33.0:            # the point lies against the neck, or it trails a line in profile
+                    deep = max(0.3, 4.0 + (1 + i % 3) * 0.025 - z)
+                out.append(C(a, low, z, b - a, tall, deep, hair))
+            low += tall
     return out
 
 
@@ -619,6 +646,7 @@ def _head():
     for x, low, z, sz in ((-3.25, 385, 3.56, 11), (-1.95, 378, 3.9, 10), (0.7, 373, 3.61, 12),
                           (2.5, 381, 3.98, 11), (-4.15, 392, 3.46, 9)):
         m.append(C(x, low * t, z, sz * t, sz * t, sz * t, hair))
+    m = _taper_nape(m, hair)
     m += [C(x, 34.1, -0.55, 0.7, 2.4, 1.45, pix(ear, FACE_PPU)) for x in (-4.6, 3.9)]
     return P('head', (0, 31, 0), m)
 
