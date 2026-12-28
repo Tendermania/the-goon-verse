@@ -36,10 +36,21 @@ class Face:
         self.wall = side not in ('top', 'bottom')
 
 
+class _Plain:
+    """A cube seen without its material, to shade it the ordinary way."""
+
+    def __init__(self, cube):
+        self.o, self.s, self.near, self.mat = cube.o, cube.s, getattr(cube, 'near', ()), {}
+
+
 def contact_shadow(f):
     """Darken pixels tucked under or beside another box, so every layer reads as raised."""
     if f.cube.mat.get('exact'):
         return np.ones((f.h, f.w))              # painted faces are shown as they are
+    if hasattr(f, 'cells'):
+        # his face is painted texel by texel; shade it on the face's own grid all the same
+        coarse = Face(f.side, _Plain(f.cube), MURPHY_PPU, f.rng)
+        return contact_shadow(coarse)[np.ix_(*f.cells)]
     if f.cube.mat.get('fn') is skin and abs(float(f.cube.o[0]) + float(f.cube.s[0]) / 2) > 5:
         return np.ones((f.h, f.w))              # arms stay unbroken: no shadow lines where their boxes meet
     others = [c for c in getattr(f.cube, 'near', ()) if c is not f.cube and min(c.s) > 0.1]
@@ -476,6 +487,10 @@ def face(f):
     img = _murphy()
     cols = np.clip(((f.x + 4) * MURPHY_PPU).astype(int), 0, img.shape[1] - 1)
     rows = np.clip(((33 - f.y) * MURPHY_PPU).astype(int), 0, img.shape[0] - 1)
+    if f.side == 'front':
+        # painted one pixel per texel, picking the same grid cells the texture would have, so one stitch can be trimmed
+        cols = f.i * img.shape[1] // f.w
+        rows = f.j * img.shape[0] // f.h
     out = img[rows, cols].copy()
     if f.side == 'top':
         out *= 1.08
@@ -484,9 +499,15 @@ def face(f):
     if f.side != 'front':
         return rgba(out)
     # burning red eyes filling both lenses, lit from within, and blood running out under the frames
-    eyes = lens_mask(f.x, f.y)
-    out[eyes] = lens_colour(f.x, f.y, 0.5)[eyes]
-    wet, colour = blood(f.x, f.y, 27.3)
+    f.cells = (rows[:, 0], cols[0])                  # for contact_shadow(), which shades by grid cell
+    # the left stitch's grid column is three texels wide and the right one's two: give the spare one back to the skin
+    spare = (cols == 15) & (np.roll(cols, 1, 1) != 15) & (rows >= 36) & (rows <= 40)
+    out[spare] = img[rows[spare], 14]
+    x = (cols + 0.5) / MURPHY_PPU - 4                # eyes and blood stay on the face's own grid
+    y = 33 - (rows + 0.5) / MURPHY_PPU
+    eyes = lens_mask(x, y)
+    out[eyes] = lens_colour(x, y, 0.5)[eyes]
+    wet, colour = blood(x, y, 27.3)
     out[wet] = colour[wet]
     glow = np.zeros(out.shape[:2] + (4,), np.float32)
     glow[eyes, :3] = out[eyes]
@@ -708,7 +729,7 @@ def stalker():
     cushion = leather('55506a', stitch=False)
 
     # head: face, ears, nose, glasses, curls and the beanie
-    head_c = [C(-4, 24, -4, 8, 9, 7, hair, front=pix(face, MURPHY_PPU), bottom=flesh,
+    head_c = [C(-4, 24, -4, 8, 9, 7, hair, front=pix(face, 12), bottom=flesh,
                 left=pix(side_head, MURPHY_PPU), right=pix(side_head, MURPHY_PPU))]
     head_c += [C(sx, 26.0, -0.8, 0.75, 2.5, 1.5, pix(ear, FACE_PPU)) for sx in (-4.65, 3.9)]
     frame, edge = leather('17161c', stitch=False), -4.3
