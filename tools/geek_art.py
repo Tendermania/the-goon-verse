@@ -227,7 +227,7 @@ def geek():
     body += [C(-5.6, 21.6, 2.2, 11.2, 2.6, 1.5, cloth())]
     drape = art((864, 390, 1092, 646), -6.6, 6.6, 3, 22.6, edge=None, shine=False)
     hood = art((862, 342, 1090, 420), -6.9, 6.9, 19.6, 22.9, edge=None, shine=False)
-    cape = P('cape', (0, 23, 3), [C(-6.6, 3, 3.05, 13.2, 19.6, 0.8, cloth(folds=True), front=drape, back=drape),
+    cape = P('cape', (0, 23, 3), [C(-6.6, 3, 3.05, 13.2, 19.45, 0.8, cloth(folds=True), front=drape, back=drape),
                                   C(-6.9, 19.6, 2.95, 13.8, 3.3, 1.3, cloth(top=2.7), back=hood)])
 
     arms = []

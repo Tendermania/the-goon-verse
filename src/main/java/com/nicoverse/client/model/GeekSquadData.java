@@ -295,7 +295,7 @@ public final class GeekSquadData {
                 .texOffs(0, 56).addBox(-2.6F, 4.0F, -2.6F, 5.2F, 3.0F, 5.2F)
                 .texOffs(74, 84).addBox(-2.85F, 0.2F, -2.95F, 5.7F, 0.9F, 5.9F), PartPose.offset(2.0F, 4.0F, 0.0F));
         PartDefinition p7 = p1.addOrReplaceChild("cape", CubeListBuilder.create()
-                .texOffs(0, 0).addBox(-6.6F, 0.4F, 0.05F, 13.2F, 19.6F, 0.8F)
+                .texOffs(0, 0).addBox(-6.6F, 0.55F, 0.05F, 13.2F, 19.45F, 0.8F)
                 .texOffs(0, 100).addBox(-6.9F, 0.1F, -0.05F, 13.8F, 3.3F, 1.3F), PartPose.offset(0.0F, -11.0F, 3.0F));
         PartDefinition p8 = root.addOrReplaceChild("right_leg", CubeListBuilder.create()
                 .texOffs(82, 22).addBox(-2.5F, 0.0F, -2.5F, 5.0F, 6.0F, 5.0F), PartPose.offset(-2.6F, -12.0F, 0.0F));
