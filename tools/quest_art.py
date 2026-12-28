@@ -492,6 +492,9 @@ def _no_strays(cubes, hair):
         span = [max(0.0, min(boxes[i][1][k], boxes[j][1][k]) - max(boxes[i][0][k], boxes[j][0][k]))
                 for k in range(3)]
         return span[0] * span[1] * span[2]
+    cubes = [c for c in cubes
+             if not (c.mat is hair and all(abs(float(a) - b) < 0.06 for a, b in zip(c.o, (-2.0, 46.25 - LIFT, 3.25))))]
+    boxes = [([float(v) for v in c.o], [float(o) + float(d) for o, d in zip(c.o, c.s)]) for c in cubes]
     out = []
     for i, c in enumerate(cubes):
         if c.mat is hair and max(float(v) for v in c.s) <= 1.5:
@@ -576,11 +579,6 @@ def quest():
     tunic, black = pix(_above(suit)), pix(_above(strap))
     body = [C(-10, 22, -5, 20, 8, 10, tunic, inflate=0.2),
             C(-7.5, 17, -4, 15, 5, 8, tunic), C(-6.1, 13.05, -3.62, 12.2, 3.95, 7.24, pix(_above(lower_suit))),
-            C(-6, 29, -3, 12, 3, 6.88, tunic),
-            # collar: open at the throat
-            C(-3.6, 31.4, -3.7, 2.7, 1.7, 1.0, pix(_above(plain_suit))), C(0.9, 31.4, -3.7, 2.7, 1.7, 1.0, pix(_above(plain_suit))),
-            C(-3.6, 31.4, -2.7, 0.9, 1.6, 6.2, pix(_above(plain_suit))), C(2.7, 31.4, -2.7, 0.9, 1.6, 6.2, pix(_above(plain_suit))),
-            C(-2.7, 31.4, 2.6, 5.4, 1.6, 0.9, pix(_above(plain_suit))),
             C(-2.2, 30.6, -3.2, 4.4, 1.6, 6.0, pix(_above(neck)))]
     # belt, with a pouch and a blue stone at each hip, front and back
     body.append(C(-6.35, 14.9, -3.95, 12.7, 2.3, 7.9, pix(_above(belt))))
