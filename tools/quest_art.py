@@ -70,19 +70,14 @@ def _patches(f, size, amount):
 
 
 def _weave(f, level):
-    """A plain knit at the Stalker's grain: a faint twill and a little speckle."""
-    twill = np.where((f.i + 2 * f.j) % 5 == 0, -0.26, np.where((f.i + 2 * f.j) % 5 == 2, 0.18, 0.0))
-    return level + twill + speckle(f, 0.2)
+    """Nearly flat cloth, just enough grain not to look like plastic."""
+    return level + speckle(f, 0.08)
 
 
 def _stitched(f, level, line, horizontal=True):
-    """A seam: a dark groove with a row of thread dashes above it."""
-    px = 1.0 / PPU
-    along = f.x + f.z if horizontal else f.y
+    """A seam: one soft groove."""
     d = (f.y - line) if horizontal else (np.abs(f.x) - line)
-    level = level - np.where(np.abs(d) < px * 0.55, 0.95, 0.0)
-    dash = (np.abs(d - px * 1.1) < px * 0.55) & (np.mod(along, 0.75) < 0.45)
-    return level + np.where(dash, 0.8, 0.0)
+    return level - np.where(np.abs(d) < 0.55 / PPU, 0.5, 0.0)
 
 
 def _cloth_level(f, top=2.25, span=(8.0, 32.0)):
@@ -136,7 +131,7 @@ def suit(f):
                                     (17.9, -0.28, 2.0, 3.0)):              # pulls in the cloth
             d = f.y - y0 - (ax - x0) * lean
             on = (ax > x0) & (ax < x0 + reach)
-            level = level - np.where(on & (np.abs(d) < 0.2), 0.75, 0.0) + np.where(on & (np.abs(d - 0.34) < 0.17), 0.5, 0.0)
+            level = level - np.where(on & (np.abs(d) < 0.2), 0.35, 0.0)
     elif f.side == 'back':
         for s in (-1, 1):
             path = [(s * 12, 29.0), (s * 1.6, 29.0), (s * 1.6, 26.0), (s * 3.3, 24.3), (s * 3.3, 18.6)]
@@ -147,7 +142,7 @@ def suit(f):
         for y0, lean in ((22.4, 0.4), (20.2, 0.24), (18.8, -0.2)):
             d = f.y - y0 - (ax - 4.0) * lean
             on = (ax > 3.9) & (ax < 7.4)
-            level = level - np.where(on & (np.abs(d) < 0.2), 0.7, 0.0) + np.where(on & (np.abs(d - 0.34) < 0.17), 0.45, 0.0)
+            level = level - np.where(on & (np.abs(d) < 0.2), 0.32, 0.0)
         level = level - np.where((np.abs(f.y - 17.6 - 0.25 * ax) < 0.2) & (ax < 4), 0.6, 0.0)
     elif f.side in ('left', 'right'):
         ink |= np.abs(f.y - 29.6) < 0.6
@@ -171,7 +166,7 @@ def lower_suit(f):
         level = _stitched(f, level, 1.0, False)
         for y0 in (14.2, 15.9):
             d = f.y - y0 - np.abs(f.x) * 0.18
-            level = level - np.where(np.abs(d) < 0.2, 0.6, 0.0) + np.where(np.abs(d - 0.34) < 0.17, 0.4, 0.0)
+            level = level - np.where(np.abs(d) < 0.2, 0.3, 0.0)
     return rgba(tone(SUIT, level))
 
 
@@ -185,9 +180,9 @@ def sleeve(f):
     if f.wall:
         for seam in (26.2, 13.6):
             level = _stitched(f, level, seam)
-        for fold in (27.6, 21.4, 19.3, 17.4, 15.9, 14.8):
+        for fold in (19.3, 14.8):
             wave = f.y - fold - 0.3 * np.sin(f.x * 1.3 + f.z * 1.7)
-            level = level - np.where(np.abs(wave) < 0.2, 0.65, 0.0) + np.where(np.abs(wave - 0.4) < 0.18, 0.45, 0.0)
+            level = level - np.where(np.abs(wave) < 0.2, 0.35, 0.0)
     if f.side in ('left', 'right') and f.w > 6:
         level[:, f.w // 2] -= 0.6
     out = tone(SUIT, level)
@@ -201,9 +196,7 @@ def sleeve(f):
 
 def strap(f):
     """A raised black band with lit edges and a line of stitching."""
-    level = rim(f, lit(f, 2.15, 0.3) + speckle(f, 0.2), 1.3, 0.8)
-    if f.wall and f.h > 3:
-        level[f.h // 2, ::3] += 0.8
+    level = rim(f, lit(f, 2.15, 0.3) + speckle(f, 0.08), 1.0, 0.6)
     return rgba(tone(BLACK, level))
 
 
@@ -233,7 +226,7 @@ def neck(f):
 
 
 def belt(f):
-    level = rim(f, lit(f, 2.2, 0.4) + speckle(f, 0.2), 1.2, 0.8)
+    level = rim(f, lit(f, 2.2, 0.4) + speckle(f, 0.08), 1.0, 0.6)
     if f.wall and f.h > 4:
         level[f.h // 2] -= 0.6
     return rgba(tone(BLACK, level))
@@ -256,20 +249,19 @@ def gem(f):
 
 def pants(f):
     """Black armoured trousers with two stepped seams of grey plate."""
-    level = lit(f, 2.3, 0.0) - 0.45 * np.clip((17 - f.y) / 17, 0, 1) + speckle(f, 0.22) if f.wall \
-        else lit(f, 2.3, 0.0) + speckle(f, 0.2)
-    level = level + np.where((f.i + f.j) % 4 == 0, 0.18, -0.06)
+    level = lit(f, 2.3, 0.0) - 0.45 * np.clip((17 - f.y) / 17, 0, 1) + speckle(f, 0.08) if f.wall \
+        else lit(f, 2.3, 0.0) + speckle(f, 0.08)
+
     if f.wall:
         for crease, lean in ((16.0, 0.3), (12.4, -0.2), (7.9, 0.22), (4.0, -0.15)):
             d = f.y - crease - np.sin((f.x + f.z) * 1.7) * 0.22 - lean * (np.abs(f.x) - 3.5)
-            level = level - np.where(np.abs(d) < 0.18, 0.8, 0.0) + np.where(np.abs(d - 0.32) < 0.16, 0.6, 0.0)
+            level = level - np.where(np.abs(d) < 0.18, 0.3, 0.0)
     trim = np.zeros((f.h, f.w), bool)
     if f.wall:
         across = np.abs(f.x) if f.side in ('front', 'back') else np.full((f.h, f.w), 7.0)
         for base in (14.0, 9.9, 4.8):
             line = base + np.clip(across - 2.9, 0, 0.9)                 # steps up toward the outside
             trim |= np.abs(f.y - line) < 0.27
-            level = level + np.where((np.abs(f.y - line - 0.55) < 0.14) & (np.mod(f.x + f.z, 0.75) < 0.4), 0.9, 0.0)
             level = level - np.where(np.abs(f.y - line + 0.55) < 0.22, 0.8, 0.0)
         if f.side in ('front', 'back'):
             level = level + np.where(np.abs(np.abs(f.x) - 3.9) < 0.9, 0.3, 0.0) \
