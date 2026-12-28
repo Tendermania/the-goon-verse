@@ -127,8 +127,7 @@ def suit(f, fine=1):
         stripe = 29.2 + 0.09 * np.clip(ax - 1.2, 0, 9)                    # droops a little to the middle
         ink |= (np.abs(f.y - stripe) < 0.6) & (ax > 1.15)
         ink |= (ax < 0.7) & (f.y > 17.0) & (f.y < 31.2)                    # the centre strip
-        disc = (f.x ** 2 + (f.y - 25.5) ** 2 < 3.15 ** 2)
-        disc |= (ax < 1.2) & (f.y > 21.9) & (f.y < 22.8)
+        disc = (f.x ** 2 + (f.y - 25.3) ** 2 < 3.45 ** 2) & (f.y > 22.0)
         ink |= disc
         slit = (np.abs(f.x + 1.45) < 0.27) & (f.y > 25.5)                  # cut down from the top
         slit |= (np.abs(f.x - 0.25) < 0.27) & (np.abs(f.y - 25.1) < 1.2)    # the middle slot
@@ -173,11 +172,11 @@ def suit(f, fine=1):
     under[:fine] = False
     out[under] = tone(SUIT, level - 0.8)[under]
     if f.side == 'front':                                                  # the emblem: one hard, flat edge
-        near = f.x ** 2 + (f.y - 25.5) ** 2 < 3.7 ** 2
+        near = f.x ** 2 + (f.y - 25.3) ** 2 < 4.0 ** 2
         out[near & ink] = tone(BLACK, np.full((f.h, f.w), 1.9))[near & ink]
         out[near & ~ink] = tone(SUIT, level)[near & ~ink]
         cast = np.roll(np.roll(ink, 3, axis=0), 3, axis=1)                  # a hard shadow, down and to one side
-        ring = (f.x ** 2 + (f.y - 25.5) ** 2 >= 3.15 ** 2) & (f.x ** 2 + (f.y - 25.3) ** 2 < 4.3 ** 2) & ~ink & cast & (f.y < 28.6)
+        ring = (f.x ** 2 + (f.y - 25.3) ** 2 >= 3.45 ** 2) & (f.x ** 2 + (f.y - 25.1) ** 2 < 4.6 ** 2) & ~ink & cast & (f.y < 28.6)
         out[ring] = tone(SUIT, level - 1.6)[ring]
     return rgba(out)
 
@@ -641,8 +640,6 @@ def quest():
                 C(at(0.4, 7.4), 7.4, -3.85, 7.4, 1.2, 7.7, plate(BOOT, 3.2)),        # turned-over cuff
                 C(at(0.52, 7.16), 4.25, -3.7, 7.16, 0.65, 7.4, plate(BOOTSTRAP, 2.2)),    # straps
                 C(at(0.52, 7.16), 5.8, -3.7, 7.16, 0.65, 7.4, plate(BOOTSTRAP, 2.2)),
-                C(at(3.3, 1.6), 4.1, -3.95, 1.6, 0.95, 0.3, plate(BUCKLE, 3.2)),       # buckles
-                C(at(3.3, 1.6), 5.65, -3.95, 1.6, 0.95, 0.3, plate(BUCKLE, 3.2)),
                 C(at(0.45, 7.3), 0, -4.7, 7.3, 0.95, 8.4, plate(SOLE, 2.3)),         # sole
                 C(at(0.9, 6.4), 0.95, -4.85, 6.4, 1.3, 0.45, plate(BOOT, 3.0))]      # toe cap
         parts.append(P(f'{side}_leg', (sx * 3.5, 13 + LIFT, 0), thigh, [P(f'{side}_shin', (sx * 4, 9.5, 0), shin)]))
