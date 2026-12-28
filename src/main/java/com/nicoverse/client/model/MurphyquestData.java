@@ -23,28 +23,28 @@ public final class MurphyquestData {
                 .texOffs(40, 79).addBox(-6.35F, -4.2F, -3.95F, 12.7F, 2.3F, 7.9F)
                 .texOffs(72, 169).addBox(-6.7F, -4.8F, -4.55F, 2.4F, 3.5F, 0.9F)
                 .texOffs(80, 169).addBox(-6.7F, -4.8F, 3.65F, 2.4F, 3.5F, 0.9F)
-                .texOffs(28, 214).addBox(-6.1F, -4.1F, -4.85F, 1.2F, 1.5F, 0.35F)
-                .texOffs(33, 214).addBox(-6.1F, -4.1F, 4.5F, 1.2F, 1.5F, 0.35F)
+                .texOffs(52, 214).addBox(-6.1F, -4.1F, -4.85F, 1.2F, 1.5F, 0.35F)
+                .texOffs(57, 214).addBox(-6.1F, -4.1F, 4.5F, 1.2F, 1.5F, 0.35F)
                 .texOffs(88, 169).addBox(4.3F, -4.8F, -4.55F, 2.4F, 3.5F, 0.9F)
                 .texOffs(96, 169).addBox(4.3F, -4.8F, 3.65F, 2.4F, 3.5F, 0.9F)
-                .texOffs(38, 214).addBox(4.9F, -4.1F, -4.85F, 1.2F, 1.5F, 0.35F)
-                .texOffs(43, 214).addBox(4.9F, -4.1F, 4.5F, 1.2F, 1.5F, 0.35F), PartPose.offset(0.0F, -17.0F, 0.0F));
+                .texOffs(62, 214).addBox(4.9F, -4.1F, -4.85F, 1.2F, 1.5F, 0.35F)
+                .texOffs(67, 214).addBox(4.9F, -4.1F, 4.5F, 1.2F, 1.5F, 0.35F), PartPose.offset(0.0F, -17.0F, 0.0F));
         PartDefinition p2 = p1.addOrReplaceChild("head", CubeListBuilder.create()
                 .texOffs(61, 0).addBox(-4.0F, -9.0F, -4.0F, 8.0F, 9.0F, 8.0F)
-                .texOffs(56, 218).addBox(-3.75F, -6.25F, -4.4F, 3.25F, 0.5F, 0.5F)
-                .texOffs(65, 218).addBox(-3.75F, -4.05F, -4.4F, 3.25F, 0.5F, 0.5F)
+                .texOffs(110, 218).addBox(-3.75F, -6.25F, -4.4F, 3.25F, 0.5F, 0.5F)
+                .texOffs(119, 218).addBox(-3.75F, -4.05F, -4.4F, 3.25F, 0.5F, 0.5F)
                 .texOffs(72, 197).addBox(-3.774F, -5.774F, -4.414F, 0.4647F, 1.798F, 0.4647F)
                 .texOffs(75, 197).addBox(-0.9407F, -5.774F, -4.414F, 0.4647F, 1.798F, 0.4647F)
-                .texOffs(48, 214).addBox(-3.375F, -5.75F, -4.22F, 2.5F, 1.75F, 0.25F)
-                .texOffs(74, 218).addBox(0.5F, -6.25F, -4.4F, 3.25F, 0.5F, 0.5F)
-                .texOffs(83, 218).addBox(0.5F, -4.05F, -4.4F, 3.25F, 0.5F, 0.5F)
+                .texOffs(72, 214).addBox(-3.375F, -5.75F, -4.22F, 2.5F, 1.75F, 0.25F)
+                .texOffs(0, 221).addBox(0.5F, -6.25F, -4.4F, 3.25F, 0.5F, 0.5F)
+                .texOffs(9, 221).addBox(0.5F, -4.05F, -4.4F, 3.25F, 0.5F, 0.5F)
                 .texOffs(78, 197).addBox(0.476F, -5.774F, -4.414F, 0.4647F, 1.798F, 0.4647F)
                 .texOffs(81, 197).addBox(3.3093F, -5.774F, -4.414F, 0.4647F, 1.798F, 0.4647F)
-                .texOffs(55, 214).addBox(0.875F, -5.75F, -4.22F, 2.5F, 1.75F, 0.25F)
-                .texOffs(92, 218).addBox(-0.5F, -5.7F, -4.38F, 1.0F, 0.5F, 0.4167F)
+                .texOffs(79, 214).addBox(0.875F, -5.75F, -4.22F, 2.5F, 1.75F, 0.25F)
+                .texOffs(18, 221).addBox(-0.5F, -5.7F, -4.38F, 1.0F, 0.5F, 0.4167F)
                 .texOffs(67, 176).addBox(-4.25F, -5.95F, -4.37F, 0.5F, 0.5F, 3.0F)
                 .texOffs(75, 176).addBox(3.75F, -5.95F, -4.37F, 0.5F, 0.5F, 3.0F)
-                .texOffs(62, 214).addBox(-0.608F, -4.008F, -4.358F, 1.216F, 1.316F, 0.416F)
+                .texOffs(86, 214).addBox(-0.608F, -4.008F, -4.358F, 1.216F, 1.316F, 0.416F)
                 .texOffs(29, 116).addBox(-5.5F, -9.5F, -2.0F, 11.0F, 3.3F, 6.5F)
                 .texOffs(0, 169).addBox(-5.508F, -6.308F, 2.072F, 11.016F, 2.816F, 2.436F)
                 .texOffs(104, 169).addBox(-4.3F, -3.7F, 2.592F, 8.6F, 1.8F, 2.208F)
@@ -130,23 +130,23 @@ public final class MurphyquestData {
                 .texOffs(119, 192).addBox(-3.0F, -3.45F, -2.0F, 1.7F, 1.7F, 1.7F)
                 .texOffs(14, 206).addBox(-3.258F, -3.308F, 1.742F, 1.416F, 1.416F, 1.416F)
                 .texOffs(21, 206).addBox(0.742F, -3.308F, 1.992F, 1.416F, 1.416F, 1.416F)
-                .texOffs(67, 214).addBox(-2.75F, -12.4F, 0.0F, 0.9F, 0.9F, 0.9F)
+                .texOffs(91, 214).addBox(-2.75F, -12.4F, 0.0F, 0.9F, 0.9F, 0.9F)
                 .texOffs(28, 206).addBox(2.0F, -12.4F, -1.0F, 1.4F, 1.4F, 1.4F)
                 .texOffs(35, 206).addBox(1.992F, -11.408F, -3.508F, 1.416F, 1.416F, 1.416F)
                 .texOffs(42, 206).addBox(-5.258F, -10.658F, -2.508F, 1.416F, 1.416F, 1.416F)
                 .texOffs(49, 206).addBox(4.992F, -10.408F, -0.508F, 1.416F, 1.416F, 1.416F)
                 .texOffs(56, 206).addBox(-4.5F, -10.15F, 3.75F, 1.4F, 1.4F, 1.4F)
                 .texOffs(63, 206).addBox(-1.016F, -9.916F, -4.516F, 1.432F, 1.432F, 1.432F)
-                .texOffs(72, 214).addBox(4.25F, -9.65F, 4.25F, 0.9F, 0.9F, 0.9F)
+                .texOffs(96, 214).addBox(4.25F, -9.65F, 4.25F, 0.9F, 0.9F, 0.9F)
                 .texOffs(70, 206).addBox(-1.5F, -8.65F, 5.5F, 1.15F, 1.15F, 1.15F)
                 .texOffs(76, 206).addBox(2.25F, -7.65F, 5.25F, 1.4F, 1.4F, 1.4F)
                 .texOffs(83, 206).addBox(5.25F, -6.4F, 3.25F, 1.4F, 1.4F, 1.4F)
                 .texOffs(90, 206).addBox(-0.258F, -5.658F, 5.242F, 1.416F, 1.416F, 1.416F)
-                .texOffs(77, 214).addBox(-5.5F, -4.4F, 4.0F, 0.9F, 0.9F, 0.9F)
+                .texOffs(101, 214).addBox(-5.5F, -4.4F, 4.0F, 0.9F, 0.9F, 0.9F)
                 .texOffs(97, 206).addBox(3.242F, -4.158F, 4.242F, 1.166F, 1.166F, 1.166F)
-                .texOffs(82, 214).addBox(-1.75F, -3.4F, 4.5F, 0.9F, 0.9F, 0.9F)
-                .texOffs(87, 214).addBox(4.5F, -2.65F, 2.64F, 0.9F, 0.9F, 0.9F)
-                .texOffs(92, 214).addBox(-4.75F, -2.65F, 2.64F, 0.9F, 0.9F, 0.9F)
+                .texOffs(106, 214).addBox(-1.75F, -3.4F, 4.5F, 0.9F, 0.9F, 0.9F)
+                .texOffs(111, 214).addBox(4.5F, -2.65F, 2.64F, 0.9F, 0.9F, 0.9F)
+                .texOffs(116, 214).addBox(-4.75F, -2.65F, 2.64F, 0.9F, 0.9F, 0.9F)
                 .texOffs(103, 206).addBox(-4.2F, -9.35F, -4.8F, 1.2F, 1.2F, 1.2F)
                 .texOffs(109, 206).addBox(-2.4F, -9.7F, -4.7F, 1.1F, 1.1F, 1.1F)
                 .texOffs(115, 206).addBox(-1.6F, -9.05F, -4.9F, 1.2F, 1.2F, 1.2F)
@@ -167,18 +167,28 @@ public final class MurphyquestData {
                 .texOffs(74, 210).addBox(-5.15F, -6.4F, 1.55F, 1.1F, 1.1F, 1.1F)
                 .texOffs(80, 210).addBox(4.042F, -5.408F, 1.792F, 1.066F, 1.066F, 1.066F)
                 .texOffs(86, 210).addBox(-5.108F, -5.408F, 1.792F, 1.066F, 1.066F, 1.066F)
-                .texOffs(97, 214).addBox(4.05F, -4.4F, 2.15F, 1.0F, 1.0F, 1.0F)
-                .texOffs(102, 214).addBox(-5.05F, -4.4F, 2.15F, 1.0F, 1.0F, 1.0F)
-                .texOffs(107, 214).addBox(4.042F, -3.458F, 2.442F, 0.966F, 0.966F, 0.966F)
-                .texOffs(112, 214).addBox(-5.008F, -3.458F, 2.442F, 0.966F, 0.966F, 0.966F)
-                .texOffs(117, 214).addBox(4.034F, -2.666F, 2.834F, 0.882F, 0.882F, 0.882F)
-                .texOffs(122, 214).addBox(-4.916F, -2.666F, 2.834F, 0.882F, 0.882F, 0.882F)
+                .texOffs(121, 214).addBox(4.05F, -4.4F, 2.15F, 1.0F, 1.0F, 1.0F)
+                .texOffs(0, 218).addBox(-5.05F, -4.4F, 2.15F, 1.0F, 1.0F, 1.0F)
+                .texOffs(5, 218).addBox(4.042F, -3.458F, 2.442F, 0.966F, 0.966F, 0.966F)
+                .texOffs(10, 218).addBox(-5.008F, -3.458F, 2.442F, 0.966F, 0.966F, 0.966F)
+                .texOffs(15, 218).addBox(4.034F, -2.666F, 2.834F, 0.882F, 0.882F, 0.882F)
+                .texOffs(20, 218).addBox(-4.916F, -2.666F, 2.834F, 0.882F, 0.882F, 0.882F)
                 .texOffs(92, 210).addBox(4.034F, -6.016F, 2.284F, 1.232F, 1.232F, 1.232F)
                 .texOffs(98, 210).addBox(-5.266F, -6.016F, 2.284F, 1.232F, 1.232F, 1.232F)
                 .texOffs(104, 210).addBox(4.042F, -4.758F, 2.892F, 1.166F, 1.166F, 1.166F)
                 .texOffs(110, 210).addBox(-5.208F, -4.758F, 2.892F, 1.166F, 1.166F, 1.166F)
-                .texOffs(0, 218).addBox(4.05F, -3.6F, 3.3F, 1.0F, 1.0F, 1.0F)
-                .texOffs(5, 218).addBox(-5.05F, -3.6F, 3.3F, 1.0F, 1.0F, 1.0F)
+                .texOffs(25, 218).addBox(4.05F, -3.6F, 3.3F, 1.0F, 1.0F, 1.0F)
+                .texOffs(30, 218).addBox(-5.05F, -3.6F, 3.3F, 1.0F, 1.0F, 1.0F)
+                .texOffs(35, 218).addBox(-4.35F, -2.5F, 3.25F, 1.0F, 1.0F, 1.0F)
+                .texOffs(116, 210).addBox(-3.55F, -2.25F, 3.75F, 1.25F, 1.25F, 1.25F)
+                .texOffs(40, 218).addBox(-2.458F, -2.258F, 4.042F, 0.766F, 0.766F, 0.766F)
+                .texOffs(45, 218).addBox(-1.8F, -1.75F, 3.5F, 1.0F, 1.0F, 1.0F)
+                .texOffs(122, 210).addBox(-0.95F, -2.5F, 3.95F, 1.25F, 1.25F, 1.25F)
+                .texOffs(50, 218).addBox(0.15F, -2.35F, 3.65F, 0.75F, 0.75F, 0.75F)
+                .texOffs(55, 218).addBox(0.75F, -1.9F, 3.85F, 1.0F, 1.0F, 1F)
+                .texOffs(0, 214).addBox(1.65F, -2.6F, 4.15F, 1.25F, 1.25F, 1.25F)
+                .texOffs(60, 218).addBox(2.75F, -1.75F, 3.55F, 0.75F, 0.75F, 0.75F)
+                .texOffs(6, 214).addBox(3.292F, -2.458F, 3.292F, 1.016F, 1.016F, 1.016F)
                 .texOffs(16, 197).addBox(-4.6F, -5.5F, -0.55F, 0.7F, 2.4F, 1.45F)
                 .texOffs(22, 197).addBox(3.9F, -5.5F, -0.55F, 0.7F, 2.4F, 1.45F), PartPose.offset(0.0F, -17.0F, 0.0F));
         PartDefinition p3 = p1.addOrReplaceChild("right_arm", CubeListBuilder.create()
@@ -193,9 +203,9 @@ public final class MurphyquestData {
                 .texOffs(0, 128).addBox(-4.7F, 8.6F, -3.7F, 9.4F, 1.8F, 7.4F)
                 .texOffs(90, 159).addBox(-5.0F, 4.2F, -2.0F, 0.9F, 3.4F, 4.0F)
                 .texOffs(28, 197).addBox(-1.7F, 4.8F, -5.0F, 3.4F, 3.2F, 0.6F)
-                .texOffs(116, 210).addBox(-0.748F, 5.696F, -5.12F, 1.496F, 1.408F, 0.84F)
+                .texOffs(12, 214).addBox(-0.748F, 5.696F, -5.12F, 1.496F, 1.408F, 0.84F)
                 .texOffs(37, 197).addBox(-1.7F, 4.8F, 3.8F, 3.4F, 3.2F, 0.6F)
-                .texOffs(122, 210).addBox(-0.748F, 5.696F, 3.68F, 1.496F, 1.408F, 0.84F)
+                .texOffs(18, 214).addBox(-0.748F, 5.696F, 3.68F, 1.496F, 1.408F, 0.84F)
                 .texOffs(35, 176).addBox(-5.4F, 4.8F, -1.0F, 0.6F, 2.2F, 2.0F)
                 .texOffs(46, 197).addBox(-5.232F, 5.416F, -1.12F, 0.264F, 0.968F, 2.24F)
                 .texOffs(53, 197).addBox(-4.35F, 0.4F, -3.2F, 0.3F, 2.6F, 0.5F)
@@ -204,32 +214,32 @@ public final class MurphyquestData {
                 .texOffs(62, 197).addBox(4.3F, 6.0F, -3.2F, 0.3F, 2.6F, 0.5F), PartPose.offset(-2.5F, 9.0F, 0.0F));
         PartDefinition p5 = p4.addOrReplaceChild("finger0", CubeListBuilder.create()
                 .texOffs(37, 92).addBox(-1.05F, -1.0F, -3F, 2.1F, 4.4F, 5.9F)
-                .texOffs(10, 218).addBox(-0.55F, 1.1F, -3.3F, 1.1F, 1.1F, 0.3F), PartPose.offset(-3.45F, 10.4F, -0.4F));
+                .texOffs(64, 218).addBox(-0.55F, 1.1F, -3.3F, 1.1F, 1.1F, 0.3F), PartPose.offset(-3.45F, 10.4F, -0.4F));
         PartDefinition p6 = p5.addOrReplaceChild("finger0b", CubeListBuilder.create()
                 .texOffs(0, 139).addBox(-1.01F, -0.3F, -1.1F, 2.02F, 2.3F, 6.6F)
                 .texOffs(28, 169).addBox(-0.95F, -2.4F, 3.7F, 1.9F, 2.3F, 3.0F)
-                .texOffs(0, 214).addBox(-0.7F, -3.4F, 4.9F, 1.4F, 1.0F, 1.6F), PartPose.offset(0.0F, 3.4F, -0.8F));
+                .texOffs(24, 214).addBox(-0.7F, -3.4F, 4.9F, 1.4F, 1.0F, 1.6F), PartPose.offset(0.0F, 3.4F, -0.8F));
         PartDefinition p7 = p4.addOrReplaceChild("finger1", CubeListBuilder.create()
                 .texOffs(54, 92).addBox(-1.05F, -1.0F, -3F, 2.1F, 4.4F, 5.9F)
-                .texOffs(14, 218).addBox(-0.55F, 1.1F, -3.3F, 1.1F, 1.1F, 0.3F), PartPose.offset(-1.15F, 10.4F, -0.4F));
+                .texOffs(68, 218).addBox(-0.55F, 1.1F, -3.3F, 1.1F, 1.1F, 0.3F), PartPose.offset(-1.15F, 10.4F, -0.4F));
         PartDefinition p8 = p7.addOrReplaceChild("finger1b", CubeListBuilder.create()
                 .texOffs(19, 139).addBox(-1.01F, -0.3F, -1.1F, 2.02F, 2.3F, 6.6F)
                 .texOffs(39, 169).addBox(-0.95F, -2.4F, 3.7F, 1.9F, 2.3F, 3.0F)
-                .texOffs(7, 214).addBox(-0.7F, -3.4F, 4.9F, 1.4F, 1.0F, 1.6F), PartPose.offset(0.0F, 3.4F, -0.8F));
+                .texOffs(31, 214).addBox(-0.7F, -3.4F, 4.9F, 1.4F, 1.0F, 1.6F), PartPose.offset(0.0F, 3.4F, -0.8F));
         PartDefinition p9 = p4.addOrReplaceChild("finger2", CubeListBuilder.create()
                 .texOffs(71, 92).addBox(-1.05F, -1.0F, -3F, 2.1F, 4.4F, 5.9F)
-                .texOffs(18, 218).addBox(-0.55F, 1.1F, -3.3F, 1.1F, 1.1F, 0.3F), PartPose.offset(1.15F, 10.4F, -0.4F));
+                .texOffs(72, 218).addBox(-0.55F, 1.1F, -3.3F, 1.1F, 1.1F, 0.3F), PartPose.offset(1.15F, 10.4F, -0.4F));
         PartDefinition p10 = p9.addOrReplaceChild("finger2b", CubeListBuilder.create()
                 .texOffs(38, 139).addBox(-1.01F, -0.3F, -1.1F, 2.02F, 2.3F, 6.6F)
                 .texOffs(50, 169).addBox(-0.95F, -2.4F, 3.7F, 1.9F, 2.3F, 3.0F)
-                .texOffs(14, 214).addBox(-0.7F, -3.4F, 4.9F, 1.4F, 1.0F, 1.6F), PartPose.offset(0.0F, 3.4F, -0.8F));
+                .texOffs(38, 214).addBox(-0.7F, -3.4F, 4.9F, 1.4F, 1.0F, 1.6F), PartPose.offset(0.0F, 3.4F, -0.8F));
         PartDefinition p11 = p4.addOrReplaceChild("finger3", CubeListBuilder.create()
                 .texOffs(88, 92).addBox(-1.05F, -1.0F, -3F, 2.1F, 4.4F, 5.9F)
-                .texOffs(22, 218).addBox(-0.55F, 1.1F, -3.3F, 1.1F, 1.1F, 0.3F), PartPose.offset(3.45F, 10.4F, -0.4F));
+                .texOffs(76, 218).addBox(-0.55F, 1.1F, -3.3F, 1.1F, 1.1F, 0.3F), PartPose.offset(3.45F, 10.4F, -0.4F));
         PartDefinition p12 = p11.addOrReplaceChild("finger3b", CubeListBuilder.create()
                 .texOffs(57, 139).addBox(-1.01F, -0.3F, -1.1F, 2.02F, 2.3F, 6.6F)
                 .texOffs(61, 169).addBox(-0.95F, -2.4F, 3.7F, 1.9F, 2.3F, 3.0F)
-                .texOffs(21, 214).addBox(-0.7F, -3.4F, 4.9F, 1.4F, 1.0F, 1.6F), PartPose.offset(0.0F, 3.4F, -0.8F));
+                .texOffs(45, 214).addBox(-0.7F, -3.4F, 4.9F, 1.4F, 1.0F, 1.6F), PartPose.offset(0.0F, 3.4F, -0.8F));
         PartDefinition p13 = p4.addOrReplaceChild("thumb", CubeListBuilder.create()
                 .texOffs(35, 128).addBox(-0.95F, -1.64F, -1.7F, 1.9F, 5.8F, 3.3F), PartPose.offset(4.9F, 6.0F, 2.0F));
         PartDefinition p14 = p13.addOrReplaceChild("thumbb", CubeListBuilder.create()
@@ -254,7 +264,7 @@ public final class MurphyquestData {
                 .texOffs(32, 149).addBox(-3.68F, 4.6F, -3.7F, 7.16F, 0.65F, 7.4F)
                 .texOffs(63, 149).addBox(-3.68F, 3.05F, -3.7F, 7.16F, 0.65F, 7.4F)
                 .texOffs(47, 128).addBox(-3.75F, 8.55F, -4.7F, 7.3F, 0.95F, 8.4F)
-                .texOffs(26, 218).addBox(-3.3F, 7.25F, -4.85F, 6.4F, 1.3F, 0.45F), PartPose.offset(-0.5F, 7.5F, 0.0F));
+                .texOffs(80, 218).addBox(-3.3F, 7.25F, -4.85F, 6.4F, 1.3F, 0.45F), PartPose.offset(-0.5F, 7.5F, 0.0F));
         PartDefinition p19 = root.addOrReplaceChild("left_leg", CubeListBuilder.create()
                 .texOffs(99, 19).addBox(-3.2F, -1.0F, -3.5F, 7.0F, 9.5F, 7.0F), PartPose.offset(3.5F, -17.0F, 0.0F));
         PartDefinition p20 = p19.addOrReplaceChild("left_shin", CubeListBuilder.create()
@@ -265,7 +275,7 @@ public final class MurphyquestData {
                 .texOffs(0, 159).addBox(-3.48F, 4.6F, -3.7F, 7.16F, 0.65F, 7.4F)
                 .texOffs(31, 159).addBox(-3.48F, 3.05F, -3.7F, 7.16F, 0.65F, 7.4F)
                 .texOffs(80, 128).addBox(-3.55F, 8.55F, -4.7F, 7.3F, 0.95F, 8.4F)
-                .texOffs(41, 218).addBox(-3.1F, 7.25F, -4.85F, 6.4F, 1.3F, 0.45F), PartPose.offset(0.5F, 7.5F, 0.0F));
+                .texOffs(95, 218).addBox(-3.1F, 7.25F, -4.85F, 6.4F, 1.3F, 0.45F), PartPose.offset(0.5F, 7.5F, 0.0F));
         return LayerDefinition.create(mesh, 128, 256);
     }
 
