@@ -339,10 +339,9 @@ def _portrait():
         a = tan * (shade * rng.choice((0.975, 1.0, 1.025), shade.shape))[..., None]
         # the artist's own features on top
         brows = (row >= 7) & (row < 16) & (dim < 0.55)
-        scar = (row >= 3) & (row < 19) & (col >= 28) & (col < 34) & (dim < 0.74)
         nostril = (row >= 24) & (row < 27) & (edge >= 16) & (dim < 0.6)
         mouth = (row >= 26) & (row < 37) & (edge >= 12)
-        for mask in (brows, scar, nostril, mouth):
+        for mask in (brows, nostril, mouth):
             a[mask] = art[mask]
         # one solid beard: along the jaw and under the chin, with no bare flecks
         jaw = np.select((edge < 3, edge < 6, edge < 9), (31, 34, 36), 38)
@@ -350,8 +349,14 @@ def _portrait():
         a[beard] = beard_colour((col + 0.5) / LIKENESS_PPU - 4, 40 - (row + 0.5) / LIKENESS_PPU, -4.0)[beard]
         for r, c in ((3, 29), (4, 29), (5, 30), (6, 30), (7, 29), (8, 30), (9, 30), (10, 30), (11, 31),
                      (12, 31), (13, 31), (14, 32), (26, 29), (27, 30), (28, 30), (29, 31), (30, 31), (31, 32)):
-            a[r, c] = (116, 46, 40)
-            a[r, c + 1] = (192, 126, 108)                                # the pale healed edge
+            c = a.shape[1] - 1 - c                                        # on the left, seen from in front
+            # raised pink tissue: a mottled core, a pale lip, and little puckers either side
+            a[r, c] = ((198, 92, 108), (172, 70, 90), (214, 112, 124))[(r * 7) % 3]
+            a[r, c - 1] = ((232, 156, 160), (216, 136, 146), (240, 174, 176))[(r * 5) % 3]
+            if r % 3 == 0:
+                a[r, c + 1] = (158, 70, 76)
+            if r % 4 == 1:
+                a[r, c - 2] = (188, 112, 112)
         _SHEET['face'] = np.clip(a, 0, 255)
         _SHEET['tan'] = tan
     return _SHEET['face']
@@ -473,10 +478,10 @@ def _head():
             if clear(x, y, z, s):
                 m.append(C(x, y, z, s, s, s, hair))
     # a loose fringe tumbling over the forehead, uneven, higher over the scar
-    for x, y, z, sz in ((-3.9, 38.75, -4.75, 1.4), (-2.75, 38.3, -4.9, 1.2), (-1.7, 38.85, -4.8, 1.35),
-                        (-0.6, 38.45, -5.0, 1.15), (0.4, 39.05, -4.85, 1.25), (1.3, 39.6, -4.7, 1.1),
-                        (3.0, 39.15, -4.8, 1.2), (-2.2, 39.5, -5.05, 1.2), (-0.1, 39.6, -5.1, 1.1),
-                        (-0.85, 37.95, -4.75, 0.7), (-3.05, 37.85, -4.7, 0.65)):
+    for x, y, z, sz in ((-4.2, 39.15, -4.8, 1.2), (-2.4, 39.6, -4.7, 1.1), (-1.6, 38.85, -4.9, 1.2),
+                        (-0.55, 38.45, -5.0, 1.15), (0.35, 38.85, -4.8, 1.35), (1.55, 38.3, -4.9, 1.2),
+                        (2.5, 38.75, -4.75, 1.4), (1.0, 39.5, -5.05, 1.2), (-1.0, 39.6, -5.1, 1.1),
+                        (0.15, 37.95, -4.75, 0.7), (2.4, 37.85, -4.7, 0.65)):
         m.append(C(x, y, z, sz, sz, sz, hair))
     # curls framing the face, down past the temples
     for x, y, z, s in ((4.0, 37.7, -3.2, 1.5), (4.25, 36.9, -2.0, 1.4), (4.0, 38.9, -3.9, 1.45),
