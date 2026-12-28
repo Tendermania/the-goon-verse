@@ -472,6 +472,12 @@ def _head():
             if float(d) > 2:                   # the arms, hugging the side of the head
                 x = x + 0.14 if float(x) < 0 else x - 0.14
             c.o = (x, y, float(z) + (0.15 if fn is lens else 0.26))
+    # a few more curls over the middle of his crown, which dipped between the two sides
+    hair = max(head.cubes, key=lambda c: c.o[1] + c.s[1]).mat
+    for x, y, z, size in ((-2.2, 34.5, -3.55, 1.45), (-0.75, 34.7, -3.7, 1.5), (0.65, 34.45, -3.45, 1.4),
+                          (-1.65, 35.35, -2.2, 1.65), (0.1, 35.55, -2.35, 1.7), (-0.8, 35.65, -0.85, 1.75),
+                          (-2.3, 35.45, -0.3, 1.55), (0.75, 35.4, -0.55, 1.6), (-0.2, 35.5, 0.7, 1.6)):
+        head.cubes.append(q.C(x, y, z, size, size, size, hair))
     return head
 
 
