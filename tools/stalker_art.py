@@ -403,6 +403,11 @@ def _murphy():
             if 15 <= c <= 24:
                 a[line - 1, c] = (126, 68, 58)                                # upper lip
                 a[line + 1, c] = (170, 102, 86)                               # lower lip
+        for c in (15, 18, 21, 24):                                            # sewn shut: thread across both lips
+            line = smile(c)
+            a[line - 2:line + 3, c] = (20, 12, 12)
+            for r in (line - 2, line + 2):                                    # the raw, pulled holes
+                a[r, c] = (84, 14, 16)
         _SHEET['murphy'] = np.clip(a, 0, 255)
         _SHEET['tan'] = tan
     return _SHEET['murphy']
@@ -410,7 +415,7 @@ def _murphy():
 
 # blood from under the lenses: (left edge, width, lowest point).  A heavy stream thins as it falls, with a finer
 # thread or two beside it; no two are alike and the sides do not mirror.
-DRIPS = ((-2.6, 0.4, 25.4), (-1.6, 0.2, 26.2), (-3.4, 0.2, 26.4), (2.0, 0.4, 25.9), (2.8, 0.6, 26.4))
+DRIPS = ((-2.6, 0.4, 25.4), (-1.6, 0.2, 26.2), (-3.4, 0.2, 26.4), (2.0, 0.4, 25.9), (2.8, 0.4, 26.0))
 BLOOD = (120, 2, 10)
 
 
