@@ -247,7 +247,8 @@ def curls(f):
 # ------------------------------------------------------------------ the face
 # the artist's face, redrawn at four pixels to the unit with a short palette: more likeness than a
 # hand grid can hold, still in square pixels
-FACE_PPU = 4
+FACE_PPU = 4                                # the grid his likeness was drawn and tidied on
+MURPHY_PPU = 5                              # the grid and grain he shares with the other Murphys
 
 
 def _portrait():
@@ -342,10 +343,29 @@ def _weather(a):
     return np.clip(a, 0, 255)
 
 
+def _murphy():
+    """His own face, feature for feature, finished the way the other Murphys' are: their pixel grid, their freckled
+    skin grain."""
+    if 'murphy' not in _SHEET:
+        import quest_art as q  # late: quest_art builds on this module
+        n = MURPHY_PPU
+        small = Image.fromarray(np.clip(_portrait(), 0, 255).astype(np.uint8)).resize((8 * n, 9 * n), Image.BICUBIC)
+        a = np.asarray(ImageEnhance.Sharpness(small).enhance(1.8), np.float32).copy()
+        row, col = np.mgrid[0:9 * n, 0:8 * n]
+        x, y = (col + 0.5) / n - 4, 33 - (row + 0.5) / n
+        total = a.sum(axis=2)
+        skin_px = total > 230
+        a[skin_px] = (a * q.skin_grain(x, y, -4.0) ** 0.5)[skin_px]        # moustache and goatee stay as drawn
+        brows = (total < 150) & (row < 20)
+        a[brows] = np.where(((col + row) % 3 == 0)[..., None], np.array((30, 21, 19)), np.array((21, 15, 15)))[brows]
+        _SHEET['murphy'] = np.clip(a, 0, 255)
+    return _SHEET['murphy']
+
+
 def face(f):
-    img = _portrait()
-    cols = np.clip(((f.x + 4) * FACE_PPU).astype(int), 0, img.shape[1] - 1)
-    rows = np.clip(((33 - f.y) * FACE_PPU).astype(int), 0, img.shape[0] - 1)
+    img = _murphy()
+    cols = np.clip(((f.x + 4) * MURPHY_PPU).astype(int), 0, img.shape[1] - 1)
+    rows = np.clip(((33 - f.y) * MURPHY_PPU).astype(int), 0, img.shape[0] - 1)
     out = img[rows, cols].copy()
     if f.side == 'top':
         out *= 1.08
@@ -363,7 +383,8 @@ def side_head(f):
     bone = 27.0 - np.clip(f.z + 4, 0, 4) * 0.18                                  # soft cheekbone and hollow
     level = level + np.where(np.abs(f.y - bone) < 0.3, 0.4, 0.0) - np.where(np.abs(f.y - bone + 1.1) < 0.5, 0.35, 0.0)
     level = np.where(f.y < 27.5, lower_skin(f.y, f.rng), level)
-    out = tone(SKIN, level)
+    import quest_art as q
+    out = (tone(SKIN, level) * q.skin_grain(f.x, f.y, f.z) ** 0.5).astype(np.float32)   # the Murphys' grain
     # thick through the temple, dropping further the nearer it gets to the ear
     hairline = f.y > 29.7 - np.clip(f.z + 3.2, 0, 3.2) * 0.34 - 0.25 * np.sin(f.z * 3.4)
     behind = f.z > np.where(f.y < 26.2, 1.2, 0.2 + 0.35 * np.sin(f.y * 2.7))     # straight below the ear
@@ -565,8 +586,8 @@ def stalker():
     cushion = leather('55506a', stitch=False)
 
     # head: face, ears, nose, glasses, curls and the beanie
-    head_c = [C(-4, 24, -4, 8, 9, 7, hair, front=pix(face, FACE_PPU), bottom=flesh,
-                left=pix(side_head, FACE_PPU), right=pix(side_head, FACE_PPU))]
+    head_c = [C(-4, 24, -4, 8, 9, 7, hair, front=pix(face, MURPHY_PPU), bottom=flesh,
+                left=pix(side_head, MURPHY_PPU), right=pix(side_head, MURPHY_PPU))]
     head_c += [C(sx, 26.0, -0.8, 0.75, 2.5, 1.5, pix(ear, FACE_PPU)) for sx in (-4.65, 3.9)]
     frame, edge = leather('17161c', stitch=False), -4.3
     head_c.append(C(-4.2, 28.9, edge, 8.4, 0.45, 0.35, frame))

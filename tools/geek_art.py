@@ -135,25 +135,29 @@ def _portrait():
         x, y = (col + 0.5) / n - 4, 40 - (row + 0.5) / n
         skin = (a.sum(axis=2) > 260) & (a[..., 0] - a[..., 2] > 35)
         tan = np.median(a[skin & (row > 4) & (row < 30)], axis=0)
-        a[skin] = (a * q.skin_grain(x, y, -4.0) ** 0.5)[skin]                  # the same skin grain as his sides
+        # MurphyQuest's plain skin, with only his own nose shading, nostrils and lips laid on it
+        drawn = a.copy()
+        a = q.plain_skin(tan, n)
+        dim = drawn.sum(axis=2) / tan.sum()
+        features = ((row >= 24) & (row < 28) & (edge >= 15) & (dim < 0.65)) | ((row >= 29) & (row < 36) & (edge >= 13))
+        a[features] = drawn[features]
         # facial hair is one black, keyed like the sides, so it meets them at the corners
-        dark = (a.sum(axis=2) < 150) & (row >= 27)
+        dark = (drawn.sum(axis=2) < 150) & (row >= 27)
         strap = np.where(edge < 12, np.round(np.interp(edge, (0, 4, 8, 11), (31, 35, 39, 42))), 46)
         hairy = dark | (row >= strap)
         a[hairy] = q.beard_colour(x, y, -4.0)[hairy]
-        # no shaded stripe down either edge of the face, and no bright flecks
-        for c in (0, 1):
-            a[:30, c], a[:30, 8 * n - 1 - c] = a[:30, 2], a[:30, 8 * n - 3]
-        a = np.minimum(a, tan * 1.2)
         # thick brows drawn over clean skin: an arch with tapered ends, broken into a few shades of hair
-        band = (row >= 7) & (row < 17) & (a.sum(axis=2) < 200) & (edge >= 2)
-        a[band] = (tan * q.skin_grain(x, y, -4.0))[band]
         for r, lo, hi in ((10, 9, 15), (11, 6, 17), (12, 5, 17), (13, 5, 8)):
             on = (row == r) & (edge >= lo) & (edge < hi)
             a[on] = np.where(((col + r) % 3 == 0)[..., None], np.array((44, 31, 28)), np.array((20, 15, 16)))[on]
         _CACHE['face'] = np.clip(a, 0, 255)
         _CACHE['tan'] = tan
     return _CACHE['face']
+
+
+def profile(f):
+    """The big man's side of the head, its beard line starting a touch lower to meet the geek's slimmer jaw."""
+    return q.profile(f, (33.8, 34.55, 35.45, 36.2, 36.2))
 
 
 def face(f):
@@ -196,7 +200,7 @@ def frame(f):
 
 # ------------------------------------------------------------------ geometry
 def _head():
-    head = q._head(face, _own_skin(q.profile), lens, frame)
+    head = q._head(face, _own_skin(profile), lens, frame)
     head.pivot = (head.pivot[0], head.pivot[1] - SHIFT, head.pivot[2])
     for c in head.cubes:                       # painted in the big man's coordinates, worn seven lower
         c.o = (c.o[0], c.o[1] - SHIFT, c.o[2])
@@ -244,9 +248,16 @@ def geek():
         flank = ((714, 320, 810, 643), -3.0, 3.0) if sx < 0 else ((1421, 343, 1504, 642), -3.0, 3.0)
         sleeve = art(front, u0, u1, 11, 24, sides=flank)
         cx = sx * 9.0
+        stone = (505, 690, 618, 760)
         up = [C(at(6, 6), 18, -3, 6, 6, 6, sleeve, inflate=0.25),
-              C(at(6.5, 6), 22.7, -3.35, 6, 1.7, 6.7, art((505, 690, 618, 760), u0, u1, 22.7, 24.4)),  # guard
-              C(at(9.6, 3), 22.2, -3.45, 3, 0.55, 6.9, band())]
+              # pauldron: a broad stone plate on a purple rim, a smaller plate riding on it, a lit stud in front
+              C(at(6.05, 7.0), 21.9, -3.9, 7.0, 0.8, 7.8, band()),
+              C(at(6.15, 6.8), 22.7, -3.75, 6.8, 2.3, 7.5,
+                art(stone, sx * 6.15 - (6.8 if sx < 0 else 0), sx * 6.15 + (0 if sx < 0 else 6.8), 22.7, 25.0)),
+              C(at(7.0, 5.2), 25.0, -3.1, 5.2, 1.1, 6.2,
+                art(stone, sx * 7.0 - (5.2 if sx < 0 else 0), sx * 7.0 + (0 if sx < 0 else 5.2), 25.0, 26.1)),
+              C(at(12.4, 0.9), 22.4, -3.0, 0.9, 1.6, 6.0, band()),                  # the lip over the arm
+              C(at(8.9, 1.3), 23.2, -4.15, 1.3, 1.3, 0.45, pix(q.gem))]
         low = [C(at(6.25, 5.5), 14, -2.75, 5.5, 4, 5.5, sleeve),
                C(at(6.0, 6), 14.0, -3.0, 6, 1.0, 6, art((505, 768, 618, 786), u0, u1, 14, 15, shine=False)),
                C(at(6.4, 5.2), 11, -2.6, 5.2, 3, 5.2, pix(fist)),

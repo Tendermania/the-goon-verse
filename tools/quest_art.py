@@ -377,8 +377,8 @@ def _portrait(geek=False):
         a[31, 16:24] = (36, 14, 18)
         a[32, 16:24] = (170, 100, 86)                                    # lower lip
         # one solid beard: along the jaw and under the chin, with no bare flecks
-        jaw = np.round(np.interp(edge, (0, 4, 8, 12), (31, 34, 36.5, 38)))      # one smooth rise, not stairs
-        beard = (row >= jaw) | ((row >= 27) & (dim < 0.45) & ~mouth)
+        jaw = np.round(np.interp(edge, (0, 3, 6, 9, 12, 15), (29, 30, 31, 32.5, 34, 38)))   # one rise, no skin channels
+        beard = (row >= jaw) | ((row >= 27) & (dim < 0.45) & ~mouth & (edge >= 9))
         if geek:                                  # moustache, a line round each corner of the mouth, goatee
             beard = ((row >= 28) & (row < 30) & (edge >= 13)) | ((row >= 29) & (row < 38) & (edge >= 12) & (edge < 15))
             beard |= (row >= 34) & (row < 36) & (edge >= 18)
@@ -397,6 +397,19 @@ def _portrait(geek=False):
         _SHEET[key] = np.clip(a, 0, 255)
         _SHEET['tan'] = tan
     return _SHEET[key]
+
+
+def plain_skin(tan, n=LIKENESS_PPU):
+    """A Murphy face with no features yet, 8 x 9 units: MurphyQuest's soft light and freckled grain."""
+    row, col = np.mgrid[0:9 * n, 0:8 * n]
+    edge = np.minimum(col, 8 * n - 1 - col)
+    shade = np.choose(np.minimum(edge, 3), (0.9, 0.95, 0.98, 1.0))
+    shade = shade * np.where(row < 3, 0.76, 1.0) * np.where((row >= 4) & (row < 8), 1.04, 1.0)
+    shade = shade * np.where((row >= 14) & (row < 17) & (edge < 17), 0.9, 1.0)          # under the brows
+    nose = (row >= 15) & (row < 26)
+    shade = shade * np.where(nose & (edge >= 19), 1.11, 1.0) * np.where(nose & (edge == 17), 0.85, 1.0)
+    shade = shade * np.where((row >= 22) & (row < 27) & (edge >= 5) & (edge < 12), 1.05, 1.0)   # cheekbones
+    return tan * shade[..., None] * skin_grain((col + 0.5) / n - 4, 40 - (row + 0.5) / n, -4.0)
 
 
 def skin_grain(x, y, z):
@@ -434,7 +447,7 @@ def face(f, geek=False):
     return rgba(out)
 
 
-def profile(f):
+def profile(f, line=(34.2, 34.95, 35.7, 36.35, 36.35)):
     """Side of the head: temple and cheek in skin, a short sideburn into the front of the beard, the afro
     from the temple back, clean neck skin beneath it."""
     hair = curl(f)[0][..., :3]
@@ -447,7 +460,7 @@ def profile(f):
     ragged = 0.22 * np.sin(f.z * 5.1 + f.y * 2.3)
     # the beard sweeps up from the chin into the sideburn on a curve, and falls away behind it on another
     jaw = np.interp(f.z, (-4.0, -3.0, -2.0, -1.2, -0.55, -0.3, 1.5),
-                    (33.8, 34.55, 35.45, 36.2, 36.2, 34.4, 34.4))
+                    line + (34.4, 34.4))
     beard = (f.y < jaw + 0.25 * ragged) & (f.z < 1.3 + ragged)
     sideburn = (np.abs(f.z + 1.15) < 0.62) & (f.y >= jaw - 0.3) & (f.y < 37.6)
     under = np.interp(f.z, (-2.8, -2.0, -1.3, -0.7, -0.2, 0.2, 0.6),
