@@ -464,6 +464,12 @@ def _head():
             x, y, z = (float(t) for t in np.round((p - s / 2) * 4) / 4)
             if clear(x, y, z, s):
                 m.append(C(x, y, z, s, s, s, hair))
+    # a loose fringe tumbling over the forehead, uneven, higher over the scar
+    for x, y, z, sz in ((-3.9, 38.75, -4.75, 1.4), (-2.75, 38.3, -4.9, 1.2), (-1.7, 38.85, -4.8, 1.35),
+                        (-0.6, 38.45, -5.0, 1.15), (0.4, 39.05, -4.85, 1.25), (1.5, 39.4, -4.7, 1.1),
+                        (2.5, 38.95, -4.8, 1.3), (-2.2, 39.5, -5.05, 1.2), (-0.1, 39.6, -5.1, 1.1),
+                        (-0.85, 37.95, -4.75, 0.7), (-3.05, 37.85, -4.7, 0.65)):
+        m.append(C(x, y, z, sz, sz, sz, hair))
     # curls framing the face, down past the temples
     for x, y, z, s in ((4.0, 37.7, -3.2, 1.5), (4.25, 36.9, -2.0, 1.4), (4.0, 38.9, -3.9, 1.45),
                        (2.5, 39.6, -4.7, 1.4), (0.7, 39.9, -4.8, 1.3)):
