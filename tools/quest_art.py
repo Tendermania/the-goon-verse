@@ -177,7 +177,7 @@ def suit(f, fine=1):
         grain = _coarse(speckle(f, 0.55), fine)
         out[near & ink] = tone(BLACK, 2.0 + grain)[near & ink]             # worn, grainy black
         out[near & ~ink] = tone(SUIT, level)[near & ~ink]
-        ring = (r >= 3.45) & (r < 4.0) & (f.y > 21.55) & ~ink              # dark pixels evenly round its edge
+        ring = (r >= 3.45) & (r < 3.65) & (f.y > 21.85) & ~ink             # a one-pixel dark edge all round
         out[ring] = tone(SUIT, 0.55 + 0.9 * grain)[ring]
     return rgba(out)
 
