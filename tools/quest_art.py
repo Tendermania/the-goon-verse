@@ -615,6 +615,10 @@ def _head():
         m.append(C(x, low, z, 15 * t, 15 * t, 15 * t, hair))
         m.append(C(x + t, low + 9 * t, z - 0.3 + (i % 2) * 0.13, 14 * t, max(8 * t, 33.4 - low - 9 * t),
                    17 * t, hair))
+    # a few strays dropping out of the point, unevenly, each still buried in the row above
+    for x, low, z, sz in ((-3.25, 385, 3.56, 11), (-1.95, 378, 3.9, 10), (0.7, 373, 3.61, 12),
+                          (2.5, 381, 3.98, 11), (-4.15, 392, 3.46, 9)):
+        m.append(C(x, low * t, z, sz * t, sz * t, sz * t, hair))
     m += [C(x, 34.1, -0.55, 0.7, 2.4, 1.45, pix(ear, FACE_PPU)) for x in (-4.6, 3.9)]
     return P('head', (0, 31, 0), m)
 
