@@ -17,7 +17,7 @@ LIKENESS_PPU = 5                        # the face itself, finer, to stay close 
 
 # sampled from the artist's sheet
 SKIN, HAIR, SUIT, BLACK = '784d3a', '0d0c0e', '4a484e', '101012'
-BOOT, SOLE, BOOTSTRAP, BUCKLE = '50362a', '8a7762', '2a1b14', '8e8a86'
+BOOT, SOLE, BOOTSTRAP, BUCKLE = '6c6b73', '9b9aa2', '35343b', 'b4b2ba'
 PANTS, TRIM = '141416', '2b2b30'
 BLUE = '1650a8'
 LIFT = 4                                # how much longer the legs are than the old skeleton's
@@ -90,6 +90,8 @@ def _cloth_level(f, top=2.25, span=(8.0, 32.0)):
         level = top - 0.8 * np.clip((span[1] - f.y) / (span[1] - span[0]), 0, 1)
     if f.side == 'top':
         level = level - 0.3                                        # tops sit a shade deeper
+    elif f.wall:
+        level = np.where(f.y > 29.6, level - 0.6, level)           # and so does the rim of cloth below them
     if f.side == 'bottom':
         level = level - 1.1
     if f.side in ('left', 'right'):
@@ -170,6 +172,10 @@ def suit(f, fine=1):
     under = ~ink & np.roll(ink, fine, axis=0)                              # and its shadow on the cloth
     under[:fine] = False
     out[under] = tone(SUIT, level - 0.8)[under]
+    if f.side == 'front':                                                  # the emblem: one hard, flat edge
+        near = f.x ** 2 + (f.y - 25.5) ** 2 < 3.7 ** 2
+        out[near & ink] = tone(BLACK, np.full((f.h, f.w), 1.9))[near & ink]
+        out[near & ~ink] = tone(SUIT, level)[near & ~ink]
     return rgba(out)
 
 
@@ -203,8 +209,6 @@ def sleeve(f):
     if f.wall:
         band = np.abs(f.y - 29.2) < 0.6
         out[band] = tone(BLACK, 2.1 + speckle(f, 0.2))[band]
-        lip = np.abs(f.y - 29.9) < 0.18
-        out[lip] = tone(SUIT, level + 0.7)[lip]
     return rgba(out)
 
 
@@ -418,9 +422,10 @@ def profile(f):
     out = (_SHEET['tan'] * np.clip(0.9 + (level - 2.2) * 0.14, 0.72, 1.0)[..., None]
            * skin_grain(f.x, f.y, f.z)).astype(np.float32)
     ragged = 0.22 * np.sin(f.z * 5.1 + f.y * 2.3)
-    beard = (f.y < 33.8 - np.clip(f.z + 4, 0, 5) * 0.3 + ragged) & (f.z < 0.9 + ragged)    # round to under the ear
-    taper = np.clip((f.y - 33.7) / 2.2, 0, 1)                             # a short, pointed sideburn
-    sideburn = (f.z > -2.5 + 0.55 * (1 - taper)) & (f.z < -1.0) & (f.y > 34.9 + 0.8 * (f.z + 2.0)) & (f.y < 37.6)
+    # the beard climbs from the chin to the ear and runs up in front of it into the hair
+    jaw = np.interp(f.z, (-4.0, -2.6, -1.2, -0.5, 0.4, 1.3), (33.8, 33.6, 34.5, 34.5, 34.2, 33.0))
+    beard = (f.y < jaw + ragged) & (f.z < 0.9 + ragged)
+    sideburn = (f.z > -1.85 + 0.6 * ragged) & (f.z < -0.45) & (f.y >= jaw - 0.6) & (f.y < 37.6)
     hairline = 37.7 - np.clip(f.z + 3.0, 0, 3.0) * 0.45 + ragged          # thick through the temple
     back = 1.55 + 0.3 * np.clip(36.0 - f.y, 0, 4) + 0.15 * np.sin(f.y * 2.9)
     afro = (f.y > hairline) | ((f.z > back) & (f.y > 32.4 + ragged))
