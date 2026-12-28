@@ -228,13 +228,13 @@ def cape(f, inside=False):
         lit_ = bolt & ~np.roll(bolt, 1, 1)                               # a bright left edge
         # charged texture: grain, blocky mottling, slanted streaks of current and a shaded right side
         grain = speckle(f, 1.0)
-        shade = np.where(grain > 0.4, 1.14, np.where(grain < -0.4, 0.82, 1.0))
-        shade = shade * (1.0 + q._patches(f, 2, 0.16))
-        shade = np.where(np.mod(row + col // 2, 6) == 0, shade * 0.8, shade)
+        shade = np.where(grain > 0.4, 1.07, np.where(grain < -0.4, 0.91, 1.0))
+        shade = shade * (1.0 + q._patches(f, 2, 0.07))
+        shade = np.where(np.mod(row + col // 2, 6) == 0, shade * 0.9, shade)
         fill = np.clip(fill * shade[..., None], 0, 255)
         streak = (np.mod(col * 2 + row, 11) == 0) & (np.mod(row, 7) < 4)
-        fill[streak] = fill[streak] * 0.45 + 140
-        fill[bolt & ~np.roll(bolt, -1, 1)] *= 0.68
+        fill[streak] = fill[streak] * 0.75 + 62
+        fill[bolt & ~np.roll(bolt, -1, 1)] *= 0.8
         out[bolt] = fill[bolt]
         out[lit_] = np.minimum(fill[lit_] * 0.45 + 150, 255)
         glow[bolt, :3] = out[bolt]
