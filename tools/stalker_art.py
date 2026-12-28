@@ -393,20 +393,16 @@ def _murphy():
                  | ((row >= 41) & (row < 42) & (edge >= 18))                    # soul patch
                  | ((row == 43) & (edge >= 11)) | ((row == 44) & (edge >= 13)))  # rounded chin
         a[hairy] = beard[hairy]
-        # a wide, wicked grin: a deep curve hooking up at both corners, open, the upper teeth showing along it
-        def grin(c):
+        # a closed, curved smile hooking up at both corners, the lips following it
+        def smile(c):
             return int(round(39 - 3 * ((c - 19.5) / 6.5) ** 2))
         for c in range(13, 27):
-            top, step = grin(c), grin(c + (1 if c < 20 else -1))
-            a[min(step, top):top + 1, c] = (32, 8, 10)                        # the corners, with no breaks
+            line, step = smile(c), smile(c + (1 if c < 20 else -1))
+            a[line, c] = (32, 8, 10)
+            a[min(step, line):max(step, line), c] = (32, 8, 10)               # no breaks at the steps
             if 15 <= c <= 24:
-                a[top - 1, c] = (126, 68, 58)                                  # upper lip
-                gape = 2 if 17 <= c <= 22 else 1
-                a[top, c] = (150, 134, 112) if c % 3 == 0 else (222, 210, 188)          # teeth
-                a[top + 1:top + 1 + gape, c] = (32, 8, 10)                     # the open mouth
-                if gape == 2 and c % 3 != 0:
-                    a[top + 1, c] = (206, 192, 170)                            # the longer teeth, to a point
-                a[top + 1 + gape, c] = (170, 102, 86)                          # lower lip
+                a[line - 1, c] = (126, 68, 58)                                # upper lip
+                a[line + 1, c] = (170, 102, 86)                               # lower lip
         _SHEET['murphy'] = np.clip(a, 0, 255)
         _SHEET['tan'] = tan
     return _SHEET['murphy']
