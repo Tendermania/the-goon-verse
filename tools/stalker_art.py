@@ -390,7 +390,6 @@ def _murphy():
         hairy = (((row == 33) & (edge >= 15)) | ((row == 34) & (edge >= 13))
                  | ((row == 35) & (edge >= 11))
                  | ((row >= 36) & (row < 43) & (edge >= 11) & (edge < 13))     # thin sides of the goatee
-                 | ((row >= 41) & (row < 42) & (edge >= 18))                    # soul patch
                  | ((row == 43) & (edge >= 11)) | ((row == 44) & (edge >= 13)))  # rounded chin
         a[hairy] = beard[hairy]
         # a closed, curved smile hooking up at both corners, the lips following it
