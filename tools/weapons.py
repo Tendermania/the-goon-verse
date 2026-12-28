@@ -599,10 +599,10 @@ def nightmare_claw():
 
 def murphy_gauntlet():
     m = Model()
-    stone, dark, gem, pale = M('8e8c82', 'stone'), M('34343f', 'stone'), M('48a0ff', 'glow'), M('d8f0ff', 'glow')
+    stone, dark, gem, pale = M('78766c', 'stone'), M('34343f', 'stone'), M('48a0ff', 'glow'), M('d8f0ff', 'glow')
     m.box(0, -3, 0, 5.4, 5, 5.4, dark).box(0, 0.4, 0, 6.2, 1.2, 6.2, stone)
     m.box(0, 2, 0, 8, 7, 6, stone).box(0, 9, 0, 9, 1.4, 6.6, dark)
-    nail = M('6e6c64', 'stone')
+    nail = M('5c5a52', 'stone')
     for x in (-3.3, -1.1, 1.1, 3.3):                       # a closed fist: knuckle, fold, tip turned back down
         m.box(x, 10.4, -0.4, 2, 3.4, 5.4, stone).box(x, 11.5, -3.1, 1, 1, 0.3, gem, glow=True)
         m.box(x, 13.8, 0.9, 1.96, 2, 6, stone)

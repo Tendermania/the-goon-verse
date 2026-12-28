@@ -636,7 +636,7 @@ def muscle_boss(hd, k, chest_extra, arm_r_extra=(), arm_l_extra=(), body_childre
 
 def quest_gauntlet(cx):
     """MurphyQuest's own gauntlet as a forearm: hewn stone, blue energy and four jointed fingers."""
-    stone, dark, trim = W('8e8c82', 'stone'), W('34343f', 'stone'), W('6e6c64', 'metal')
+    stone, dark, trim = W('78766c', 'stone'), W('34343f', 'stone'), W('5c5a52', 'metal')
     lamp, core = W('48a0ff', 'glow'), W('d8f0ff', 'glow')
 
     def gem(x, y, z, w, h, d):
@@ -652,11 +652,11 @@ def quest_gauntlet(cx):
     digits = []                                        # the held weapon's fist, turned knuckles-down
     for i, off in enumerate((-3.45, -1.15, 1.15, 3.45)):
         x = cx + off
-        fold = P(f'finger{i}b', (x, 4.2, 2.3), [C(x - 1.01, 3.2, -4.3, 2.02, 2.0, 6.6, stone),
-                                             C(x - 0.95, 5.2, -5.5, 1.9, 2.4, 3.0, stone),
+        fold = P(f'finger{i}b', (x, 5.2, 1.2), [C(x - 1.01, 3.2, -4.3, 2.02, 2.3, 6.6, stone),
+                                             C(x - 0.95, 5.3, -5.5, 1.9, 2.3, 3.0, stone),
                                              C(x - 0.7, 7.6, -5.3, 1.4, 1.0, 1.6, trim)])
-        digits.append(P(f'finger{i}', (x, 8.6, -0.4), [C(x - 1.05, 5.2, -2.5, 2.1, 3.4, 5.9, stone),
-                                                   C(x - 0.55, 6.4, 3.4, 1.1, 1.1, 0.3, lamp)], [fold]))
+        digits.append(P(f'finger{i}', (x, 8.6, 0.4), [C(x - 1.05, 5.2, -2.5, 2.1, 4.4, 5.9, stone),     # roots up inside the hand
+                                                  C(x - 0.55, 6.4, 3.4, 1.1, 1.1, 0.3, lamp)], [fold]))
     thumb_tip = P('thumbb', (cx + 4.6, 9.5, -4.6),
                   [C(cx - 0.5, 8.5, -6.0, 5.8, 2.1, 2.2, stone), C(cx - 1.7, 8.75, -5.85, 1.2, 1.6, 1.8, trim)])
     digits.append(P('thumb', (cx + 4.9, 13, -2), [C(cx + 3.95, 8.8, -3.6, 1.9, 5.8, 3.3, stone)], [thumb_tip]))
@@ -1179,16 +1179,16 @@ def fist(animation):
         for t, kind, x, y, z in keys:
             if name == 'thumb':
                 o, _ = opened(x, 25)
-                out.append((t, kind, 0, 0, -10 * o))
+                out.append((t, kind, 0, 0, -4 * o))
             elif name == 'thumbb':
                 o, _ = opened(x, 31)
-                out.append((t, kind, 0, 0, -70 * o))
+                out.append((t, kind, 0, 0, -9 * o))
             elif name.endswith('b'):
                 o, _ = opened(x, 48)
-                out.append((t, kind, 90 * o, 0, 0))               # unfolds down from under the knuckles
+                out.append((t, kind, 6 * o, 0, 0))
             else:
                 o, _ = opened(x, 42)
-                out.append((t, kind, 8 * o, 0, 0))
+                out.append((t, kind, 11 * o, 0, 0))                # the whole curled finger lifts, in one piece
         tracks[name] = out
     return (length, loop, tracks)
 
