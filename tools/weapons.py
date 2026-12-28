@@ -599,7 +599,7 @@ def nightmare_claw():
 
 def murphy_gauntlet():
     m = Model()
-    stone, dark, gem, pale = M('b8902e', 'stone'), M('34343f', 'stone'), M('48a0ff', 'glow'), M('d8f0ff', 'glow')
+    stone, dark, gem, pale = M('9c742c', 'stone'), M('34343f', 'stone'), M('48a0ff', 'glow'), M('d8f0ff', 'glow')
     m.box(0, -3, 0, 5.4, 5, 5.4, dark).box(0, 0.4, 0, 6.2, 1.2, 6.2, stone)
     m.box(0, 2, 0, 8, 7, 6, stone).box(0, 9, 0, 9, 1.4, 6.6, dark)
     for x in (-3.3, -1.1, 1.1, 3.3):
