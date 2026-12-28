@@ -377,7 +377,7 @@ def _portrait(geek=False):
         a[31, 16:24] = (36, 14, 18)
         a[32, 16:24] = (170, 100, 86)                                    # lower lip
         # one solid beard: along the jaw and under the chin, with no bare flecks
-        jaw = np.select((edge < 3, edge < 6, edge < 9), (31, 34, 36), 38)
+        jaw = np.round(np.interp(edge, (0, 4, 8, 12), (31, 34, 36.5, 38)))      # one smooth rise, not stairs
         beard = (row >= jaw) | ((row >= 27) & (dim < 0.45) & ~mouth)
         if geek:                                  # moustache, a line round each corner of the mouth, goatee
             beard = ((row >= 28) & (row < 30) & (edge >= 13)) | ((row >= 29) & (row < 38) & (edge >= 12) & (edge < 15))
@@ -446,10 +446,9 @@ def profile(f):
            * skin_grain(f.x, f.y, f.z)).astype(np.float32)
     ragged = 0.22 * np.sin(f.z * 5.1 + f.y * 2.3)
     # the beard sweeps up from the chin into the sideburn on a curve, and falls away behind it on another
-    d = np.clip(np.abs(f.z + 1.15) - 0.55, 0, None)                      # distance out from the sideburn
-    base = np.interp(f.z, (-4.0, -1.8, -0.5, 0.2, 0.8, 1.5), (33.8, 33.8, 34.2, 34.4, 34.4, 34.4))  # up to the ear
-    jaw = base + 2.3 * np.clip(1 - d / 2.1, 0, 1) ** 2
-    beard = (f.y < jaw + 0.6 * ragged) & (f.z < 1.3 + ragged)
+    jaw = np.interp(f.z, (-4.0, -3.0, -2.0, -1.2, -0.55, -0.3, 1.5),
+                    (33.8, 34.55, 35.45, 36.2, 36.2, 34.4, 34.4))
+    beard = (f.y < jaw + 0.25 * ragged) & (f.z < 1.3 + ragged)
     sideburn = (np.abs(f.z + 1.15) < 0.62) & (f.y >= jaw - 0.3) & (f.y < 37.6)
     under = np.interp(f.z, (-2.8, -2.0, -1.3, -0.7, -0.2, 0.2, 0.6),
                       (30.0, 31.2, 31.9, 32.6, 33.4, 34.0, 35.0))        # bare neck below this curve

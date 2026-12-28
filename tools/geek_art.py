@@ -16,7 +16,7 @@ SHIFT = 7                                   # his head sits this much lower than
 
 # ------------------------------------------------------------------ the artist's armour, at a hard pixel grain
 SHEET = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sheets', 'geek_squad.png')
-ART_PPU = 6
+ART_PPU = 4                                  # between MurphyQuest's three and a full six
 _CACHE = {}
 
 
@@ -25,9 +25,14 @@ def _crop(box, w, h):
     key = (box, w, h)
     if key not in _CACHE:
         src = Image.open(SHEET).convert('RGB').crop(box).resize((w, h), Image.LANCZOS)
-        src = src.filter(ImageFilter.UnsharpMask(radius=1.0, percent=130, threshold=2))
+        src = src.filter(ImageFilter.UnsharpMask(radius=1.0, percent=80, threshold=3))
         src = ImageEnhance.Contrast(src).enhance(1.08)
-        _CACHE[key] = np.asarray(ImageEnhance.Brightness(src).enhance(1.16), np.float32)
+        a = np.asarray(ImageEnhance.Brightness(src).enhance(1.16), np.float32)
+        if min(w, h) >= 6:                            # calmer stone: fewer tones, less speckle; the lights stay sharp
+            calm = np.round(ndimage.median_filter(a, size=(3, 3, 1)) / 14) * 14
+            stone = (a.max(axis=2) - a.min(axis=2) < 60) & (a.max(axis=2) < 150)
+            a = np.where(stone[..., None], a * 0.2 + calm * 0.8, a)
+        _CACHE[key] = a
     return _CACHE[key]
 
 
@@ -133,7 +138,7 @@ def _portrait():
         a[skin] = (a * q.skin_grain(x, y, -4.0) ** 0.5)[skin]                  # the same skin grain as his sides
         # facial hair is one black, keyed like the sides, so it meets them at the corners
         dark = (a.sum(axis=2) < 150) & (row >= 27)
-        strap = np.select((edge < 3, edge < 6, edge < 9), (31, 35, 39), 46)
+        strap = np.where(edge < 12, np.round(np.interp(edge, (0, 4, 8, 11), (31, 35, 39, 42))), 46)
         hairy = dark | (row >= strap)
         a[hairy] = q.beard_colour(x, y, -4.0)[hairy]
         # no shaded stripe down either edge of the face, and no bright flecks
@@ -218,7 +223,7 @@ def geek():
     back = art(BACK, -6, 6, 12, 24, sides=FLANK)
     body = [C(-6, 18, -3, 12, 6, 6, chest, back=back), C(-5, 12, -2.75, 10, 6, 5.5, chest, back=back),
             C(-5.2, 16.9, -3.55, 10.4, 6, 0.8, plate(SUIT), front=art((1100, 699, 1306, 826), -5.2, 5.2, 16.9, 22.9,
-                                                                    edge=None, ppu=8)),
+                                                                    edge=None, ppu=6)),
             C(-5.2, 11.9, -2.95, 10.4, 1.4, 5.9, art((505, 700, 618, 728), -5.2, 5.2, 11.9, 13.3)),      # belt
             C(-1.1, 11.75, -3.2, 2.2, 1.7, 0.45, band(METAL))]
     purple = art((228, 340, 320, 372), -6.5, -3.8, 21.7, 24.4, sides=((228, 340, 320, 372), -3.5, 3.5), shine=False)
@@ -250,7 +255,7 @@ def geek():
             low += [C(at(6.2, 5.6), 13.6, -3.5, 5.6, 4.6, 0.8, plate(METAL, 1.9),
                       front=art((40, 452, 160, 604), -11.8, -6.2, 13.6, 18.2)),
                     C(at(7.0, 4.0), 13.9, -4.0, 4.0, 4.0, 0.55, plate(METAL),
-                      front=art((1141, 929, 1203, 991), -11.0, -7.0, 13.9, 17.9, edge=None, ppu=8))]
+                      front=art((1141, 929, 1203, 991), -11.0, -7.0, 13.9, 17.9, edge=None, ppu=6))]
         arms.append(P(f'{side}_arm', (sx * 7, 22, 0), up, [P(f'{side}_forearm', (cx, 18, 0), low)]))
 
     parts = [P('body', (0, 12, 0), body, [_head()] + arms + [cape])]
