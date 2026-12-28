@@ -451,7 +451,7 @@ def profile(f):
     hairline = np.interp(f.z, (-4.0, -2.6, -1.6, -1.0, 0.0), (39.4, 39.0, 37.8, 36.8, 36.35))
     hairline = hairline + np.where(f.z > -1.4, ragged, 0.0)
     back = 1.55 + 0.3 * np.clip(36.0 - f.y, 0, 4) + 0.15 * np.sin(f.y * 2.9)
-    afro = (f.y > hairline) | ((f.z > back) & (f.y > 34.6 + np.clip(f.z - 2.5, 0, 1.5) * 0.45))
+    afro = (f.y > hairline) | ((f.z > back) & (f.y > 33.6))
     black = tone(HAIR, 1.5 + speckle(f, 0.6))
     out[sideburn] = black[sideburn]
     out[beard] = beard_colour(f.x, f.y, f.z)[beard]
@@ -465,7 +465,7 @@ def nape(f):
     level = 2.2 - 0.55 * np.clip((36 - f.y) / 6, 0, 1) + speckle(f, 0.22)
     out = (_SHEET['tan'] * np.clip(0.9 + (level - 2.2) * 0.14, 0.72, 1.0)[..., None]
            * skin_grain(f.x, f.y, f.z)).astype(np.float32)
-    hair = f.y > np.interp(np.abs(f.x), (0.0, 1.0, 2.2, 3.2, 4.0), (31.7, 32.4, 33.2, 34.3, 35.3))
+    hair = f.y > np.interp(np.abs(f.x), (0.0, 1.0, 2.2, 3.2, 4.0), (31.7, 32.2, 32.6, 33.0, 33.6))
     out[hair] = curl(f)[0][..., :3][hair]
     return rgba(out)
 
@@ -540,7 +540,7 @@ def _taper_nape(cubes, hair):
         while low < min(y + h, top) - 1e-6:
             tall = min(9 * t, min(y + h, top) - low)
             half = float(np.interp(low + tall / 2, (31.2, 32.2, 33.3, 34.6, 35.8, 36.5),
-                                   (1.0, 2.2, 3.2, 4.2, 5.0, 5.5)))
+                                   (1.3, 2.9, 4.2, 5.1, 5.5, 5.6)))
             half = round(half * 12) * t - (i % 4) * t      # a ragged edge, and no two faces share a plane
             a, b = max(x, -half), min(x + w, half)
             if b - a >= 0.5:
