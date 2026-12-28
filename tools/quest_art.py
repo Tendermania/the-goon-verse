@@ -506,9 +506,22 @@ def _ease_behind_ears(cubes, hair):
         else:                                           # a single curl: slide it back, a little smaller
             k = min(1.0, 1.35 / w)
             out.append(C(x + w * (1 - k) / 2, y + h * (1 - k) / 2, front(y), w * k, h * k, d * k, hair))
-    for y, z, size in ((36.3, 1.55, 1.1), (35.35, 1.8, 1.05), (34.4, 2.15, 1.0), (33.5, 2.45, 0.95),
-                       (32.8, 2.85, 0.85), (35.8, 2.3, 1.2), (34.6, 2.9, 1.15), (33.6, 3.3, 1.0)):
+    for y, z, size in ((36.3, 1.55, 1.1), (35.35, 1.8, 1.05), (34.4, 2.15, 1.0),
+                       (35.8, 2.3, 1.2), (34.6, 2.9, 1.15)):              # no trailing tail below these
         out += [C(4.05, y, z, size, size, size, hair), C(-4.05 - size, y, z, size, size, size, hair)]
+    return out
+
+
+def _no_drips(cubes, hair):
+    """Nothing hangs below the hair at the back: lift the lowest curls up into it."""
+    low = 37.3 - LIFT                                    # where the back hair ends
+    out = []
+    for c in cubes:
+        (x, y, z), (w, h, d) = [float(v) for v in c.o], [float(v) for v in c.s]
+        if c.mat is not hair or y >= low or z + d <= 1.5:
+            out.append(c)
+        elif h > 2.5:                                    # a tall block: raise its foot
+            out.append(C(x, low, z, w, y + h - low, d, hair))
     return out
 
 
@@ -587,7 +600,7 @@ def _head():
     for x, y, z, s in ((4.0, 37.7, -3.2, 1.5), (4.0, 38.9, -3.9, 1.45),
                        (2.5, 39.6, -4.7, 1.4), (0.7, 39.9, -4.8, 1.3)):
         m += [C(x, y, z, s, s, s, hair), C(-x - s, y, z, s, s, s, hair)]
-    m = _no_strays(_ease_behind_ears(m, hair), hair)
+    m = _no_drips(_no_strays(_ease_behind_ears(m, hair), hair), hair)
     m += [C(x, 34.1, -0.55, 0.7, 2.4, 1.45, pix(ear, FACE_PPU)) for x in (-4.6, 3.9)]
     return P('head', (0, 31, 0), m)
 
