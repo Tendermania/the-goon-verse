@@ -376,9 +376,11 @@ def _portrait(geek=False):
         a[30, 17:23] = (132, 70, 64)                                     # upper lip
         a[31, 16:24] = (36, 14, 18)
         a[32, 16:24] = (170, 100, 86)                                    # lower lip
-        # one solid beard: along the jaw and under the chin, with no bare flecks
-        jaw = np.round(np.interp(edge, (0, 3, 6, 9, 12, 15), (29, 30, 31, 32.5, 34, 38)))   # one rise, no skin channels
-        beard = (row >= jaw) | ((row >= 27) & (dim < 0.45) & ~mouth & (edge >= 9))
+        # one beard shape for both Murphys: a slim line up the jaw, moustache and goatee
+        import geek_art  # late: geek_art builds on this module
+        geek_art._portrait()
+        lips = (row >= 30) & (row < 33) & (edge >= 16)
+        beard = geek_art._CACHE['beard'] & ~lips
         if geek:                                  # moustache, a line round each corner of the mouth, goatee
             beard = ((row >= 28) & (row < 30) & (edge >= 13)) | ((row >= 29) & (row < 38) & (edge >= 12) & (edge < 15))
             beard |= (row >= 34) & (row < 36) & (edge >= 18)
@@ -447,7 +449,7 @@ def face(f, geek=False):
     return rgba(out)
 
 
-def profile(f, line=(34.2, 34.95, 35.7, 36.35, 36.35)):
+def profile(f, line=(33.8, 34.55, 35.45, 36.2, 36.2)):
     """Side of the head: temple and cheek in skin, a short sideburn into the front of the beard, the afro
     from the temple back, clean neck skin beneath it."""
     hair = curl(f)[0][..., :3]

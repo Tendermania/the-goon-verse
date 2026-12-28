@@ -344,21 +344,59 @@ def _weather(a):
 
 
 def _murphy():
-    """His own face, feature for feature, finished the way the other Murphys' are: their pixel grid, their freckled
-    skin grain."""
+    """His own features, drawn the way MurphyQuest's are: flat freckled skin and crisp hard-edged pixels on the
+    same 40 x 45 grid. Where each thing sits comes from his painted likeness."""
     if 'murphy' not in _SHEET:
         import quest_art as q  # late: quest_art builds on this module
         n = MURPHY_PPU
-        small = Image.fromarray(np.clip(_portrait(), 0, 255).astype(np.uint8)).resize((8 * n, 9 * n), Image.BICUBIC)
-        a = np.asarray(ImageEnhance.Sharpness(small).enhance(1.8), np.float32).copy()
+        tan = np.median(_portrait()[18:30, 6:26].reshape(-1, 3), axis=0)
+        a = q.plain_skin(tan, n)
         row, col = np.mgrid[0:9 * n, 0:8 * n]
+        edge = np.minimum(col, 8 * n - 1 - col)                        # both halves of the face at once
         x, y = (col + 0.5) / n - 4, 33 - (row + 0.5) / n
-        total = a.sum(axis=2)
-        skin_px = total > 230
-        a[skin_px] = (a * q.skin_grain(x, y, -4.0) ** 0.5)[skin_px]        # moustache and goatee stay as drawn
-        brows = (total < 150) & (row < 20)
-        a[brows] = np.where(((col + row) % 3 == 0)[..., None], np.array((30, 21, 19)), np.array((21, 15, 15)))[brows]
+
+        def put(r0, r1, e0, e1, colour):
+            a[(row >= r0) & (row < r1) & (edge >= e0) & (edge < e1)] = colour
+
+        def shade(r0, r1, e0, e1, amount):
+            a[(row >= r0) & (row < r1) & (edge >= e0) & (edge < e1)] *= amount
+
+        # thick brows, heavier toward the nose
+        hair = np.where(((col + row) % 3 == 0)[..., None], np.array((40, 28, 25)), np.array((18, 13, 14)))
+        for r, lo, hi in ((15, 7, 14), (16, 4, 16), (17, 3, 17), (18, 3, 9), (18, 13, 17)):
+            put(r, r + 1, lo, hi, 0)
+            on = (row == r) & (edge >= lo) & (edge < hi)
+            a[on] = hair[on]
+        # heavy-lidded eyes looking forward: lid, white, dark iris with a glint, white
+        shade(20, 21, 5, 14, 0.72)
+        put(21, 22, 4, 14, (26, 17, 17))
+        put(22, 24, 5, 13, (196, 178, 168))
+        put(22, 24, 7, 11, (30, 18, 16))
+        for c in (8, 30):
+            a[22, c] = (236, 226, 218)
+        put(24, 25, 5, 13, tan * 0.7)
+        shade(26, 27, 5, 13, 0.86)
+        # nose: lit bridge, shaded sides, broad tip over the nostrils
+        shade(20, 29, 17, 18, 0.84)
+        shade(20, 29, 18, 20, 1.1)
+        shade(28, 31, 15, 17, 0.8)
+        shade(27, 30, 18, 20, 1.14)
+        put(31, 32, 15, 18, tan * 0.36)
+        shade(30, 31, 14, 16, 0.78)
+        shade(31, 32, 18, 20, 0.7)
+        # moustache, running down both sides into the goatee
+        beard = q.beard_colour(x, y, -4.0) * (1.5, 1.2, 1.1)                     # his is a very dark brown
+        hairy = (((row == 33) & (edge >= 15)) | ((row == 34) & (edge >= 13))
+                 | ((row == 35) & (edge >= 11))
+                 | ((row >= 36) & (row < 43) & (edge >= 11) & (edge < 13))     # thin sides of the goatee
+                 | ((row >= 40) & (row < 42) & (edge >= 18))                    # soul patch
+                 | ((row == 43) & (edge >= 11)) | ((row == 44) & (edge >= 13)))  # rounded chin
+        a[hairy] = beard[hairy]
+        put(36, 37, 14, 20, (128, 70, 62))                              # upper lip
+        put(37, 38, 13, 20, (44, 20, 20))
+        put(38, 39, 14, 20, (170, 104, 86))                             # lower lip
         _SHEET['murphy'] = np.clip(a, 0, 255)
+        _SHEET['tan'] = tan
     return _SHEET['murphy']
 
 
@@ -384,7 +422,9 @@ def side_head(f):
     level = level + np.where(np.abs(f.y - bone) < 0.3, 0.4, 0.0) - np.where(np.abs(f.y - bone + 1.1) < 0.5, 0.35, 0.0)
     level = np.where(f.y < 27.5, lower_skin(f.y, f.rng), level)
     import quest_art as q
-    out = (tone(SKIN, level) * q.skin_grain(f.x, f.y, f.z) ** 0.5).astype(np.float32)   # the Murphys' grain
+    _murphy()                                                     # the face's own tone runs round the sides
+    out = (_SHEET['tan'] * np.clip(0.9 + (level - 2.3) * 0.14, 0.74, 1.0)[..., None]
+           * q.skin_grain(f.x, f.y, f.z)).astype(np.float32)   # the Murphys' grain
     # thick through the temple, dropping further the nearer it gets to the ear
     hairline = f.y > 29.7 - np.clip(f.z + 3.2, 0, 3.2) * 0.34 - 0.25 * np.sin(f.z * 3.4)
     behind = f.z > np.where(f.y < 26.2, 1.2, 0.2 + 0.35 * np.sin(f.y * 2.7))     # straight below the ear

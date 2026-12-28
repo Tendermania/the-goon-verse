@@ -146,6 +146,7 @@ def _portrait():
         strap = np.where(edge < 12, np.round(np.interp(edge, (0, 4, 8, 11), (31, 35, 39, 42))), 46)
         hairy = dark | (row >= strap)
         a[hairy] = q.beard_colour(x, y, -4.0)[hairy]
+        _CACHE['beard'] = hairy
         # thick brows drawn over clean skin: an arch with tapered ends, broken into a few shades of hair
         for r, lo, hi in ((10, 9, 15), (11, 6, 17), (12, 5, 17), (13, 5, 8)):
             on = (row == r) & (edge >= lo) & (edge < hi)
@@ -228,7 +229,7 @@ def geek():
     body = [C(-6, 18, -3, 12, 6, 6, chest, back=back), C(-5, 12, -2.75, 10, 6, 5.5, chest, back=back),
             C(-5.2, 16.9, -3.55, 10.4, 6, 0.8, plate(SUIT), front=art((1100, 699, 1306, 826), -5.2, 5.2, 16.9, 22.9,
                                                                     edge=None, ppu=6)),
-            C(-5.2, 11.9, -2.95, 10.4, 1.4, 5.9, art((505, 700, 618, 728), -5.2, 5.2, 11.9, 13.3)),      # belt
+            C(-5.2, 11.9, -2.95, 10.4, 1.4, 5.9, band('46454f', 2.3)),      # belt: dark grey, so it reads against the suit
             C(-1.1, 11.75, -3.2, 2.2, 1.7, 0.45, band(METAL))]
     purple = art((228, 340, 320, 372), -6.5, -3.8, 21.7, 24.4, sides=((228, 340, 320, 372), -3.5, 3.5), shine=False)
     for x in (-6.45, 3.85):                                                                  # the draped collar
