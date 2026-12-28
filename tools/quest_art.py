@@ -336,30 +336,50 @@ def _portrait():
         nose = (row >= 15) & (row < 26)
         shade = shade * np.where(nose & (edge >= 19), 1.11, 1.0) * np.where(nose & (edge == 17), 0.85, 1.0)
         shade = shade * np.where((row >= 22) & (row < 27) & (edge >= 5) & (edge < 12), 1.05, 1.0)   # cheekbones
-        a = tan * (shade * rng.choice((0.975, 1.0, 1.025), shade.shape))[..., None]
+        a = tan * shade[..., None] * skin_grain((col + 0.5) / LIKENESS_PPU - 4, 40 - (row + 0.5) / LIKENESS_PPU, -4.0)
         # the artist's own features on top
         brows = (row >= 7) & (row < 16) & (dim < 0.55)
         nostril = (row >= 24) & (row < 27) & (edge >= 16) & (dim < 0.6)
         mouth = (row >= 26) & (row < 37) & (edge >= 12)
         for mask in (brows, nostril, mouth):
             a[mask] = art[mask]
+        strands = mouth & (dim < 0.5)
+        a[strands] = beard_colour((col + 0.5) / LIKENESS_PPU - 4, 40 - (row + 0.5) / LIKENESS_PPU, -4.0)[strands]
+        a[30, 17:23] = (132, 70, 64)                                     # upper lip
+        a[31, 16:24] = (36, 14, 18)
+        a[32, 16:24] = (170, 100, 86)                                    # lower lip
         # one solid beard: along the jaw and under the chin, with no bare flecks
         jaw = np.select((edge < 3, edge < 6, edge < 9), (31, 34, 36), 38)
         beard = (row >= jaw) | ((row >= 27) & (dim < 0.45) & ~mouth)
         a[beard] = beard_colour((col + 0.5) / LIKENESS_PPU - 4, 40 - (row + 0.5) / LIKENESS_PPU, -4.0)[beard]
-        for r, c in ((3, 29), (4, 29), (5, 30), (6, 30), (7, 29), (8, 30), (9, 30), (10, 30), (11, 31),
-                     (12, 31), (13, 31), (14, 32), (26, 29), (27, 30), (28, 30), (29, 31), (30, 31), (31, 32)):
+        for r, c in ((6, 30), (7, 29), (8, 30), (9, 30), (10, 30), (11, 31), (12, 31),
+                     (27, 30), (28, 30), (29, 31)):
             c = a.shape[1] - 1 - c                                        # on the left, seen from in front
             # raised pink tissue: a mottled core, a pale lip, and little puckers either side
-            a[r, c] = ((198, 92, 108), (172, 70, 90), (214, 112, 124))[(r * 7) % 3]
-            a[r, c - 1] = ((232, 156, 160), (216, 136, 146), (240, 174, 176))[(r * 5) % 3]
+            a[r, c] = ((150, 58, 82), (126, 44, 68), (166, 70, 94))[(r * 7) % 3]
+            a[r, c - 1] = ((184, 96, 112), (166, 80, 100), (196, 110, 124))[(r * 5) % 3]
             if r % 3 == 0:
-                a[r, c + 1] = (158, 70, 76)
+                a[r, c + 1] = (108, 46, 54)
             if r % 4 == 1:
-                a[r, c - 2] = (188, 112, 112)
+                a[r, c - 2] = (148, 78, 82)
         _SHEET['face'] = np.clip(a, 0, 255)
         _SHEET['tan'] = tan
     return _SHEET['face']
+
+
+def skin_grain(x, y, z):
+    """Pores, freckled shadow and warmer patches, keyed to the model so it runs round the corners."""
+    u, v = np.floor((x + z) * 5), np.floor(y * 5)
+
+    def noise(a, b, seed):
+        return np.mod(np.abs(np.sin(a * 12.9898 + b * 78.233 + seed) * 43758.5453), 1.0)
+    fine = noise(u, v, 1.0)
+    patch = noise(np.floor(u / 3), np.floor(v / 3), 7.0)
+    shade = np.select((fine < 0.09, fine < 0.3, fine < 0.78, fine < 0.93), (0.84, 0.94, 1.0, 1.055), 1.1)
+    shade = shade * np.select((patch < 0.3, patch < 0.75), (0.95, 1.0), 1.045)
+    warm = noise(np.floor(u / 2), np.floor(v / 2), 3.0)
+    tint = np.where((warm < 0.2)[..., None], np.array((1.04, 0.95, 0.93)), np.array((1.0, 1.0, 1.0)))
+    return (shade[..., None] * tint).astype(np.float32)
 
 
 def beard_colour(x, y, z):
@@ -368,8 +388,8 @@ def beard_colour(x, y, z):
     along = np.floor((x + z) * 5)
     down = np.floor(y * 2.5 + 0.9 * np.sin(along * 2.3))
     h = np.mod(np.abs(np.sin(along * 12.9898 + down * 78.233) * 43758.5453), 1.0)
-    level = np.select((h < 0.24, h < 0.62, h < 0.86, h < 0.96), (0.7, 1.7, 2.45, 3.0), 3.55)
-    return tone('1c1210', level)
+    level = np.select((h < 0.24, h < 0.62, h < 0.86, h < 0.96), (0.6, 1.8, 2.6, 3.0), 3.3)
+    return tone('0f0e10', level)
 
 
 def face(f):
@@ -390,8 +410,8 @@ def profile(f):
     cheek = 34.0 - np.clip(f.z + 4, 0, 4) * 0.2
     level = level + np.where(np.abs(f.y - cheek) < 0.3, 0.4, 0.0) - np.where(np.abs(f.y - cheek + 1.2) < 0.55, 0.35, 0.0)
     _portrait()                                                          # the front's own skin colour
-    grain = f.rng.choice((0.975, 1.0, 1.025), (f.h, f.w))
-    out = (_SHEET['tan'] * (np.clip(0.9 + (level - 2.2) * 0.14, 0.72, 1.0) * grain)[..., None]).astype(np.float32)
+    out = (_SHEET['tan'] * np.clip(0.9 + (level - 2.2) * 0.14, 0.72, 1.0)[..., None]
+           * skin_grain(f.x, f.y, f.z)).astype(np.float32)
     ragged = 0.22 * np.sin(f.z * 5.1 + f.y * 2.3)
     beard = (f.y < 33.8 - np.clip(f.z + 4, 0, 5) * 0.3 + ragged) & (f.z < 0.9 + ragged)    # round to under the ear
     taper = np.clip((f.y - 33.7) / 2.2, 0, 1)                             # a short, pointed sideburn
@@ -424,6 +444,12 @@ def lens(f):
     if f.side == 'front':
         glare[:max(1, f.h * 3 // 4), 1:-1] = True
     out[glare] = (244, 250, 255)
+    scar = np.zeros((f.h, f.w), bool)
+    if f.side == 'front' and float(f.cube.o[0]) < 0:                 # his scar, seen through the glass
+        up = (f.y - float(f.cube.o[1])) / float(f.cube.s[1])
+        scar = np.abs(f.x - (-2.3 + 0.12 * up)) < 0.2
+    out[scar] = np.where(((f.j % 3) == 0)[..., None], (150, 62, 88), (178, 86, 108))[scar]
+    glare = glare & ~scar
     glow = np.zeros((f.h, f.w, 4), np.float32)
     glow[glare] = (244, 250, 255, 255)
     return rgba(out, glow=glow)
