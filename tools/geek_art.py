@@ -1,6 +1,10 @@
 """Geek Squad: a pocket MurphyQuest. He wears the big man's head (same curls, skin and square spectacles), with the
 goatee, blue electric eyes, badge suit and purple cape of the artist's Geek Squad sheet, painted in the same manner."""
+import os
+
 import numpy as np
+from PIL import Image, ImageEnhance, ImageFilter
+from scipy import ndimage
 
 import quest_art as q
 from models import C, P
@@ -10,47 +14,56 @@ SUIT, PLATE, CAPE, METAL, BADGE = '24232b', '3d3c46', '3c137e', '6e6d78', '0f0d1
 BLUE, VIOLET = np.array((54, 150, 255), np.float32), np.array((140, 60, 236), np.float32)
 SHIFT = 7                                   # his head sits this much lower than it does in quest_art's numbers
 
-FONT = {'G': ('01110', '10001', '10000', '10111', '10001', '10001', '01110'),
-        'E': ('11111', '10000', '10000', '11110', '10000', '10000', '11111'),
-        'K': ('10001', '10010', '10100', '11000', '10100', '10010', '10001'),
-        'S': ('01111', '10000', '10000', '01110', '00001', '00001', '11110'),
-        'Q': ('01110', '10001', '10001', '10001', '10101', '10010', '01101'),
-        'U': ('10001', '10001', '10001', '10001', '10001', '10001', '01110'),
-        'A': ('01110', '10001', '10001', '11111', '10001', '10001', '10001'),
-        'D': ('11110', '10001', '10001', '10001', '10001', '10001', '11110')}
+# ------------------------------------------------------------------ the artist's armour, at a hard pixel grain
+SHEET = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sheets', 'geek_squad.png')
+ART_PPU = 6
+_CACHE = {}
+
+
+def _crop(box, w, h):
+    """A piece of the sheet brought down to w x h hard pixels, its bevels and seams kept sharp."""
+    key = (box, w, h)
+    if key not in _CACHE:
+        src = Image.open(SHEET).convert('RGB').crop(box).resize((w, h), Image.LANCZOS)
+        src = src.filter(ImageFilter.UnsharpMask(radius=1.0, percent=130, threshold=2))
+        src = ImageEnhance.Contrast(src).enhance(1.08)
+        _CACHE[key] = np.asarray(ImageEnhance.Brightness(src).enhance(1.16), np.float32)
+    return _CACHE[key]
+
+
+def _lights(out):
+    """The blue and violet on the sheet shine in the dark."""
+    r, g, b = out[..., 0], out[..., 1], out[..., 2]
+    on = (b > 170) & (b - g > 50)
+    glow = np.zeros(out.shape[:2] + (4,), np.float32)
+    glow[on, :3], glow[on, 3] = out[on], 255
+    return glow
+
+
+def art(box, u0, u1, y0, y1, sides=None, edge=(1.14, 0.8), ppu=ART_PPU, shine=True):
+    """Lay a sheet box over u0..u1 across, y0..y1 up. Side faces take `sides`; tops and bottoms are plate."""
+    def fn(f):
+        if f.side in ('top', 'bottom'):
+            level = rim(f, lit(f, 2.2, 0.0) + speckle(f, 0.2), 0.9, 0.9)
+            return rgba(tone(SUIT, level))
+        b, a0, a1 = box, u0, u1
+        u = f.x
+        if f.side in ('left', 'right'):
+            b, a0, a1 = sides or (box, -3.0, 3.0)
+            u = f.z
+        img = _crop(b, max(1, round((a1 - a0) * ppu)), max(1, round((y1 - y0) * ppu)))
+        cols = np.clip(((u - a0) * ppu).astype(int), 0, img.shape[1] - 1)
+        rows = np.clip(((y1 - f.y) * ppu).astype(int), 0, img.shape[0] - 1)
+        out = img[rows, cols].copy()
+        if edge and f.h > 3:                                   # a lit top lip and a dark foot: crisp slabs
+            out[0] *= edge[0]
+            out[-1] *= edge[1]
+        out = np.clip(out, 0, 255)
+        return rgba(out, glow=_lights(out) if shine else None)
+    return pix(fn, ppu)
 
 
 # ------------------------------------------------------------------ cloth, seams and plate
-def _seams(f, out, paths):
-    """Jagged circuits of light down the suit: blue above, turning violet toward the foot."""
-    glow = np.zeros((f.h, f.w, 4), np.float32)
-    u = f.x if f.side in ('front', 'back') else f.z
-    for points in paths:
-        points = [(a, b) for a, b in points]
-        d = q._polyline(u, f.y, points)
-        core = d < 0.55 / PPU
-        halo = ~core & (d < 1.1 / PPU)
-        ys = [b for _, b in points]
-        t = np.clip((f.y - min(ys)) / max(max(ys) - min(ys), 1e-6) * 2.2 - 0.3, 0, 1)[..., None]
-        colour = VIOLET + (BLUE - VIOLET) * t
-        out[halo] = (out * 0.7 + colour * 0.3)[halo]
-        out[core] = (colour + (255 - colour) * 0.3)[core]
-        glow[core, :3], glow[core, 3] = out[core], 255
-    return out, glow
-
-
-def suit(front=(), back=(), side=(), mirror=False, top=2.3):
-    """Charcoal tech weave; paths are [(across, height), ...] for the faces they run over."""
-    def fn(f):
-        level = lit(f, top, 0.5) + speckle(f, 0.22) + q._patches(f, 2, 0.16)
-        level = level + np.where((f.i + 2 * f.j) % 5 == 0, -0.3, 0.0)
-        out = tone(SUIT, level)
-        paths = {'front': front, 'back': back, 'left': side, 'right': side}.get(f.side, ())
-        out, glow = _seams(f, out, paths)
-        return rgba(out, glow=glow if paths else None)
-    return pix(fn)
-
-
 def plate(colour=PLATE, top=2.5):
     def fn(f):
         level = rim(f, lit(f, top, 0.5) + speckle(f, 0.22), 0.9, 1.0)
@@ -75,53 +88,6 @@ def band(colour=CAPE, top=2.6):
     return pix(lambda f: rgba(tone(colour, rim(f, lit(f, top, 0.4) + speckle(f, 0.15), 1.0, 0.8))))
 
 
-def badge(f):
-    """The GEEK SQUAD shield, lettered pixel by pixel, over a little lit laptop."""
-    h, w = f.h, f.w
-    j, i = np.mgrid[0:h, 0:w]
-    out = tone(BADGE, lit(f, 2.0, 0.6) + speckle(f, 0.15))
-    cut = np.minimum(i, w - 1 - i) - np.abs(j - h * 0.42) * 0.42 + 8        # a six-sided shield
-    inside = cut >= 0
-    edge = inside & ((cut < 2.2) | (j < 2) | (j >= h - 2))
-    out[edge] = tone(CAPE, np.full((h, w), 3.4))[edge]
-    out[~inside] = tone(SUIT, lit(f, 2.0, 0.4))[~inside]
-    glow = np.zeros((h, w, 4), np.float32)
-
-    def word(text, top, size=2):
-        x = (w - (len(text) * 6 - 1) * size) // 2
-        for n, ch in enumerate(text):
-            for row, bits in enumerate(FONT[ch]):
-                for col, on in enumerate(bits):
-                    if on == '1':
-                        y0, x0 = top + row * size, x + (n * 6 + col) * size
-                        out[y0 + 1:y0 + size + 1, x0 + 1:x0 + size + 1] = (44, 40, 66)      # drop shadow
-                        out[y0:y0 + size, x0:x0 + size] = (232, 232, 242) if row < 4 else (180, 180, 200)
-    word('GEEK', 4)
-    word('SQUAD', 19)
-    mid = w // 2
-    screen = np.zeros((h, w), bool)
-    screen[34:43, mid - 9:mid + 9] = True
-    screen[36:41, mid - 7:mid + 7] = False
-    screen[43:45, mid - 13:mid + 13] = True
-    out[screen] = (90, 190, 255)
-    glow[screen, :3], glow[screen, 3] = (90, 190, 255), 255
-    return rgba(out, glow=glow)
-
-
-def ring(f):
-    """The wrist gadget: a bolted steel ring round a lit blue lens."""
-    cx, cy = (f.w - 1) / 2, (f.h - 1) / 2
-    r = np.hypot((f.i - cx) / (f.w / 2), (f.j - cy) / (f.h / 2))
-    out = tone(METAL, 2.2 + np.where(f.j < cy, 0.8, -0.5) + speckle(f, 0.2))
-    out[r > 1.02] = tone(SUIT, lit(f, 2.4, 0.4))[r > 1.02]
-    out[(r < 0.68)] = (16, 14, 30)
-    eye = r < 0.5
-    out[eye] = (BLUE + (255 - BLUE) * np.clip(0.75 - r * 1.8, 0, 1)[..., None])[eye]
-    glow = np.zeros((f.h, f.w, 4), np.float32)
-    glow[eye, :3], glow[eye, 3] = out[eye], 255
-    return rgba(out, glow=glow if f.side == 'front' else None)
-
-
 def fist(f):
     f.y = f.y + 1.0                                  # q's hand has its knuckle lines around y 9.7
     level = 2.3 + speckle(f, 0.22) - (0.9 if f.side == 'bottom' else 0.0)
@@ -133,23 +99,87 @@ def fist(f):
 
 
 # ------------------------------------------------------------------ his face
+def _portrait():
+    """The geek's own face off the sheet, five pixels to the unit: a step simpler than the art itself. The painted
+    spectacles are cleared away (they are built in 3D) and the features are set where his sit."""
+    if 'face' not in _CACHE:
+        src = np.asarray(Image.open(SHEET).convert('RGB').crop((101, 90, 238, 262)), np.float32)
+        yy, xx = np.mgrid[0:src.shape[0], 0:src.shape[1]]
+        sy, sx = yy + 90, xx + 101
+        total = src.sum(axis=2)
+        blue = src[..., 2] - src[..., 0] > 25
+        nose = (sx >= 155) & (sx <= 184) & (sy >= 158)
+        specs = (sy >= 134) & (sy <= 176) & ~(nose & ~blue & (total > 200))
+        hair = ((sy < 112) | (((sx < 110) | (sx > 229)) & (sy < 215))) & (total < 200)
+        bad = specs | hair | blue
+        warm = (src[..., 0] - src[..., 2] > 35) & (total > 230) & (total < 560)
+        good = ~bad & warm
+        _, (iy, ix) = ndimage.distance_transform_edt(~good, return_indices=True)
+        out = src.copy()
+        out[bad] = src[iy, ix][bad]
+        out[bad] = ndimage.gaussian_filter(out, (3, 3, 0))[bad]
+        # model height -> sheet row, so the brows ride above the frames and the mouth sits under the nose
+        ys = np.array((31.0, 32.2, 33.0, 33.65, 34.25, 35.9, 37.75, 40.0))
+        rows = np.array((250.0, 228.0, 200.0, 187.0, 178.0, 153.0, 128.0, 100.0))
+        n = q.LIKENESS_PPU
+        warped = np.stack([out[int(round(float(np.interp(40 - (r + 0.5) / n, ys, rows)))) - 90] for r in range(9 * n)])
+        small = Image.fromarray(np.clip(warped, 0, 255).astype(np.uint8)).resize((8 * n, 9 * n), Image.BOX)
+        a = np.asarray(ImageEnhance.Sharpness(small).enhance(1.7), np.float32) * 0.95
+        row, col = np.mgrid[0:9 * n, 0:8 * n]
+        edge = np.minimum(col, 8 * n - 1 - col)
+        x, y = (col + 0.5) / n - 4, 40 - (row + 0.5) / n
+        skin = (a.sum(axis=2) > 260) & (a[..., 0] - a[..., 2] > 35)
+        tan = np.median(a[skin & (row > 4) & (row < 30)], axis=0)
+        a[skin] = (a * q.skin_grain(x, y, -4.0) ** 0.5)[skin]                  # the same skin grain as his sides
+        # facial hair is one black, keyed like the sides, so it meets them at the corners
+        dark = (a.sum(axis=2) < 150) & (row >= 27)
+        strap = np.select((edge < 3, edge < 6, edge < 9), (31, 35, 39), 46)
+        hairy = dark | (row >= strap)
+        a[hairy] = q.beard_colour(x, y, -4.0)[hairy]
+        # no shaded stripe down either edge of the face, and no bright flecks
+        for c in (0, 1):
+            a[:30, c], a[:30, 8 * n - 1 - c] = a[:30, 2], a[:30, 8 * n - 3]
+        a = np.minimum(a, tan * 1.2)
+        # thick brows drawn over clean skin: an arch with tapered ends, broken into a few shades of hair
+        band = (row >= 7) & (row < 17) & (a.sum(axis=2) < 200) & (edge >= 2)
+        a[band] = (tan * q.skin_grain(x, y, -4.0))[band]
+        for r, lo, hi in ((10, 9, 15), (11, 6, 17), (12, 5, 17), (13, 5, 8)):
+            on = (row == r) & (edge >= lo) & (edge < hi)
+            a[on] = np.where(((col + r) % 3 == 0)[..., None], np.array((44, 31, 28)), np.array((20, 15, 16)))[on]
+        _CACHE['face'] = np.clip(a, 0, 255)
+        _CACHE['tan'] = tan
+    return _CACHE['face']
+
+
 def face(f):
-    return q.face(f, geek=True)
+    img = _portrait()
+    cols = np.clip(((f.x + 4) * q.LIKENESS_PPU).astype(int), 0, img.shape[1] - 1)
+    rows = np.clip(((40 - f.y) * q.LIKENESS_PPU).astype(int), 0, img.shape[0] - 1)
+    out = img[rows, cols].copy()
+    if f.side == 'bottom':
+        out *= 0.7
+    return rgba(out)
+
+
+def _own_skin(fn):
+    """The big man's side and back painters, in this face's skin tone."""
+    def painted(f):
+        _portrait()
+        q._portrait()
+        keep, q._SHEET['tan'] = q._SHEET['tan'], _CACHE['tan']
+        try:
+            return fn(f)
+        finally:
+            q._SHEET['tan'] = keep
+    return painted
 
 
 def lens(f):
-    """Electric eyes: deep blue glass, a white-hot spark with a flare running across it, violet below."""
-    u = (f.i + 0.5) / f.w - 0.5
-    v = (f.j + 0.5) / f.h - 0.5
-    out = np.zeros((f.h, f.w, 3), np.float32) + (30, 36, 150)
-    out[v > 0.12] = (92, 52, 190)
-    out[((f.i + f.j) % 4 == 0)] += 16
-    halo = (u * u * 6 + v * v * 14 < 0.55) | (np.abs(v) < 0.13)
-    out[halo] = (60, 130, 255)
-    core = (u * u * 14 + v * v * 22 < 0.42) | ((np.abs(v) < 0.1) & (np.abs(u) < 0.34))
-    out[core] = (140, 225, 255)
-    heart = u * u * 40 + v * v * 40 < 0.5
-    out[heart] = (244, 252, 255)
+    """Electric eyes: the sheet's own cut-crystal lenses, a hot flare across each."""
+    left = float(f.cube.o[0]) < -0.6
+    box = (1131, 867, 1188, 899) if left else (1227, 867, 1284, 899)
+    img = _crop(box, f.w, f.h) if f.side == 'front' else np.zeros((f.h, f.w, 3), np.float32) + (30, 60, 190)
+    out = np.clip(img * 1.08, 0, 255)
     glow = np.zeros((f.h, f.w, 4), np.float32)
     glow[..., :3], glow[..., 3] = out, 255
     return rgba(out, glow=glow if f.side == 'front' else None)
@@ -161,7 +191,7 @@ def frame(f):
 
 # ------------------------------------------------------------------ geometry
 def _head():
-    head = q._head(face, q.profile, lens, frame)
+    head = q._head(face, _own_skin(q.profile), lens, frame)
     head.pivot = (head.pivot[0], head.pivot[1] - SHIFT, head.pivot[2])
     for c in head.cubes:                       # painted in the big man's coordinates, worn seven lower
         c.o = (c.o[0], c.o[1] - SHIFT, c.o[2])
@@ -179,49 +209,48 @@ def _head():
     return head
 
 
+TORSO, BACK = (228, 325, 500, 640), (1180, 345, 1385, 640)
+FLANK = ((562, 480, 650, 555), -3.0, 3.0)
+
+
 def geek():
-    chest = suit(front=([(-3.6, 23.6), (-5.0, 21.4), (-4.3, 20.2), (-4.9, 18.0)],
-                        [(3.6, 23.6), (5.0, 21.4), (4.3, 20.2), (4.9, 18.0)]),
-                 back=([(-3.0, 23.6), (-4.6, 20.8), (-3.8, 19.6), (-4.6, 18.0)],
-                       [(3.0, 23.6), (4.6, 20.8), (3.8, 19.6), (4.6, 18.0)]))
-    waist = suit(front=([(-3.9, 18.0), (-3.0, 16.0), (-3.6, 14.6), (-2.6, 12.2)],
-                        [(3.9, 18.0), (3.0, 16.0), (3.6, 14.6), (2.6, 12.2)],
-                        [(-2.6, 17.0), (0.0, 14.8), (2.6, 17.0)]),
-                 back=([(-3.9, 18.0), (-3.0, 16.0), (-3.6, 14.6), (-2.6, 12.2)],
-                       [(3.9, 18.0), (3.0, 16.0), (3.6, 14.6), (2.6, 12.2)]), top=2.1)
-    body = [C(-6, 18, -3, 12, 6, 6, chest), C(-5, 12, -2.75, 10, 6, 5.5, waist),
-            C(-5.2, 16.9, -3.55, 10.4, 6, 0.8, plate(SUIT), front=pix(badge, 8)),
-            C(-5.2, 11.9, -2.95, 10.4, 1.4, 5.9, plate()),                                   # belt
+    chest = art(TORSO, -6, 6, 12, 24, sides=FLANK)
+    back = art(BACK, -6, 6, 12, 24, sides=FLANK)
+    body = [C(-6, 18, -3, 12, 6, 6, chest, back=back), C(-5, 12, -2.75, 10, 6, 5.5, chest, back=back),
+            C(-5.2, 16.9, -3.55, 10.4, 6, 0.8, plate(SUIT), front=art((1100, 699, 1306, 826), -5.2, 5.2, 16.9, 22.9,
+                                                                    edge=None, ppu=8)),
+            C(-5.2, 11.9, -2.95, 10.4, 1.4, 5.9, art((505, 700, 618, 728), -5.2, 5.2, 11.9, 13.3)),      # belt
             C(-1.1, 11.75, -3.2, 2.2, 1.7, 0.45, band(METAL))]
-    purple = cloth()
+    purple = art((228, 340, 320, 372), -6.5, -3.8, 21.7, 24.4, sides=((228, 340, 320, 372), -3.5, 3.5), shine=False)
     for x in (-6.45, 3.85):                                                                  # the draped collar
-        body += [C(x, 22.6, -3.45, 2.6, 1.8, 6.9, purple),
-                 C(x + 0.35, 21.7, -3.35, 1.9, 0.9, 6.7, purple)]
-    body += [C(-5.6, 21.6, 2.2, 11.2, 2.6, 1.5, purple)]
-    cape = P('cape', (0, 23, 3), [C(-6.6, 3, 3.05, 13.2, 19.6, 0.8, cloth(folds=True, top=2.3)),
-                                  C(-6.9, 20.8, 2.95, 13.8, 1.9, 1.3, cloth(top=2.7))])
+        body += [C(x, 22.6, -3.45, 2.6, 1.8, 6.9, purple), C(x + 0.35, 21.7, -3.35, 1.9, 0.9, 6.7, purple)]
+    body += [C(-5.6, 21.6, 2.2, 11.2, 2.6, 1.5, cloth())]
+    drape = art((864, 390, 1092, 646), -6.6, 6.6, 3, 22.6, edge=None, shine=False)
+    hood = art((862, 342, 1090, 420), -6.9, 6.9, 19.6, 22.9, edge=None, shine=False)
+    cape = P('cape', (0, 23, 3), [C(-6.6, 3, 3.05, 13.2, 19.6, 0.8, cloth(folds=True), front=drape, back=drape),
+                                  C(-6.9, 19.6, 2.95, 13.8, 3.3, 1.3, cloth(top=2.7), back=hood)])
 
     arms = []
     for side, sx in (('right', -1), ('left', 1)):
         def at(x, w):
             return x if sx > 0 else -x - w
+        u0, u1 = (-12.0, -6.0) if sx < 0 else (6.0, 12.0)
+        front = (38, 313, 162, 640) if sx < 0 else (552, 313, 662, 640)
+        flank = ((714, 320, 810, 643), -3.0, 3.0) if sx < 0 else ((1421, 343, 1504, 642), -3.0, 3.0)
+        sleeve = art(front, u0, u1, 11, 24, sides=flank)
         cx = sx * 9.0
-        upper = suit(front=([(cx - 2.2 * sx, 23.6), (cx + 0.2 * sx, 22.0), (cx - 0.8 * sx, 20.6), (cx + 1.6 * sx, 18.4)],
-                            [(cx + 0.2 * sx, 22.0), (cx + 2.4 * sx, 21.6)]),
-                     back=([(cx - 1.8 * sx, 23.6), (cx + 0.6 * sx, 21.4), (cx - 0.4 * sx, 20.0), (cx + 1.4 * sx, 18.4)],),
-                     side=([(-1.2, 23.6), (0.8, 21.4), (-0.4, 20.2), (1.4, 18.4)],))
-        fore = suit(front=([(cx - 1.8, 17.8), (cx + 0.4, 16.2), (cx - 0.6, 15.2), (cx + 1.6, 14.2)],) if sx > 0 else (),
-                    side=([(1.4, 17.8), (-0.6, 16.4), (0.6, 15.2), (-1.4, 14.2)],))
-        up = [C(at(6, 6), 18, -3, 6, 6, 6, upper, inflate=0.25),
-              C(at(6.5, 6), 22.7, -3.35, 6, 1.7, 6.7, plate()),                              # shoulder guard
+        up = [C(at(6, 6), 18, -3, 6, 6, 6, sleeve, inflate=0.25),
+              C(at(6.5, 6), 22.7, -3.35, 6, 1.7, 6.7, art((505, 690, 618, 760), u0, u1, 22.7, 24.4)),  # guard
               C(at(9.6, 3), 22.2, -3.45, 3, 0.55, 6.9, band())]
-        low = [C(at(6.25, 5.5), 14, -2.75, 5.5, 4, 5.5, fore),
-               C(at(6.0, 6), 14.0, -3.0, 6, 1.0, 6, band()),
+        low = [C(at(6.25, 5.5), 14, -2.75, 5.5, 4, 5.5, sleeve),
+               C(at(6.0, 6), 14.0, -3.0, 6, 1.0, 6, art((505, 768, 618, 786), u0, u1, 14, 15, shine=False)),
                C(at(6.4, 5.2), 11, -2.6, 5.2, 3, 5.2, pix(fist)),
-               C(at(6.15, 5.7), 16.9, -2.95, 5.7, 0.9, 5.9, plate())]
+               C(at(6.15, 5.7), 16.9, -2.95, 5.7, 0.9, 5.9, art((505, 735, 618, 758), u0, u1, 16.9, 17.8))]
         if sx < 0:                                                                           # the gadget
-            low += [C(at(6.2, 5.6), 13.6, -3.5, 5.6, 4.6, 0.8, plate(METAL, 1.9)),
-                    C(at(7.0, 4.0), 13.9, -4.0, 4.0, 4.0, 0.55, plate(METAL), front=pix(ring, 6))]
+            low += [C(at(6.2, 5.6), 13.6, -3.5, 5.6, 4.6, 0.8, plate(METAL, 1.9),
+                      front=art((40, 452, 160, 604), -11.8, -6.2, 13.6, 18.2)),
+                    C(at(7.0, 4.0), 13.9, -4.0, 4.0, 4.0, 0.55, plate(METAL),
+                      front=art((1141, 929, 1203, 991), -11.0, -7.0, 13.9, 17.9, edge=None, ppu=8))]
         arms.append(P(f'{side}_arm', (sx * 7, 22, 0), up, [P(f'{side}_forearm', (cx, 18, 0), low)]))
 
     parts = [P('body', (0, 12, 0), body, [_head()] + arms + [cape])]
@@ -229,16 +258,18 @@ def geek():
         def at(x, w):
             return x if sx > 0 else -x - w
         cx = sx * 2.6
-        thigh = suit(front=([(cx - 0.6 * sx, 12.0), (cx + 0.8 * sx, 10.2), (cx - 0.2 * sx, 8.8), (cx + 0.9 * sx, 6.0)],),
-                     back=([(cx - 0.6 * sx, 12.0), (cx + 0.8 * sx, 9.6), (cx, 8.0), (cx + 0.9 * sx, 6.0)],))
-        shin = suit(front=([(cx + 0.9 * sx, 6.0), (cx - 0.4 * sx, 4.4), (cx + 0.6 * sx, 3.2), (cx - 0.8 * sx, 2.0)],),
-                    side=([(-0.8, 6.0), (0.6, 4.4), (-0.4, 3.2), (0.8, 2.0)],), top=2.1)
-        up = [C(at(0.1, 5), 6, -2.5, 5, 6, 5, thigh)]
-        low = [C(at(0.15, 4.9), 2, -2.45, 4.9, 4, 4.9, shin),
-               C(at(0.55, 4.1), 4.6, -3.2, 4.1, 2.2, 1.0, plate()),                          # knee guard
-               C(at(0.0, 5.3), 2.5, -2.75, 5.3, 0.8, 5.5, band()),
-               C(at(0.0, 5.3), 0.6, -3.5, 5.3, 1.9, 6.4, plate(SUIT, 2.6)),                  # boot
-               C(at(0.0, 5.35), 0, -3.75, 5.35, 0.7, 6.8, plate(PLATE, 2.0)),                # sole
+        u0, u1 = (-5.1, -0.1) if sx < 0 else (0.1, 5.1)
+        front = (36, 688, 182, 898) if sx < 0 else (252, 688, 398, 898)
+        rear = (705, 690, 840, 896) if sx < 0 else (931, 690, 1058, 896)
+        foot = (24, 927, 186, 990) if sx < 0 else (249, 927, 423, 990)
+        trousers, behind = art(front, u0, u1, 2, 12), art(rear, u0, u1, 2, 12)
+        shoe = art(foot, u0 - 0.3, u1 + 0.3, 0, 2.5, sides=(foot, -3.75, 3.1))
+        up = [C(at(0.1, 5), 6, -2.5, 5, 6, 5, trousers, back=behind)]
+        low = [C(at(0.15, 4.9), 2, -2.45, 4.9, 4, 4.9, trousers, back=behind),
+               C(at(0.55, 4.1), 4.6, -3.2, 4.1, 2.2, 1.0, art((100, 775, 172, 822), u0, u1, 4.6, 6.8)),  # knee
+               C(at(0.0, 5.3), 2.5, -2.75, 5.3, 0.8, 5.5, art((505, 768, 618, 786), u0, u1, 2.5, 3.3, shine=False)),
+               C(at(0.0, 5.3), 0.6, -3.5, 5.3, 1.9, 6.4, shoe),                                           # boot
+               C(at(0.0, 5.35), 0, -3.75, 5.35, 0.7, 6.8, plate(PLATE, 2.0)),                             # sole
                C(at(4.95, 0.7), 1.0, -1.0, 0.7, 1.3, 1.3, pix(q.gem))]                       # a stone at the ankle
         parts.append(P(f'{side}_leg', (cx, 12, 0), up, [P(f'{side}_shin', (cx, 6, 0), low)]))
     _separate(parts)

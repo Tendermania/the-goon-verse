@@ -67,12 +67,27 @@ def frame(f):
 
 
 def geek_frame(f):
-    """Geek Squad's are electric blue with violet forks, and never take the same path as the big man's."""
-    out = frame((f + 3) % FRAMES)
-    forks = out[..., 3] == 190
-    out[..., :3] = (130, 214, 255)
-    out[forks, :3] = (176, 112, 255)
-    out[forks, 3] = 230
+    """Geek Squad's electricity never leaves his lenses: a flare that swells across each one and, on some frames,
+    a fine crackle of light running through the crystal."""
+    w, h = int(WIDTH * PPU), int(HEIGHT * PPU)
+    x = LEFT + (np.arange(w) + 0.5) / PPU + np.zeros((h, 1))
+    y = TOP + (np.arange(h)[:, None] + 0.5) / PPU + np.zeros((1, w))
+    out = np.zeros((h, w, 4), np.uint8)
+    rng = np.random.default_rng(300 + f)
+    swell = (0.35, 0.6, 0.9, 1.0, 0.8, 0.55, 0.4, 0.3)[f]
+    for side in (1, -1):
+        lens = (side * x > 0.92) & (side * x < 3.33) & (y > -5.72) & (y < -4.08)
+        away = np.abs(side * x - 2.1)
+        streak = lens & (np.abs(y + 4.9) < 0.13) & (away < 0.4 + 0.9 * swell)
+        out[streak] = (168, 232, 255, 235)
+        heart = lens & ((away / 0.55) ** 2 + ((y + 4.9) / 0.38) ** 2 < swell)
+        out[heart] = (246, 253, 255, 255)
+        if (f + (side > 0)) % 3 == 0:
+            knots = np.linspace(1.0, 3.25, 6)
+            rise = -4.9 + rng.uniform(-0.6, 0.6, 6)
+            line = np.interp(side * x, knots, rise)
+            crackle = lens & (np.abs(y - line) < 0.5 / PPU + 0.02)
+            out[crackle] = (205, 244, 255, 220)
     return out
 
 
