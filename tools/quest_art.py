@@ -17,7 +17,7 @@ LIKENESS_PPU = 5                        # the face itself, finer, to stay close 
 
 # sampled from the artist's sheet
 SKIN, HAIR, SUIT, BLACK = '784d3a', '0d0c0e', '4a484e', '101012'
-BOOT, SOLE = '2e2d34', '5a5962'
+BOOT, SOLE, BOOTSTRAP, BUCKLE = '50362a', '8a7762', '2a1b14', '8e8a86'
 PANTS, TRIM = '141416', '2b2b30'
 BLUE = '1650a8'
 LIFT = 4                                # how much longer the legs are than the old skeleton's
@@ -631,10 +631,10 @@ def quest():
                 C(at(0.6, 7), 0.9, -4.5, 7, 2.6, 8, plate(BOOT, 2.1)),               # foot
                 C(at(0.65, 6.9), 3.5, -3.55, 6.9, 3.9, 7.1, plate(BOOT, 2.1)),       # shaft
                 C(at(0.4, 7.4), 7.4, -3.85, 7.4, 1.2, 7.7, plate(BOOT, 3.2)),        # turned-over cuff
-                C(at(0.52, 7.16), 4.25, -3.7, 7.16, 0.65, 7.4, plate(SOLE, 2.0)),    # straps
-                C(at(0.52, 7.16), 5.8, -3.7, 7.16, 0.65, 7.4, plate(SOLE, 2.0)),
-                C(at(3.3, 1.6), 4.1, -3.95, 1.6, 0.95, 0.3, plate(SOLE, 3.6)),       # buckles
-                C(at(3.3, 1.6), 5.65, -3.95, 1.6, 0.95, 0.3, plate(SOLE, 3.6)),
+                C(at(0.52, 7.16), 4.25, -3.7, 7.16, 0.65, 7.4, plate(BOOTSTRAP, 2.2)),    # straps
+                C(at(0.52, 7.16), 5.8, -3.7, 7.16, 0.65, 7.4, plate(BOOTSTRAP, 2.2)),
+                C(at(3.3, 1.6), 4.1, -3.95, 1.6, 0.95, 0.3, plate(BUCKLE, 3.2)),       # buckles
+                C(at(3.3, 1.6), 5.65, -3.95, 1.6, 0.95, 0.3, plate(BUCKLE, 3.2)),
                 C(at(0.45, 7.3), 0, -4.7, 7.3, 0.95, 8.4, plate(SOLE, 2.3)),         # sole
                 C(at(0.9, 6.4), 0.95, -4.85, 6.4, 1.3, 0.45, plate(BOOT, 3.0))]      # toe cap
         parts.append(P(f'{side}_leg', (sx * 3.5, 13 + LIFT, 0), thigh, [P(f'{side}_shin', (sx * 4, 9.5, 0), shin)]))
