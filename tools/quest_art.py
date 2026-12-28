@@ -171,13 +171,14 @@ def suit(f, fine=1):
     under = ~ink & np.roll(ink, fine, axis=0)                              # and its shadow on the cloth
     under[:fine] = False
     out[under] = tone(SUIT, level - 0.8)[under]
-    if f.side == 'front':                                                  # the emblem: one hard, flat edge
-        near = f.x ** 2 + (f.y - 25.3) ** 2 < 4.0 ** 2
-        out[near & ink] = tone(BLACK, np.full((f.h, f.w), 1.9))[near & ink]
+    if f.side == 'front':                                                  # the emblem
+        r = np.sqrt(f.x ** 2 + (f.y - 25.3) ** 2)
+        near = r < 4.3
+        grain = _coarse(speckle(f, 0.55), fine)
+        out[near & ink] = tone(BLACK, 2.0 + grain)[near & ink]             # worn, grainy black
         out[near & ~ink] = tone(SUIT, level)[near & ~ink]
-        cast = np.roll(np.roll(ink, 3, axis=0), 3, axis=1)                  # a hard shadow, down and to one side
-        ring = (f.x ** 2 + (f.y - 25.3) ** 2 >= 3.45 ** 2) & (f.x ** 2 + (f.y - 25.1) ** 2 < 4.6 ** 2) & ~ink & cast & (f.y < 28.6)
-        out[ring] = tone(SUIT, level - 1.6)[ring]
+        ring = (r >= 3.45) & (r < 4.0) & (f.y > 21.55) & ~ink              # dark pixels evenly round its edge
+        out[ring] = tone(SUIT, 0.55 + 0.9 * grain)[ring]
     return rgba(out)
 
 
@@ -424,10 +425,15 @@ def profile(f):
     out = (_SHEET['tan'] * np.clip(0.9 + (level - 2.2) * 0.14, 0.72, 1.0)[..., None]
            * skin_grain(f.x, f.y, f.z)).astype(np.float32)
     ragged = 0.22 * np.sin(f.z * 5.1 + f.y * 2.3)
-    # the beard climbs from the chin to the ear and runs up in front of it into the hair
-    jaw = np.interp(f.z, (-4.0, -2.6, -1.2, -0.5, 0.4, 1.3), (33.8, 33.6, 34.5, 34.5, 34.2, 33.0))
-    beard = (f.y < jaw + ragged) & (f.z < 0.9 + ragged)
-    sideburn = (f.z > -1.85 + 0.6 * ragged) & (f.z < -0.45) & (f.y >= jaw - 0.6) & (f.y < 37.6)
+    # the beard sweeps up from the chin into the sideburn on a curve, and falls away behind it on another
+    d = np.clip(np.abs(f.z + 1.15) - 0.55, 0, None)                      # distance out from the sideburn
+    base = np.interp(f.z, (-4.0, -1.8, -0.5, 0.2, 0.8, 1.5), (33.8, 33.7, 34.0, 34.25, 34.0, 32.4))  # up to the ear
+    jaw = base + 2.3 * np.clip(1 - d / 2.1, 0, 1) ** 2
+    beard = (f.y < jaw + 0.6 * ragged) & (f.z < 1.3 + ragged)
+    sideburn = (np.abs(f.z + 1.15) < 0.62) & (f.y >= jaw - 0.3) & (f.y < 37.6)
+    fleck = np.mod(np.sin(np.floor(f.z * 5) * 12.9898 + np.floor(f.y * 5) * 78.233) * 43758.5453, 1.0)
+    reach = (f.y - jaw) / 0.9                                             # loose hairs thinning upward
+    beard |= (reach >= 0) & (reach < 1) & (fleck < 0.55 * (1 - reach)) & (f.z > -3.2) & (f.z < 1.0)
     hairline = 37.7 - np.clip(f.z + 3.0, 0, 3.0) * 0.45 + ragged          # thick through the temple
     back = 1.55 + 0.3 * np.clip(36.0 - f.y, 0, 4) + 0.15 * np.sin(f.y * 2.9)
     afro = (f.y > hairline) | ((f.z > back) & (f.y > 32.4 + ragged))
