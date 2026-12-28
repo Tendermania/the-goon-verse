@@ -508,7 +508,8 @@ def _no_strays(cubes, hair):
                 for k in range(3)]
         return span[0] * span[1] * span[2]
     cubes = [c for c in cubes
-             if not (c.mat is hair and all(abs(float(a) - b) < 0.06 for a, b in zip(c.o, (-2.0, 46.25 - LIFT, 3.25))))]
+             if not (c.mat is hair and any(all(abs(float(a) - b) < 0.06 for a, b in zip(c.o, odd))
+                                           for odd in ((-2.0, 46.25 - LIFT, 3.25), (-0.01, 46.74 - LIFT, 1.24))))]
     boxes = [([float(v) for v in c.o], [float(o) + float(d) for o, d in zip(c.o, c.s)]) for c in cubes]
     out = []
     for i, c in enumerate(cubes):
