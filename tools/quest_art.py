@@ -348,15 +348,23 @@ def _portrait():
         jaw = np.select((edge < 3, edge < 6, edge < 9), (31, 34, 36), 38)
         beard = (row >= jaw) | ((row >= 27) & (dim < 0.45) & ~mouth)
         a[beard] = beard_colour((col + 0.5) / LIKENESS_PPU - 4, 40 - (row + 0.5) / LIKENESS_PPU, -4.0)[beard]
+        for r, c in ((3, 29), (4, 29), (5, 30), (6, 30), (7, 29), (8, 30), (9, 30), (10, 30), (11, 31),
+                     (12, 31), (13, 31), (14, 32), (26, 29), (27, 30), (28, 30), (29, 31), (30, 31), (31, 32)):
+            a[r, c] = (116, 46, 40)
+            a[r, c + 1] = (192, 126, 108)                                # the pale healed edge
         _SHEET['face'] = np.clip(a, 0, 255)
         _SHEET['tan'] = tan
     return _SHEET['face']
 
 
 def beard_colour(x, y, z):
-    """One beard for the front and sides, keyed to the model so it meets at the corners."""
-    strand = np.sin(np.floor((x + z) * 4) * 12.99 + np.floor(y * 2) * 4.14)
-    return tone('17100f', 2.0 + np.where(strand > 0.45, 0.7, 0.0) - np.where(strand < -0.6, 0.7, 0.0))
+    """One beard for the front and sides, keyed to the model so it meets at the corners: short wiry
+    strands in several dark browns, with a lit hair here and there."""
+    along = np.floor((x + z) * 5)
+    down = np.floor(y * 2.5 + 0.9 * np.sin(along * 2.3))
+    h = np.mod(np.abs(np.sin(along * 12.9898 + down * 78.233) * 43758.5453), 1.0)
+    level = np.select((h < 0.24, h < 0.62, h < 0.86, h < 0.96), (0.7, 1.7, 2.45, 3.0), 3.55)
+    return tone('1c1210', level)
 
 
 def face(f):
@@ -380,9 +388,9 @@ def profile(f):
     grain = f.rng.choice((0.975, 1.0, 1.025), (f.h, f.w))
     out = (_SHEET['tan'] * (np.clip(0.9 + (level - 2.2) * 0.14, 0.72, 1.0) * grain)[..., None]).astype(np.float32)
     ragged = 0.22 * np.sin(f.z * 5.1 + f.y * 2.3)
-    beard = (f.y < 33.8 - np.clip(f.z + 4, 0, 3) * 0.42) & (f.z < -1.0)        # meets the front at the cheek
+    beard = (f.y < 33.8 - np.clip(f.z + 4, 0, 5) * 0.3 + ragged) & (f.z < 0.9 + ragged)    # round to under the ear
     taper = np.clip((f.y - 33.7) / 2.2, 0, 1)                             # a short, pointed sideburn
-    sideburn = (f.z > -2.5 + 0.55 * (1 - taper)) & (f.z < -1.0) & (f.y > 33.7 + 0.5 * (f.z + 2.0)) & (f.y < 37.6)
+    sideburn = (f.z > -2.5 + 0.55 * (1 - taper)) & (f.z < -1.0) & (f.y > 32.4) & (f.y < 37.6)
     hairline = 37.7 - np.clip(f.z + 3.0, 0, 3.0) * 0.45 + ragged          # thick through the temple
     afro = (f.y > hairline) | ((f.z > 1.0 + 0.3 * np.sin(f.y * 2.9)) & (f.y > 32.4 + ragged))
     black = tone(HAIR, 1.5 + speckle(f, 0.6))
@@ -466,8 +474,8 @@ def _head():
                 m.append(C(x, y, z, s, s, s, hair))
     # a loose fringe tumbling over the forehead, uneven, higher over the scar
     for x, y, z, sz in ((-3.9, 38.75, -4.75, 1.4), (-2.75, 38.3, -4.9, 1.2), (-1.7, 38.85, -4.8, 1.35),
-                        (-0.6, 38.45, -5.0, 1.15), (0.4, 39.05, -4.85, 1.25), (1.5, 39.4, -4.7, 1.1),
-                        (2.5, 38.95, -4.8, 1.3), (-2.2, 39.5, -5.05, 1.2), (-0.1, 39.6, -5.1, 1.1),
+                        (-0.6, 38.45, -5.0, 1.15), (0.4, 39.05, -4.85, 1.25), (1.3, 39.6, -4.7, 1.1),
+                        (3.0, 39.15, -4.8, 1.2), (-2.2, 39.5, -5.05, 1.2), (-0.1, 39.6, -5.1, 1.1),
                         (-0.85, 37.95, -4.75, 0.7), (-3.05, 37.85, -4.7, 0.65)):
         m.append(C(x, y, z, sz, sz, sz, hair))
     # curls framing the face, down past the temples
