@@ -425,7 +425,7 @@ def _murphy():
 
 # blood from under the lenses: (left edge, width, lowest point).  A heavy stream thins as it falls, with a finer
 # thread or two beside it; no two are alike and the sides do not mirror.
-DRIPS = ((-2.6, 0.4, 25.4), (-1.6, 0.2, 26.2), (-3.4, 0.2, 26.4), (2.0, 0.4, 25.9), (2.8, 0.4, 26.0))
+DRIPS = ((-2.6, 0.4, 25.4), (-1.6, 0.2, 26.2), (-3.4, 0.2, 26.4), (2.0, 0.4, 25.9), (2.8, 0.4, 26.0), (1.4, 0.2, 26.2))
 BLOOD = (120, 2, 10)
 
 
@@ -743,6 +743,12 @@ def stalker():
     for left, wide, _ in DRIPS:
         head_c += [C(left, 26.8, edge - 0.03, wide, 0.4, 0.03, pix(blood_wet, MURPHY_PPU)),
                    C(left, 26.6, edge - 0.03, wide, 0.2, -4.0 - edge + 0.03, pix(blood_wet, MURPHY_PPU))]
+    # the outer streak on each side starts at the very top of the frame and runs down over the glass
+    head_c += [C(left, 27.2, edge - 0.03, wide, 2.2, 0.03, pix(blood_wet, MURPHY_PPU))
+               for left, wide, _ in DRIPS if left in (-3.4, 2.8)]
+    for x, y, z, w, h, d in ((3.98, 28.2, -2.15, 0.62, 0.95, 0.95), (3.99, 28.27, -1.35, 0.72, 0.95, 0.95),
+                             (3.97, 28.15, -0.55, 0.78, 1.0, 1.0), (3.96, 28.25, 0.3, 0.8, 0.95, 0.95)):
+        head_c += [C(x, y, z, w, h, d, hair), C(-x - w, y, z, w, h, d, hair)]   # joins the drop by each ear to the rest
     head_c += [C(-5, 26, 0.6, 1, 4.7, 2.7, hair), C(4, 26, 0.6, 1, 4.7, 2.7, hair),
                C(-4.67, 28.67, -0.8, 0.67, 2, 1.67, hair), C(4.0, 28.67, -0.8, 0.67, 2, 1.67, hair),  # over the ears
                C(-3.6, 24.7, 3, 7.2, 6, 0.8, hair), C(-4.45, 25.8, 2.9, 8.9, 3.9, 0.75, hair)]
@@ -821,6 +827,14 @@ def stalker():
             start = min(bz, end - min(bd, 0.5))
             sliced.append(C(bx, y, start, bw, h, end - start, c.mat))
     head_c = sliced
+    for n, c in enumerate(head_c):                  # nothing up by the brim sticks out past the beanie
+        if c.mat.get('fn') is not hair['fn'] or n == 0:
+            continue
+        (x, y, z), (w, h, d) = c.o, c.s
+        if y + h <= 28.9:
+            continue
+        side, rear = 4.82 - 0.035 * (n % 6), 4.12 - 0.035 * (n % 5)      # staggered, so no two faces coincide
+        c.o = (max(-side, min(x, side - w)), y, min(z, rear - d))
     head_p = P('head', (0, 24, 0), head_c)
 
     # torso: sweater, collar, hem, armholes, lettering, belt

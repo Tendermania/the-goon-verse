@@ -229,16 +229,14 @@ def emblem(paint):
         weave_ = np.where((row + col) % 4 == 0, 0.8, 1.0) * np.where(((row - col) % 4 == 0) & (row % 2 == 0), 1.22, 1.0)
         grain = (stone(f) * weave_)[..., None]
         out[field, :3] = np.clip(np.array((23, 20, 38)) * grain, 0, 255)[field]
-        inner = field & ~((dx > half - 3) | (row < 2) | (row > h - 3))
-        seam = field & ~inner & ~((dx > half - 2) | (row < 1) | (row > h - 2))  # a groove inside the frame
+        inner = field & ~((dx > half - 3) | (row < 3) | (row > h - 4))
+        seam = field & ~inner & ~((dx > half - 2) | (row < 2) | (row > h - 3))  # a groove inside the frame
         out[seam, :3] *= 0.55
-        stitch = seam & ((row + col) % 3 == 0)
-        out[stitch, :3] = (96, 62, 168)
         glow[field] = 0
-        rim_ = field & ((dx > half - 1) | (row == 0) | (row == h - 1))
+        rim_ = field & ((dx > half - 2) | (row < 2) | (row > h - 3))                 # two pixels thick
         tint = np.clip(row / (h - 1), 0, 1)[..., None]
         frame = (np.array((150, 70, 240)) * (1 - tint) + np.array((66, 30, 140)) * tint)
-        worn = f.rng.choice((0.74, 1.0, 1.18), (h, w), p=(0.24, 0.54, 0.22))            # hammered, not flat
+        worn = f.rng.choice((0.88, 1.0, 1.08), (h, w), p=(0.24, 0.54, 0.22))            # hammered, not flat
         out[rim_, :3] = np.clip(frame * worn[..., None], 0, 255)[rim_]
         glow[rim_, :3], glow[rim_, 3] = out[rim_, :3], 255
 
