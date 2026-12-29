@@ -129,7 +129,7 @@ def _side(m, inner, lower):
     return ((flip(trunk), ((16.4, 1), (18.6, 0)), 0.21),
             (flip(outer), ((20.0, 0), (20.9, 1)), 0.21),
             (flip(across), inner, 0.21),
-            (flip(ARC), None, 0.46))                                    # the thick arc, meeting its twin in the middle
+            (flip(ARC), None, 0.29))                                    # the thick arc, meeting its twin in the middle
 
 
 BOLTS = (_side(-1, ((12.6, 1), (15.0, 1), (16.8, 0), (18.0, 0), (19.2, 1), (20.6, 0)),
