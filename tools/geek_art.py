@@ -135,7 +135,8 @@ def _side(m, inner, lower):
 BOLTS = (_side(-1, ((12.6, 1), (15.0, 1), (16.8, 0), (18.0, 0), (19.2, 1), (20.6, 0)),
                ((3.5, 16.5), (3.5, 14.8), (4.45, 13.85), (4.85, 13.4), (4.85, 12.1)))
          + _side(1, ((12.6, 1), (15.0, 1), (16.8, 0), (18.0, 0), (19.2, 1), (20.6, 0)),
-                 ((3.2, 16.4), (2.85, 15.8), (2.85, 15.0), (3.85, 14.2), (4.5, 13.3), (4.5, 12.1))))
+                 ((3.2, 16.4), (2.85, 15.8), (2.85, 15.0), (3.85, 14.2), (4.5, 13.3), (4.5, 12.1)))
+         + ((((0.0, 16.45), (0.3, 16.05), (-0.25, 15.6), (0.0, 15.0)), None, 0.21),))       # down into the laptop
 
 
 def linked(paint):
@@ -236,19 +237,18 @@ def emblem(paint):
         row, col = np.mgrid[0:h, 0:w]
         mid = (w - 1) / 2
         dx = np.abs(col - mid)
-        half = np.minimum(13.5, 9.5 + np.minimum(row, h - 1 - row))        # chamfered corners
-        field = dx <= half
+        half = np.minimum(13.5, 9.5 + np.minimum(row - 1, h - 1 - row))    # chamfered corners
+        field = (dx <= half) & (row >= 1)                  # the top row hides under his beard
         # solid, so none of the old art shows through, but worked like the stone about it: mottled, with a fine
         # cross weave and chipped pits catching the light underneath
         weave_ = np.where((row + col) % 4 == 0, 0.8, 1.0) * np.where(((row - col) % 4 == 0) & (row % 2 == 0), 1.22, 1.0)
         grain = (stone(f) * weave_)[..., None]
         out[field, :3] = np.clip(np.array((23, 20, 38)) * grain, 0, 255)[field]
-        inner = field & ~((dx > half - 3) | (row < 3) | (row > h - 4))
-        seam = field & ~inner & ~((dx > half - 2) | (row < 2) | (row > h - 3))  # a groove inside the frame
+        inner = field & ~((dx > half - 3) | (row < 4) | (row > h - 4))
+        seam = field & ~inner & ~((dx > half - 2) | (row < 3) | (row > h - 3))  # a groove inside the frame
         out[seam, :3] *= 0.55
         glow[field] = 0
-        solid = np.ones((3, 3), bool)
-        rim_ = field & ~ndimage.binary_erosion(field, solid, iterations=2)          # two full pixels, corners too
+        rim_ = field & ~ndimage.binary_erosion(field, iterations=2)        # two pixels on every side and corner
         tint = np.clip(row / (h - 1), 0, 1)[..., None]
         frame = (np.array((150, 70, 240)) * (1 - tint) + np.array((66, 30, 140)) * tint)
         worn = f.rng.choice((0.88, 1.0, 1.08), (h, w), p=(0.24, 0.54, 0.22))            # hammered, not flat
@@ -272,7 +272,7 @@ def emblem(paint):
                 left += len(g[0]) + 1
 
         white = ((244, 246, 255), (232, 236, 252), (212, 218, 244), (186, 192, 226), (164, 170, 210))
-        top = (h - 11) // 2                                                  # the two words, centred in the badge
+        top = 4                                                              # the two words, centred in the badge
         stamp([FONT[c] for c in 'GEEK'], top, white)
         stamp([FONT[c] for c in 'SQUAD'], top + 6, white)
         return out, glow
@@ -304,9 +304,10 @@ def stamped(paint):
         out, glow = paint['fn'](f)
         if f.side != 'front':
             return out, glow
-        left, top = (out.shape[1] - len(LAPTOP[0])) // 2, 8             # on his belly, under the lightning
+        left, top = (out.shape[1] - len(LAPTOP[0])) // 2, 9             # on his belly, under the lightning
         screen = np.zeros(out.shape[:2], bool)
         screen[top - 1:top + 3, left:left + len(LAPTOP[0])] = True              # bare stone round the screen
+        screen[top - 1, left + 3:left + 5] = False                              # where the middle bolt lands
         out[screen, :3], glow[screen] = TONES[1], 0
         for j, (line, colour) in enumerate(zip(LAPTOP, LAPTOP_TONES)):
             for i, bit in enumerate(line):
