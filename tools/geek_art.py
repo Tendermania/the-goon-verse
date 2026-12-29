@@ -136,7 +136,8 @@ BOLTS = (_side(-1, ((12.6, 1), (15.0, 1), (16.8, 0), (18.0, 0), (19.2, 1), (20.6
                ((3.5, 16.5), (3.5, 14.8), (4.45, 13.85), (4.85, 13.4), (4.85, 12.1)))
          + _side(1, ((12.6, 1), (15.0, 1), (16.8, 0), (18.0, 0), (19.2, 1), (20.6, 0)),
                  ((3.2, 16.4), (2.85, 15.8), (2.85, 15.0), (3.85, 14.2), (4.5, 13.3), (4.5, 12.1)))
-         + ((((0.0, 16.45), (0.3, 16.05), (-0.25, 15.6), (0.0, 15.0)), None, 0.21),))       # down into the laptop
+         + ((((0.0, 16.45), (0.3, 16.05), (-0.25, 15.75), (0.0, 15.35)), None, 0.21),        # down into the laptop
+            (((0.0, 14.5), (0.2, 14.0), (-0.1, 13.6), (0.0, 13.3)), None, 0.21)))   # and out of it into the buckle
 
 
 def linked(paint):
@@ -304,7 +305,7 @@ def stamped(paint):
         out, glow = paint['fn'](f)
         if f.side != 'front':
             return out, glow
-        left, top = (out.shape[1] - len(LAPTOP[0])) // 2, 9             # on his belly, under the lightning
+        left, top = (out.shape[1] - len(LAPTOP[0])) // 2, 8             # on his belly, under the lightning
         screen = np.zeros(out.shape[:2], bool)
         screen[top - 1:top + 3, left:left + len(LAPTOP[0])] = True              # bare stone round the screen
         screen[top - 1, left + 3:left + 5] = False                              # where the middle bolt lands
