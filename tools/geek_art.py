@@ -162,13 +162,16 @@ def linked(paint):
                 tone_ = np.where(closer, here, tone_)
         v = tone_[..., None]
         dim, mid, hot = (BOLT[i] * (1 - v) + BOLT[i + 3] * v for i in range(3))
-        for lo, hi, share in ((0.17, 0.34, 0.22), (0.0, 0.17, 0.48)):          # the glow on the stone, two steps
-            ring = (over > lo) & (over <= hi) & (out[..., :3].max(axis=2) < 170)        # never dim the laptop
-            out[ring, :3] = out[ring, :3] * (1 - share) + dim[ring] * share
+        lift = mid * 0.55 + dim * 0.45
+        for lo, hi, share, shine in ((0.42, 0.66, 0.2, 0.0), (0.2, 0.42, 0.46, 0.3), (0.0, 0.2, 0.74, 0.62)):
+            ring = (over > lo) & (over <= hi) & (out[..., :3].max(axis=2) < 170)      # never dim the laptop
+            out[ring, :3] = out[ring, :3] * (1 - share) + lift[ring] * share
+            if shine:                                   # the halo lights up in the dark too, so it reads as glow
+                glow[ring, :3], glow[ring, 3] = lift[ring] * shine, 255
         core = over <= 0
-        out[core, :3] = mid[core]
-        heart = core & (deep < 0.1)
-        out[heart, :3] = (hot * 0.55 + mid * 0.45)[heart]
+        out[core, :3] = (mid * 0.75 + hot * 0.25)[core]
+        heart = core & (deep < 0.12)                    # a white-hot thread down the middle
+        out[heart, :3] = (hot * 0.6 + 255 * 0.4)[heart]
         glow[core, :3], glow[core, 3] = out[core, :3], 255
         return out, glow
     return dict(paint, fn=fn)
