@@ -95,10 +95,7 @@ def current(f, out, bolt_):
         return r
 
     pick = f.rng.random(bolt_.shape)
-    fork = np.zeros_like(bolt_)                                            # twigs jumping off the seam
-    for dx, lo in ((1, 0.0), (-1, 0.07)):
-        first = shifted(bolt_ & (pick >= lo) & (pick < lo + 0.045), -1, dx) & ~bolt_
-        fork |= first | (shifted(first, -1, dx) & ~bolt_)
+    fork = np.zeros_like(bolt_)                      # no loose twigs: they read as stray purple bumps
     lit_ = bolt_ | fork
     near = ndimage.binary_dilation(lit_) & ~lit_
     far = ndimage.binary_dilation(lit_, iterations=2) & ~lit_ & ~near
@@ -140,18 +137,30 @@ BOLTS = (_side(-1, ((12.6, 1), (15.0, 1), (16.8, 0), (18.0, 0), (19.2, 1), (20.6
             (((0.0, 14.5), (0.2, 14.0), (-0.1, 13.6), (0.0, 13.3)), None, 0.21)))   # and out of it into the buckle
 
 
-def linked(paint):
+def _back(m):
+    """The back of one arm: one bolt, shoulder to cuff, every branch joined to it. m as in _side."""
+    flip = lambda pts: tuple((m * x, y) for x, y in pts)
+    return ((flip(((8.4, 22.3), (8.4, 20.6), (8.9, 19.5), (9.7, 18.7))), ((19.2, 0), (20.8, 1)), 0.21),
+            (flip(((8.4, 20.6), (7.4, 20.9), (6.4, 21.6))), ((19.2, 0), (20.8, 1)), 0.21),
+            (flip(((9.7, 18.7), (10.5, 19.5), (11.9, 20.2))), ((19.2, 0), (20.8, 1)), 0.21),   # out to the arm's edge
+            (flip(((9.7, 18.7), (9.3, 17.6), (9.0, 16.5), (10.1, 15.9), (11.9, 15.3))), ((16.0, 1), (18.2, 0)), 0.21))
+
+
+BACK_BOLTS = _back(-1) + _back(1)
+
+
+def linked(paint, side='front', bolts=None):
     """The painter with the lightning laid over its front in one pass: a line's glow can never cut another line."""
     def fn(f):
         out, glow = paint['fn'](f)
-        if f.side != 'front':
+        if f.side != side:
             return out, glow
         out = out.copy()
         glow = np.zeros(out.shape[:2] + (4,), np.float32) if glow is None else glow.copy()
         over = np.full(f.x.shape, 1e9)                  # how far outside the nearest line's edge
         deep, tone_ = np.zeros(f.x.shape), np.zeros(f.x.shape)
         steep = np.zeros(f.x.shape, bool)
-        for points, stops, half in BOLTS:
+        for points, stops, half in (BOLTS if bolts is None else bolts):
             pts = np.array(points, float)
             for a, b in zip(pts, pts[1:]):
                 d = b - a
@@ -212,7 +221,7 @@ def art(box, u0, u1, y0, y1, sides=None, edge=(1.12, 0.9), ppu=ART_PPU, shine=Tr
             grain = speckle(f, 1.0)
             out = TONES[tones[rows, cols]] * (np.where(grain > 0.45, 1.06, np.where(grain < -0.45, 0.94, 1.0)) * stone(f))[..., None]
             bolt_ = on[rows, cols]
-            if not (quiet and f.side == 'front'):              # his front is lit by `linked` instead
+            if not (quiet and f.side in ('front', 'back' if quiet == 'both' else 'front')):   # lit by `linked` instead
                 current(f, out, bolt_)
         if edge and f.h > 3:                                   # a lit top lip and a dark foot: crisp slabs
             out[0] *= edge[0]
@@ -596,7 +605,7 @@ def geek():
         u0, u1 = (-12.0, -6.0) if sx < 0 else (6.0, 12.0)
         front = (552, 313, 662, 640)                   # both arms: the sheet's right has the gadget painted on
         flank = ((1421, 343, 1504, 642), -3.0, 3.0)
-        sleeve = linked(art(front, u0, u1, 11, 24, sides=flank, quiet=True))
+        sleeve = linked(linked(art(front, u0, u1, 11, 24, sides=flank, quiet='both')), 'back', BACK_BOLTS)
         cx = sx * 9.0
         stone = (505, 690, 618, 760)
         up = [C(at(6, 6), 18, -3, 6, 6, 6, sleeve, inflate=0.25),
@@ -610,7 +619,7 @@ def geek():
         low = [C(at(6.25, 5.5), 14, -2.75, 5.5, 4, 5.5, sleeve),
                C(at(6.0, 6), 14.0, -3.0, 6, 1.0, 6, art((505, 768, 618, 786), u0, u1, 14, 15, shine=False)),
                C(at(6.4, 5.2), 11, -2.6, 5.2, 3, 5.2, dict(pix(fist, q.LIKENESS_PPU), exact=True)),  # no shadow from the cuff
-               C(at(6.15, 5.7), 16.9, -2.95, 5.7, 0.9, 5.9, linked(art((505, 735, 618, 758), u0, u1, 16.9, 17.8, quiet=True)))]
+               C(at(6.15, 5.7), 16.9, -2.95, 5.7, 0.9, 5.9, linked(linked(art((505, 735, 618, 758), u0, u1, 16.9, 17.8, quiet='both')), 'back', BACK_BOLTS))]
         arms.append(P(f'{side}_arm', (sx * 7, 22, 0), up, [P(f'{side}_forearm', (cx, 18, 0), low)]))
 
     parts = [P('body', (0, 12, 0), body, [_head()] + arms + [cape_])]
