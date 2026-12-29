@@ -148,6 +148,7 @@ def linked(paint):
         glow = np.zeros(out.shape[:2] + (4,), np.float32) if glow is None else glow.copy()
         over = np.full(f.x.shape, 1e9)                  # how far outside the nearest line's edge
         deep, tone_ = np.zeros(f.x.shape), np.zeros(f.x.shape)
+        steep = np.zeros(f.x.shape, bool)
         for points, stops, half in BOLTS:
             pts = np.array(points, float)
             for a, b in zip(pts, pts[1:]):
@@ -158,6 +159,7 @@ def linked(paint):
                 closer = dist - half < over
                 over = np.where(closer, dist - half, over)
                 deep = np.where(closer, dist, deep)
+                steep = np.where(closer, abs(d[1]) > abs(d[0]), steep)
                 here = np.clip(0.5 + px / 3.0, 0, 1) if stops is None else np.interp(py, *np.array(stops, float).T)
                 tone_ = np.where(closer, here, tone_)
         v = tone_[..., None]
@@ -172,7 +174,10 @@ def linked(paint):
         out[core, :3] = (mid * 0.75 + hot * 0.25)[core]
         live = np.sin(f.y * 5.3 + f.x * 3.1) + np.sin(f.y * 2.1 - f.x * 6.7)     # the current surges along the line
         out[core, :3] *= np.where(live > 0.8, 1.14, np.where(live < -0.8, 0.8, 1.0))[core, None]
-        heart = core & (deep < 0.12)                    # a white-hot thread down the middle
+        wide = np.pad(deep, 1, constant_values=1e9)
+        row_best = (deep <= wide[1:-1, :-2]) & (deep < wide[1:-1, 2:])
+        col_best = (deep <= wide[:-2, 1:-1]) & (deep < wide[2:, 1:-1])
+        heart = core & np.where(steep, row_best, col_best)  # a white-hot thread, one pixel wide, all the way along
         out[heart, :3] = (hot * 0.6 + 255 * 0.4)[heart]
         node = core & (live > 1.45)                     # and sparks where it surges hardest
         out[node, :3] = (hot * 0.4 + 255 * 0.6)[node]
@@ -242,7 +247,8 @@ def emblem(paint):
         seam = field & ~inner & ~((dx > half - 2) | (row < 2) | (row > h - 3))  # a groove inside the frame
         out[seam, :3] *= 0.55
         glow[field] = 0
-        rim_ = field & ((dx > half - 2) | (row < 2) | (row > h - 3))                 # two pixels thick
+        solid = np.ones((3, 3), bool)
+        rim_ = field & ~ndimage.binary_erosion(field, solid, iterations=2)          # two full pixels, corners too
         tint = np.clip(row / (h - 1), 0, 1)[..., None]
         frame = (np.array((150, 70, 240)) * (1 - tint) + np.array((66, 30, 140)) * tint)
         worn = f.rng.choice((0.88, 1.0, 1.08), (h, w), p=(0.24, 0.54, 0.22))            # hammered, not flat
@@ -568,7 +574,7 @@ def geek():
     chest = art(TORSO, -6, 6, 12, 24, sides=FLANK)
     back = art(BACK, -6, 6, 12, 24, sides=FLANK)
     bare = art(TORSO, -6, 6, 12, 24, sides=FLANK, quiet=True)
-    body = [C(-6, 18, -3, 12, 6, 6, chest, front=linked(emblem(bare)), back=back),
+    body = [C(-6, 18, -3, 12, 6, 6, chest, front=emblem(linked(bare)), back=back),
             C(-5, 12, -2.75, 10, 6, 5.5, chest, front=stamped(linked(unprinted(bare))), back=back),
             C(-5.2, 11.9, -2.95, 10.4, 1.4, 5.9, band('46454f', 2.3)),      # belt: dark grey, so it reads against the suit
             C(-4 / 3, 11.75, -3.2, 8 / 3, 1.7, 0.45, band(METAL))]       # the buckle: exactly as wide as the laptop
