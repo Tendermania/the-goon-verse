@@ -20,7 +20,7 @@ public final class GeekSquadData {
                 .texOffs(62, 0).addBox(-6.0F, -12.0F, -3.0F, 12.0F, 6.0F, 6.0F)
                 .texOffs(0, 22).addBox(-5.0F, -6.0F, -2.75F, 10.0F, 6.0F, 5.5F)
                 .texOffs(46, 67).addBox(-5.2F, -1.3F, -2.95F, 10.4F, 1.4F, 5.9F)
-                .texOffs(85, 129).addBox(-1.1F, -1.45F, -3.2F, 2.2F, 1.7F, 0.45F)
+                .texOffs(85, 129).addBox(-1.3333F, -1.45F, -3.2F, 2.3333F, 1.7F, 0.45F)
                 .texOffs(53, 46).addBox(-6.45F, -12.4F, -3.45F, 1.7F, 1.8F, 6.9F)
                 .texOffs(80, 67).addBox(-6.1F, -10.6F, -3.35F, 1.35F, 0.9F, 6.7F)
                 .texOffs(72, 46).addBox(4.75F, -12.4F, -3.45F, 1.7F, 1.8F, 6.9F)

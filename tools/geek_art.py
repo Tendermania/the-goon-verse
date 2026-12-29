@@ -533,7 +533,7 @@ def geek():
     body = [C(-6, 18, -3, 12, 6, 6, chest, front=linked(emblem(bare)), back=back),
             C(-5, 12, -2.75, 10, 6, 5.5, chest, front=linked(unprinted(bare)), back=back),
             C(-5.2, 11.9, -2.95, 10.4, 1.4, 5.9, band('46454f', 2.3)),      # belt: dark grey, so it reads against the suit
-            C(-1.1, 11.75, -3.2, 2.2, 1.7, 0.45, band(METAL))]
+            C(-4 / 3, 11.75, -3.2, 7 / 3, 1.7, 0.45, band(METAL))]       # the buckle: exactly as wide as the laptop
     black = plate(SUIT, 1.3)                                 # the yoke over the shoulders, black like the suit
     for x, inner in ((-6.45, -6.1), (4.75, 4.75)):          # the draped collar, stopping short of the badge's edges
         body += [C(x, 22.6, -3.45, 1.7, 1.8, 6.9, black), C(inner, 21.7, -3.35, 1.35, 0.9, 6.7, black)]
