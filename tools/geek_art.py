@@ -131,10 +131,10 @@ def _side(m, inner, lower, arc, arc_tone):
 
 BOLTS = (_side(-1, ((12.6, 1), (15.0, 1), (16.8, 0), (18.0, 0), (19.2, 1), (20.6, 0)),
                ((3.5, 16.5), (3.5, 14.8), (4.45, 13.85), (4.85, 13.4), (4.85, 12.1)),
-               ((4.2, 18.6), (3.3, 18.0), (2.45, 17.65), (1.95, 16.85), (1.3, 16.5)), ((17.0, 0), (18.0, 0)))
+               ((4.2, 18.6), (3.3, 18.0), (2.45, 17.65), (1.95, 16.85), (1.5, 16.3), (1.0, 16.17)), ((17.0, 0), (18.0, 0)))
          + _side(1, ((12.6, 1), (15.0, 1), (16.8, 0), (18.0, 0), (19.2, 1), (20.6, 0)),
                  ((3.2, 16.4), (2.85, 15.8), (2.85, 15.0), (3.85, 14.2), (4.5, 13.3), (4.5, 12.1)),
-                 ((4.2, 18.6), (3.3, 18.0), (2.45, 17.65), (1.95, 16.85), (1.05, 16.5)), ((17.0, 1), (18.0, 1))))
+                 ((4.2, 18.6), (3.3, 18.0), (2.45, 17.65), (1.95, 16.85), (1.25, 16.3), (0.67, 16.17)), ((16.3, 0), (17.6, 1))))
 
 
 def linked(paint):
@@ -161,7 +161,7 @@ def linked(paint):
         v = tone_[..., None]
         dim, mid, hot = (BOLT[i] * (1 - v) + BOLT[i + 3] * v for i in range(3))
         for lo, hi, share in ((0.17, 0.34, 0.22), (0.0, 0.17, 0.48)):          # the glow on the stone, two steps
-            ring = (over > lo) & (over <= hi)
+            ring = (over > lo) & (over <= hi) & (out[..., :3].max(axis=2) < 170)        # never dim the laptop
             out[ring, :3] = out[ring, :3] * (1 - share) + dim[ring] * share
         core = over <= 0
         out[core, :3] = mid[core]
@@ -535,8 +535,8 @@ def geek():
             C(-5.2, 11.9, -2.95, 10.4, 1.4, 5.9, band('46454f', 2.3)),      # belt: dark grey, so it reads against the suit
             C(-1.1, 11.75, -3.2, 2.2, 1.7, 0.45, band(METAL))]
     black = plate(SUIT, 1.3)                                 # the yoke over the shoulders, black like the suit
-    for x in (-6.45, 3.85):                                                                  # the draped collar
-        body += [C(x, 22.6, -3.45, 2.6, 1.8, 6.9, black), C(x + 0.35, 21.7, -3.35, 1.9, 0.9, 6.7, black)]
+    for x, inner in ((-6.45, -6.1), (4.75, 4.75)):          # the draped collar, stopping short of the badge's edges
+        body += [C(x, 22.6, -3.45, 1.7, 1.8, 6.9, black), C(inner, 21.7, -3.35, 1.35, 0.9, 6.7, black)]
     body += [C(-5.6, 21.6, 2.2, 11.2, 2.6, 1.5, black)]
     drape, lining = pix(cape), pix(lambda f: cape(f, inside=True))
     cape_ = P('cape', (0, 23, 3), [C(-6.6, 3, 3.05, 13.2, 19.45, 0.8, cloth(top=1.8), front=lining, back=drape),

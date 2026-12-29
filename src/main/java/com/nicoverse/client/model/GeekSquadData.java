@@ -21,10 +21,10 @@ public final class GeekSquadData {
                 .texOffs(0, 22).addBox(-5.0F, -6.0F, -2.75F, 10.0F, 6.0F, 5.5F)
                 .texOffs(46, 67).addBox(-5.2F, -1.3F, -2.95F, 10.4F, 1.4F, 5.9F)
                 .texOffs(85, 129).addBox(-1.1F, -1.45F, -3.2F, 2.2F, 1.7F, 0.45F)
-                .texOffs(53, 46).addBox(-6.45F, -12.4F, -3.45F, 2.6F, 1.8F, 6.9F)
-                .texOffs(80, 67).addBox(-6.1F, -10.6F, -3.35F, 1.9F, 0.9F, 6.7F)
-                .texOffs(73, 46).addBox(3.85F, -12.4F, -3.45F, 2.6F, 1.8F, 6.9F)
-                .texOffs(99, 67).addBox(4.2F, -10.6F, -3.35F, 1.9F, 0.9F, 6.7F)
+                .texOffs(53, 46).addBox(-6.45F, -12.4F, -3.45F, 1.7F, 1.8F, 6.9F)
+                .texOffs(80, 67).addBox(-6.1F, -10.6F, -3.35F, 1.35F, 0.9F, 6.7F)
+                .texOffs(72, 46).addBox(4.75F, -12.4F, -3.45F, 1.7F, 1.8F, 6.9F)
+                .texOffs(98, 67).addBox(4.75F, -10.6F, -3.35F, 1.35F, 0.9F, 6.7F)
                 .texOffs(46, 95).addBox(-5.6F, -12.2F, 2.2F, 11.2F, 2.6F, 1.5F), PartPose.offset(0.0F, -12.0F, 0.0F));
         PartDefinition p2 = p1.addOrReplaceChild("head", CubeListBuilder.create()
                 .texOffs(29, 0).addBox(-4.0F, -9.0F, -4.0F, 8.0F, 9.0F, 8.0F)
@@ -284,7 +284,7 @@ public final class GeekSquadData {
                 .texOffs(53, 129).addBox(-0.208F, -13.108F, 0.692F, 1.616F, 1.616F, 1.616F), PartPose.offset(0.0F, -12.0F, 0.0F));
         PartDefinition p3 = p1.addOrReplaceChild("right_arm", CubeListBuilder.create()
                 .texOffs(32, 22).addBox(-5.0F, -2.0F, -3.0F, 6.0F, 6.0F, 6.0F, new CubeDeformation(0.25F))
-                .texOffs(93, 46).addBox(-5.95F, -0.7F, -3.9F, 6.8F, 0.8F, 7.8F)
+                .texOffs(91, 46).addBox(-5.95F, -0.7F, -3.9F, 6.8F, 0.8F, 7.8F)
                 .texOffs(72, 35).addBox(-5.95F, -3.0F, -3.75F, 6.8F, 2.3F, 7.5F)
                 .texOffs(28, 77).addBox(-5.2F, -4.1F, -3.1F, 5.2F, 1.1F, 6.2F)
                 .texOffs(38, 171).addBox(-3.2F, -2.5F, -4.15F, 1.3F, 1.3F, 0.45F), PartPose.offset(-7.0F, -10.0F, 0.0F));
