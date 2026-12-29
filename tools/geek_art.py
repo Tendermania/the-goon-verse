@@ -167,11 +167,12 @@ def linked(paint):
         v = tone_[..., None]
         dim, mid, hot = (BOLT[i] * (1 - v) + BOLT[i + 3] * v for i in range(3))
         lift = mid * 0.55 + dim * 0.45
+        soft = np.where((f.y < 14.4) & (np.abs(f.x) < 1.0), 0.6, 1.0)            # a gentler halo under the laptop
         for lo, hi, share, shine in ((0.42, 0.66, 0.2, 0.0), (0.2, 0.42, 0.46, 0.3), (0.0, 0.2, 0.74, 0.62)):
             ring = (over > lo) & (over <= hi) & (out[..., :3].max(axis=2) < 170)      # never dim the laptop
-            out[ring, :3] = out[ring, :3] * (1 - share) + lift[ring] * share
+            out[ring, :3] = out[ring, :3] * (1 - share * soft[ring, None]) + lift[ring] * share * soft[ring, None]
             if shine:                                   # the halo lights up in the dark too, so it reads as glow
-                glow[ring, :3], glow[ring, 3] = lift[ring] * shine, 255
+                glow[ring, :3], glow[ring, 3] = lift[ring] * shine * soft[ring, None], 255
         core = over <= 0
         out[core, :3] = (mid * 0.75 + hot * 0.25)[core]
         live = np.sin(f.y * 5.3 + f.x * 3.1) + np.sin(f.y * 2.1 - f.x * 6.7)     # the current surges along the line
@@ -308,7 +309,7 @@ def stamped(paint):
         left, top = (out.shape[1] - len(LAPTOP[0])) // 2, 8             # on his belly, under the lightning
         screen = np.zeros(out.shape[:2], bool)
         screen[top - 1:top + 3, left:left + len(LAPTOP[0])] = True              # bare stone round the screen
-        screen[top - 1, left + 3:left + 5] = False                              # where the middle bolt lands
+        screen[top - 1, left + 2:left + 6] = False                              # where the middle bolt lands, glow and all
         out[screen, :3], glow[screen] = TONES[1], 0
         for j, (line, colour) in enumerate(zip(LAPTOP, LAPTOP_TONES)):
             for i, bit in enumerate(line):
