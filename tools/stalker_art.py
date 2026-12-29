@@ -483,12 +483,6 @@ def blood_wet(f):
     return rgba(np.full((f.h, f.w, 3), BLOOD, np.float32))
 
 
-def blood_pool(f):
-    """Clotted blood lying on the frame: dark and light beads with the odd wet glint."""
-    colours = np.array(((70, 0, 5), (100, 0, 8), BLOOD, (150, 8, 14), (196, 40, 40)), np.float32)
-    return rgba(colours[f.rng.choice(5, (f.h, f.w), p=(0.18, 0.27, 0.3, 0.18, 0.07))])
-
-
 def face(f):
     img = _murphy()
     cols = np.clip(((f.x + 4) * MURPHY_PPU).astype(int), 0, img.shape[1] - 1)
@@ -749,9 +743,9 @@ def stalker():
     for left, wide, _ in DRIPS:
         head_c += [C(left, 26.8, edge - 0.03, wide, 0.4, 0.03, pix(blood_wet, MURPHY_PPU)),
                    C(left, 26.6, edge - 0.03, wide, 0.2, -4.0 - edge + 0.03, pix(blood_wet, MURPHY_PPU))]
-    # and pool along the top of the lower rim before spilling over it: a thin wet lip on the ledge of the frame
+    # and pool along the top of the lower rim before spilling over it: a lip, in the streaks' own colour, on the ledge of the frame
     for left, wide, _ in DRIPS:
-        head_c.append(C(left, 27.2, edge - 0.03, wide, 0.13, -4.0 - edge + 0.03, pix(blood_pool, 15)))
+        head_c.append(C(left, 27.2, edge - 0.03, wide, 0.13, -4.0 - edge + 0.03, pix(blood_wet, MURPHY_PPU)))
     for x, y, z, w, h, d in ((3.98, 28.2, -2.15, 0.62, 0.95, 0.95), (3.99, 28.27, -1.35, 0.72, 0.95, 0.95),
                              (3.97, 28.15, -0.55, 0.78, 1.0, 1.0), (3.96, 28.25, 0.3, 0.8, 0.95, 0.95)):
         head_c += [C(x, y, z, w, h, d, hair), C(-x - w, y, z, w, h, d, hair)]   # joins the drop by each ear to the rest
