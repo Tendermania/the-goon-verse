@@ -121,7 +121,7 @@ ARC = ((4.2, 18.6), (3.3, 18.0), (2.45, 17.55), (1.7, 16.85), (0.85, 16.45), (0.
 def _side(m, inner, lower):
     """The lines of one half of him; m is -1 for his right (negative x) and 1 for his left."""
     flip = lambda pts: tuple((m * x, y) for x, y in pts)
-    trunk = ((8.4, 22.2), (8.4, 19.9), (9.0, 18.9), (9.0, 17.85), (8.7, 16.9), (9.35, 16.15), (10.3, 15.75),
+    trunk = ((8.4, 22.2), (8.4, 19.9), (9.15, 19.05), (8.6, 18.4), (9.2, 17.75), (8.7, 16.9), (9.35, 16.15), (10.3, 15.75),
              (11.4, 15.45))                                             # down the arm, pauldron to cuff
     outer = ((8.4, 20.5), (9.6, 19.85), (10.6, 20.2), (11.9, 21.2))     # a fork to the arm's outer edge
     across = ((8.4, 20.5), (7.2, 20.45), (6.3, 20.85), (5.5, 19.9), (4.85, 19.15), (4.2, 18.6), (3.85, 18.05),
@@ -170,8 +170,13 @@ def linked(paint):
                 glow[ring, :3], glow[ring, 3] = lift[ring] * shine, 255
         core = over <= 0
         out[core, :3] = (mid * 0.75 + hot * 0.25)[core]
+        live = np.sin(f.y * 5.3 + f.x * 3.1) + np.sin(f.y * 2.1 - f.x * 6.7)     # the current surges along the line
+        out[core, :3] *= np.where(live > 0.8, 1.14, np.where(live < -0.8, 0.8, 1.0))[core, None]
         heart = core & (deep < 0.12)                    # a white-hot thread down the middle
         out[heart, :3] = (hot * 0.6 + 255 * 0.4)[heart]
+        node = core & (live > 1.45)                     # and sparks where it surges hardest
+        out[node, :3] = (hot * 0.4 + 255 * 0.6)[node]
+        out[..., :3] = np.clip(out[..., :3], 0, 255)
         glow[core, :3], glow[core, 3] = out[core, :3], 255
         return out, glow
     return dict(paint, fn=fn)
