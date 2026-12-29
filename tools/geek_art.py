@@ -115,7 +115,7 @@ def current(f, out, bolt_):
 # ------------------------------------------------------------------ the lightning on his front
 # One connected set, as seen from the front: (x, y) points, the colour at each height (0 blue, 1 violet, rising) and
 # the half width. Each line starts on another, so nothing is left loose.
-def _side(m, inner, lower, arc, arc_tone):
+def _side(m, inner, lower, arc, arc_tone, lead):
     """The lines of one half of him; m is -1 for his right (negative x) and 1 for his left."""
     flip = lambda pts: tuple((m * x, y) for x, y in pts)
     trunk = ((8.4, 22.2), (8.4, 19.9), (9.0, 18.9), (9.0, 17.85), (8.7, 16.9), (9.35, 16.15), (10.3, 15.75),
@@ -126,15 +126,16 @@ def _side(m, inner, lower, arc, arc_tone):
     return ((flip(trunk), ((16.4, 1), (18.6, 0)), 0.21),
             (flip(outer), ((20.0, 0), (20.9, 1)), 0.21),
             (flip(across), inner, 0.21),
-            (flip(arc), arc_tone, 0.3))                                 # the thicker arc into the laptop
+            (flip(arc), arc_tone, 0.3),                                 # the thicker arc towards the laptop
+            (flip(lead), arc_tone, 0.17))                               # and its end, plugged into the base's tip
 
 
 BOLTS = (_side(-1, ((12.6, 1), (15.0, 1), (16.8, 0), (18.0, 0), (19.2, 1), (20.6, 0)),
                ((3.5, 16.5), (3.5, 14.8), (4.45, 13.85), (4.85, 13.4), (4.85, 12.1)),
-               ((4.2, 18.6), (3.3, 18.0), (2.45, 17.65), (1.95, 16.85), (1.5, 16.3), (1.0, 16.17)), ((17.0, 0), (18.0, 0)))
+               ((4.2, 18.6), (3.3, 18.0), (2.45, 17.65), (2.2, 16.9)), ((17.0, 0), (18.0, 0)), ((2.2, 16.9), (1.5, 16.2)))
          + _side(1, ((12.6, 1), (15.0, 1), (16.8, 0), (18.0, 0), (19.2, 1), (20.6, 0)),
                  ((3.2, 16.4), (2.85, 15.8), (2.85, 15.0), (3.85, 14.2), (4.5, 13.3), (4.5, 12.1)),
-                 ((4.2, 18.6), (3.3, 18.0), (2.45, 17.65), (1.95, 16.85), (1.25, 16.3), (0.67, 16.17)), ((16.3, 0), (17.6, 1))))
+                 ((4.2, 18.6), (3.3, 18.0), (2.45, 17.65), (2.0, 16.9)), ((16.3, 0), (17.6, 1)), ((2.0, 16.9), (1.2, 16.2))))
 
 
 def linked(paint):
@@ -223,11 +224,22 @@ def emblem(paint):
         dx = np.abs(col - mid)
         half = np.minimum(13.5, 9.5 + np.minimum(row, h - 1 - row))        # chamfered corners
         field = dx <= half
-        out[field, :3] = (17, 15, 28)                                          # solid: none of the old art shows through
+        # solid, so none of the old art shows through, but worked like the stone about it: mottled, with a fine
+        # cross weave and chipped pits catching the light underneath
+        weave_ = np.where((row + col) % 4 == 0, 0.8, 1.0) * np.where(((row - col) % 4 == 0) & (row % 2 == 0), 1.22, 1.0)
+        grain = (stone(f) * weave_)[..., None]
+        out[field, :3] = np.clip(np.array((23, 20, 38)) * grain, 0, 255)[field]
+        inner = field & ~((dx > half - 3) | (row < 2) | (row > h - 3))
+        seam = field & ~inner & ~((dx > half - 2) | (row < 1) | (row > h - 2))  # a groove inside the frame
+        out[seam, :3] *= 0.55
+        stitch = seam & ((row + col) % 3 == 0)
+        out[stitch, :3] = (96, 62, 168)
         glow[field] = 0
         rim_ = field & ((dx > half - 1) | (row == 0) | (row == h - 1))
         tint = np.clip(row / (h - 1), 0, 1)[..., None]
-        out[rim_, :3] = (np.array((150, 70, 240)) * (1 - tint) + np.array((66, 30, 140)) * tint)[rim_]
+        frame = (np.array((150, 70, 240)) * (1 - tint) + np.array((66, 30, 140)) * tint)
+        worn = f.rng.choice((0.74, 1.0, 1.18), (h, w), p=(0.24, 0.54, 0.22))            # hammered, not flat
+        out[rim_, :3] = np.clip(frame * worn[..., None], 0, 255)[rim_]
         glow[rim_, :3], glow[rim_, 3] = out[rim_, :3], 255
 
         def stamp(glyphs, top, colours):
@@ -237,8 +249,13 @@ def emblem(paint):
                 for j, line in enumerate(g):
                     for i, bit in enumerate(line):
                         if bit == '1':
-                            out[top + j, left + i, :3] = colours[min(j, len(colours) - 1)]
-                            glow[top + j, left + i] = tuple(colours[min(j, len(colours) - 1)]) + (255,)
+                            shade = (1.0, 0.9, 1.0, 0.95, 1.04)[(i * 3 + j * 5 + left) % 5]    # brushed metal
+                            ink = tuple(min(255.0, v * shade) for v in colours[min(j, len(colours) - 1)])
+                            out[top + j, left + i, :3] = ink
+                            glow[top + j, left + i] = ink + (255,)
+                            sy, sx = top + j + 1, left + i + 1                           # a shadow under each stroke
+                            if sy < h and sx < w and not glow[sy, sx, 3]:
+                                out[sy, sx, :3] = (6, 4, 14)
                 left += len(g[0]) + 1
 
         white = ((244, 246, 255), (232, 236, 252), (212, 218, 244), (186, 192, 226), (164, 170, 210))
@@ -250,6 +267,7 @@ def emblem(paint):
 
 
 LAPTOP = ('0111110', '0100010', '0111110', '1111111')
+LAPTOP_TONES = ((70, 210, 255), (60, 180, 255), (50, 150, 255), (36, 110, 236))
 
 
 def unprinted(paint):
@@ -264,13 +282,32 @@ def unprinted(paint):
         glow = np.zeros(out.shape[:2] + (4,), np.float32) if glow is None else glow
         glow[patch] = 0
         left, top = (out.shape[1] - len(LAPTOP[0])) // 2, 2                  # between the two bolts
-        for j, (line, colour) in enumerate(zip(LAPTOP, ((70, 210, 255), (60, 180, 255), (50, 150, 255), (36, 110, 236)))):
+        for j, (line, colour) in enumerate(zip(LAPTOP, LAPTOP_TONES)):
             for i, bit in enumerate(line):
                 if bit == '1':
                     out[top + j, left + i, :3] = colour
                     glow[top + j, left + i] = colour + (255,)
         return out, glow
     return pix(fn)
+
+
+def stamped(paint):
+    """The laptop goes on last, so the lightning can touch its base but never blur its shape."""
+    def fn(f):
+        out, glow = paint['fn'](f)
+        if f.side != 'front':
+            return out, glow
+        left, top = (out.shape[1] - len(LAPTOP[0])) // 2, 2
+        screen = np.zeros(out.shape[:2], bool)
+        screen[top - 1:top + 3, left:left + len(LAPTOP[0])] = True              # bare stone round the screen
+        out[screen, :3], glow[screen] = TONES[1], 0
+        for j, (line, colour) in enumerate(zip(LAPTOP, LAPTOP_TONES)):
+            for i, bit in enumerate(line):
+                if bit == '1':
+                    out[top + j, left + i, :3] = colour
+                    glow[top + j, left + i] = colour + (255,)
+        return out, glow
+    return dict(paint, fn=fn)
 
 
 # ------------------------------------------------------------------ the cape
@@ -531,7 +568,7 @@ def geek():
     back = art(BACK, -6, 6, 12, 24, sides=FLANK)
     bare = art(TORSO, -6, 6, 12, 24, sides=FLANK, quiet=True)
     body = [C(-6, 18, -3, 12, 6, 6, chest, front=linked(emblem(bare)), back=back),
-            C(-5, 12, -2.75, 10, 6, 5.5, chest, front=linked(unprinted(bare)), back=back),
+            C(-5, 12, -2.75, 10, 6, 5.5, chest, front=stamped(linked(unprinted(bare))), back=back),
             C(-5.2, 11.9, -2.95, 10.4, 1.4, 5.9, band('46454f', 2.3)),      # belt: dark grey, so it reads against the suit
             C(-4 / 3, 11.75, -3.2, 7 / 3, 1.7, 0.45, band(METAL))]       # the buckle: exactly as wide as the laptop
     black = plate(SUIT, 1.3)                                 # the yoke over the shoulders, black like the suit
