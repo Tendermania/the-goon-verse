@@ -162,6 +162,9 @@ def _leg_front(m):
             (2.4, 5.4), (1.7, 4.5), (3.6, 3.8), (2.6, 2.7)) if m < 0 else
            ((2.2, 12.3), (3.0, 11.5), (1.6, 10.3), (3.3, 9.2), (2.7, 8.6), (4.2, 7.3), (2.1, 6.5), (2.9, 5.8),
             (1.4, 4.7), (3.3, 4.0), (2.2, 3.4), (2.6, 2.7)))                   # each leg strikes its own way
+    calm = ((2.2, 12.3), (2.2, 10.6), (3.0, 9.4), (3.6, 8.0), (3.1, 6.8), (2.5, 5.6), (3.1, 4.4), (2.5, 3.3), (2.6, 2.7))
+    cx, cy = np.array(calm[::-1]).T
+    pts = tuple((float(np.interp(y, cy, cx)) * 0.55 + x * 0.45, y) for x, y in pts)         # kinked, not frantic
     return ((tuple((m * x, y) for x, y in pts), ((4.4, 0), (6.4, 1), (7.8, 1), (9.8, 0)), 0.21),)
 
 
@@ -211,16 +214,41 @@ def _segments(bolts, front):
     return _DRAWN[key]
 
 
-def _measure(bolts, front, u, y):
-    """For every texel, from where it really sits on the model: how far outside the nearest bolt it is, how far
-    from that bolt's middle, and its colour mix. No grid in between, so plates agree at every seam."""
-    ax, ay, dx, dy, wide, v = _segments(bolts, front)
-    px, py = u.reshape(-1, 1), y.reshape(-1, 1)
-    t = np.clip(((px - ax) * dx + (py - ay) * dy) / np.maximum(dx * dx + dy * dy, 1e-9), 0, 1)
-    d = np.hypot(px - ax - t * dx, py - ay - t * dy)
-    near = np.argmin(d - wide, axis=1)
-    at = np.arange(len(near))
-    return (d - wide)[at, near].reshape(u.shape), d.min(axis=1).reshape(u.shape), v[near].reshape(u.shape)
+CELL = 3                                      # lightning pixels per model unit, the same as the armor's
+U0, U1, Y1 = -16, 16, 28
+_GRID = {}
+
+
+def _path(r0, c0, r1, c1):
+    """An unbroken run of cells from one to the next, never touching only at a corner."""
+    cells = [(r0, c0)]
+    n = max(abs(r1 - r0), abs(c1 - c0))
+    for i in range(1, n + 1):
+        r = r0 + int(np.floor((r1 - r0) * i / n + 0.5))
+        c = c0 + int(np.floor((c1 - c0) * i / n + 0.5))
+        if r != cells[-1][0] and c != cells[-1][1]:
+            cells.append((r, cells[-1][1]))
+        cells.append((r, c))
+    return cells
+
+
+def _lattice(bolts, front):
+    """A set of bolts drawn once on the grid every piece of armor reads from. Per cell: how many cells it is from
+    the line (0 on it) and the colour mix."""
+    key = (id(bolts), front)
+    if key not in _GRID:
+        shape = (Y1 * CELL, (U1 - U0) * CELL)
+        core, mix = np.zeros(shape, bool), np.zeros(shape)
+        for ax, ay, dx, dy, wide, v in _segments(bolts, front).T:
+            c0, c1 = (int(np.floor((x - U0) * CELL)) for x in (ax, ax + dx))
+            r0, r1 = (int(np.floor((Y1 - y) * CELL)) for y in (ay, ay + dy))
+            thick = 2 if wide > THICK else 1                                              # the arc by the badge
+            for r, c in _path(r0, c0, r1, c1):
+                core[r:r + thick, c:c + thick] = True
+                mix[r:r + thick, c:c + thick] = v
+        away, near = ndimage.distance_transform_edt(~core, return_indices=True)
+        _GRID[key] = away, mix[near[0], near[1]]
+    return _GRID[key]
 
 
 def linked(paint, faces=('front',), bolts=None):
@@ -244,20 +272,25 @@ def linked(paint, faces=('front',), bolts=None):
                 for at, o, s in zip((f.x, f.y, f.z), f.cube.o, f.cube.s)]
         y = true[1]
         u = true[2] if f.side in ('left', 'right') else true[0]
-        away, middle, v = _measure(lines[f.side], f.side == 'front', u, y)
-        thread, v = middle <= 0.1, v[..., None]
+        dist, mix = _lattice(lines[f.side], f.side == 'front')
+        cols = np.clip(np.floor((u - U0) * CELL).astype(int), 0, dist.shape[1] - 1)
+        rows = np.clip(np.floor((Y1 - y) * CELL).astype(int), 0, dist.shape[0] - 1)
+        away, v = dist[rows, cols], mix[rows, cols][..., None]
+        thread = away <= 0
         buried = y < 2.9                              # behind the ankle strap and boot: nothing to leak out
         away, thread = np.where(buried, 99.0, away), thread & ~buried
         core = away <= 0
         dim, mid, hot = (BOLT[i] * (1 - v) + BOLT[i + 3] * v for i in range(3))
         lift = mid * 0.55 + dim * 0.45
-        for lo, hi, share, shine in ((0.36, 0.54, 0.18, 0.0), (0.18, 0.36, 0.42, 0.26), (0.0, 0.18, 0.66, 0.55)):
+        for lo, hi, share, shine in ((1.0, 2.0, 0.22, 0.0), (0.0, 1.0, 0.6, 0.45)):
             ring = (away > lo) & (away <= hi) & (out[..., :3].max(axis=2) < 170)    # never dim the laptop
             out[ring, :3] = out[ring, :3] * (1 - share) + lift[ring] * share
             if shine:                                   # the halo lights up in the dark too, so it reads as glow
                 glow[ring, :3], glow[ring, 3] = lift[ring] * shine, 255
-        out[core, :3] = (mid * 0.8 + hot * 0.2)[core]
-        out[thread, :3] = (hot * 0.6 + 255 * 0.4)[thread]
+        out[core, :3] = (hot * 0.75 + 255 * 0.25)[core]
+        bu, by = ((np.floor(a * CELL) + 0.5) / CELL for a in (u, y))         # whole pixels only
+        live = np.sin(by * 5.3 + bu * 3.1) + np.sin(by * 2.1 - bu * 6.7)      # it surges along its length
+        out[core & (live < -0.6), :3] = (mid * 0.55 + hot * 0.45)[core & (live < -0.6)]
         glow[core, :3], glow[core, 3] = out[core, :3], 255
         out[..., :3] = np.clip(out[..., :3], 0, 255)
         return out, glow
@@ -395,29 +428,30 @@ def unprinted(paint):
 
 
 def belt():
-    """Gray stone plates all the way round, each bevelled and grained, with a small violet stud set in it."""
+    """The belt in the suit's own language: black stone between two violet rails, with a current zigzagging from
+    each hip into the buckle, violet at the hips and blue where it arrives."""
     def fn(f):
         h, w = f.h, f.w
         out = np.zeros((h, w, 4), np.float32)
-        grain = f.rng.choice((0.86, 0.95, 1.05, 1.17), (h, w), p=(0.2, 0.35, 0.3, 0.15))       # chipped stone
-        out[..., :3] = np.array((60, 58, 70)) * (stone(f) * grain)[..., None]
+        grain = f.rng.choice((0.9, 1.0, 1.1), (h, w), p=(0.25, 0.5, 0.25))                  # chipped stone
+        out[..., :3] = np.array((52, 50, 61)) * (stone(f) * grain)[..., None]
         out[..., 3] = 255
         glow = np.zeros((h, w, 4), np.float32)
-        if f.side in ('top', 'bottom') or h < 5:
+        if f.side in ('top', 'bottom'):
             return out, glow
-        out[0, :, :3] *= 1.45                                                                  # lit top edge
-        out[-1, :, :3] *= 0.55                                                                 # and a shaded foot
-        count = max(1, round(w / 6))                                                           # whole plates a side
-        edges = np.round(np.linspace(0, w, count + 1)).astype(int)
-        for left, right in zip(edges, edges[1:]):
-            out[1:-1, left, :3] *= 1.3                                                         # bevel
-            out[:, right - 1, :3] *= 0.45                                                      # the joint
-            mid, row = (left + right - 1) // 2, h // 2
-            for dy, dx, colour in ((-1, 0, (150, 112, 214)), (0, -1, (118, 82, 182)), (0, 0, (176, 142, 236)),
-                                   (0, 1, (86, 56, 140)), (1, 0, (68, 44, 114))):
-                out[row + dy, mid + dx, :3] = colour
-                glow[row + dy, mid + dx] = tuple(v * 0.3 for v in colour) + (255,)
-        out[..., :3] = np.clip(out[..., :3], 0, 255)
+        out[0, :, :3], out[-1, :, :3] = (66, 58, 84), (34, 32, 42)                           # the rails, barely violet
+        for i in range(w):
+            far = abs(i - (w - 1) / 2) / ((w - 1) / 2) if f.side in ('front', 'back') else 1.0
+            v = float(np.clip((far - 0.3) / 0.6, 0, 1))
+            colour = BOLT[1] * (1 - v) + BOLT[4] * v
+            step = int(abs(i - (w - 1) / 2))
+            row = 1 + (0, 0, 1, 2, 2, 1)[step % 6] if h > 4 else 1                          # long, jagged steps
+            bright = colour * 0.55 + (BOLT[2] * (1 - v) + BOLT[5] * v) * 0.45
+            out[row, i, :3] = bright * 0.6 + out[row, i, :3] * 0.4                          # low current, no glare
+            glow[row, i] = tuple(bright * 0.45) + (255,)
+        for x in range(5, w - 2, 6):                                                          # plate joints
+            out[1:-1, x, :3] *= 0.62
+            out[1:-1, x + 1, :3] *= 1.18
         return out, glow
     return pix(fn)
 
