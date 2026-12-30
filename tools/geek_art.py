@@ -158,7 +158,10 @@ LEG_SIDE = ((((-0.3, 12.3), (-0.8, 10.7), (0.3, 9.5), (0.8, 8.2), (0.0, 7.0), (0
 
 
 def _leg_front(m):
-    pts = ((2.2, 12.3), (2.2, 10.6), (3.0, 9.4), (3.6, 8.0), (3.1, 6.8), (2.5, 5.6), (3.1, 4.4), (2.5, 3.3), (2.6, 2.7))
+    pts = (((2.2, 12.3), (1.8, 11.2), (3.2, 10.5), (2.6, 9.7), (4.1, 8.6), (2.4, 8.0), (3.6, 6.9), (1.5, 5.9),
+            (2.4, 5.4), (1.7, 4.5), (3.6, 3.8), (2.6, 2.7)) if m < 0 else
+           ((2.2, 12.3), (3.0, 11.5), (1.6, 10.3), (3.3, 9.2), (2.7, 8.6), (4.2, 7.3), (2.1, 6.5), (2.9, 5.8),
+            (1.4, 4.7), (3.3, 4.0), (2.2, 3.4), (2.6, 2.7)))                   # each leg strikes its own way
     return ((tuple((m * x, y) for x, y in pts), ((4.4, 0), (6.4, 1), (7.8, 1), (9.8, 0)), 0.21),)
 
 
@@ -392,32 +395,29 @@ def unprinted(paint):
 
 
 def belt():
-    """The belt in the suit's own language: black stone between two violet rails, with a current zigzagging from
-    each hip into the buckle, violet at the hips and blue where it arrives."""
+    """Gray stone plates all the way round, each bevelled and grained, with a small violet stud set in it."""
     def fn(f):
         h, w = f.h, f.w
         out = np.zeros((h, w, 4), np.float32)
-        out[..., :3] = np.array((50, 49, 58)) * (stone(f) * (1 + speckle(f, 0.05)))[..., None]
+        grain = f.rng.choice((0.86, 0.95, 1.05, 1.17), (h, w), p=(0.2, 0.35, 0.3, 0.15))       # chipped stone
+        out[..., :3] = np.array((60, 58, 70)) * (stone(f) * grain)[..., None]
         out[..., 3] = 255
         glow = np.zeros((h, w, 4), np.float32)
-        if f.side in ('top', 'bottom'):
+        if f.side in ('top', 'bottom') or h < 5:
             return out, glow
-        out[0, :, :3], out[-1, :, :3] = (66, 58, 84), (34, 32, 42)                           # the rails, barely violet
-        for i in range(w):
-            far = abs(i - (w - 1) / 2) / ((w - 1) / 2) if f.side in ('front', 'back') else 1.0
-            v = float(np.clip((far - 0.3) / 0.6, 0, 1))
-            colour = BOLT[1] * (1 - v) + BOLT[4] * v
-            step = int(abs(i - (w - 1) / 2))
-            row = 1 + (0, 0, 1, 2, 2, 1)[step % 6] if h > 4 else 1                          # long, jagged steps
-            bright = colour * 0.55 + (BOLT[2] * (1 - v) + BOLT[5] * v) * 0.45
-            side = f.side in ('left', 'right')
-            share = 0.92 if side else 0.6                                                   # low current in front,
-            out[row, i, :3] = bright * share + out[row, i, :3] * (1 - share)                # bolder on the hips
-            glow[row, i] = tuple(bright * (0.8 if side else 0.45)) + (255,)
-            if side:
-                out[0, i, :3], out[-1, i, :3] = (108, 84, 140), (60, 46, 84)                 # brighter rails
-                if step % 4 == 0:
-                    out[1:-1, i, :3] = np.where((np.arange(1, h - 1) == row)[:, None], out[1:-1, i, :3], (24, 22, 32))
+        out[0, :, :3] *= 1.45                                                                  # lit top edge
+        out[-1, :, :3] *= 0.55                                                                 # and a shaded foot
+        count = max(1, round(w / 6))                                                           # whole plates a side
+        edges = np.round(np.linspace(0, w, count + 1)).astype(int)
+        for left, right in zip(edges, edges[1:]):
+            out[1:-1, left, :3] *= 1.3                                                         # bevel
+            out[:, right - 1, :3] *= 0.45                                                      # the joint
+            mid, row = (left + right - 1) // 2, h // 2
+            for dy, dx, colour in ((-1, 0, (150, 112, 214)), (0, -1, (118, 82, 182)), (0, 0, (176, 142, 236)),
+                                   (0, 1, (86, 56, 140)), (1, 0, (68, 44, 114))):
+                out[row + dy, mid + dx, :3] = colour
+                glow[row + dy, mid + dx] = tuple(v * 0.3 for v in colour) + (255,)
+        out[..., :3] = np.clip(out[..., :3], 0, 255)
         return out, glow
     return pix(fn)
 
