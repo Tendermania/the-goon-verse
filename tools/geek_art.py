@@ -7,6 +7,7 @@ from PIL import Image, ImageEnhance, ImageFilter
 from scipy import ndimage
 
 import quest_art as q
+import stalker_art
 from models import C, P
 from stalker_art import PPU, pix, tone, lit, rim, speckle, rgba, _separate, _neighbours
 
@@ -181,70 +182,90 @@ U0, U1, Y0, Y1 = -16, 16, 0, 28
 _DRAWN = {}
 
 
+def _path(r0, c0, r1, c1):
+    """An unbroken run of cells from one to the next, never touching only at a corner."""
+    cells = [(r0, c0)]
+    n = max(abs(r1 - r0), abs(c1 - c0))
+    for i in range(1, n + 1):
+        r = r0 + int(np.floor((r1 - r0) * i / n + 0.5))
+        c = c0 + int(np.floor((c1 - c0) * i / n + 0.5))
+        if r != cells[-1][0] and c != cells[-1][1]:
+            cells.append((r, cells[-1][1]))
+        cells.append((r, c))
+    return cells
+
+
 def _lattice(bolts, front):
-    """All of one set of bolts drawn once on a single grid that every piece of armor reads from, so a line crosses
-    from plate to plate without shifting. Returns, per cell, how far it is outside the line (in cells), how far
-    inside the white thread, and the colour mix."""
+    """All of one set of bolts stamped once on a single grid that every piece of armor reads from, with one square
+    brush, so a line keeps its width and crosses from plate to plate without shifting. Returns, per cell, how far
+    it is outside the line (in cells), whether it is the white thread, and the colour mix."""
     key = (id(bolts), front)
     if key not in _DRAWN:
-        cy, cx = np.mgrid[0:(Y1 - Y0) * CELL, 0:(U1 - U0) * CELL] + 0.5
-        cx, cy = cx / CELL + U0, Y1 - cy / CELL
-        out_, thread, mix = np.full(cx.shape, 99.0), np.zeros(cx.shape, bool), np.zeros(cx.shape)
+        shape = ((Y1 - Y0) * CELL, (U1 - U0) * CELL)
+        thread, core, mix = np.zeros(shape, bool), np.zeros(shape, bool), np.zeros(shape)
         for points, stops, half in bolts:
+            wide = 2 if half <= 0.21 else 3                                               # the arc by the badge
             pts = np.array(points, float)
             line = []
             for a, b in zip(pts, pts[1:]):
-                line.extend(np.linspace(a, b, max(2, int(np.hypot(*(b - a)) / 0.3) + 1), endpoint=False))
+                line.extend(np.linspace(a, b, max(2, int(np.hypot(*(b - a)) / 0.9) + 1), endpoint=False))
             px, py = np.array(line + [pts[-1]]).T
             calm = np.where(front & (py < 14.2) & (np.abs(px) < 1.3), 0.0, 1.0)          # hold the buckle end
             qx, qy = px + _jag(py, 1) * 0.3 * calm, py + _jag(px + 20.0, 2) * 0.18 * calm
-            radius = 0.95 * half / 0.21                                                   # in cells
+            cols = np.floor((qx - U0) * CELL).astype(int)
+            rows = np.floor((Y1 - qy) * CELL).astype(int)
             for i in range(len(px) - 1):
-                ax, ay, dx, dy = qx[i], qy[i], qx[i + 1] - qx[i], qy[i + 1] - qy[i]
-                t = np.clip(((cx - ax) * dx + (cy - ay) * dy) / max(dx * dx + dy * dy, 1e-9), 0, 1)
-                d = np.hypot(cx - ax - t * dx, cy - ay - t * dy) * CELL
-                nearer = d - radius < out_
-                out_[nearer] = (d - radius)[nearer]
-                thread |= d <= 0.6
                 v = np.clip(0.5 + px[i] / 3.0, 0, 1) if stops is None else np.interp(py[i], *np.array(stops, float).T)
-                mix[nearer] = v
-        _DRAWN[key] = out_, thread, mix
+                for r, c in _path(rows[i], cols[i], rows[i + 1], cols[i + 1]):
+                    thread[r, c] = True
+                    core[r:r + wide, c:c + wide] = True
+                    mix[r:r + wide, c:c + wide] = v
+        away, near = ndimage.distance_transform_edt(~core, return_indices=True)
+        _DRAWN[key] = away, thread, mix[near[0], near[1]]
     return _DRAWN[key]
 
 
 def linked(paint, faces=('front',), bolts=None):
-    """The painter with the lightning over it: a white thread, colour round it and a soft glow, one brush for all."""
+    """The painter with the lightning over it: a white thread, colour round it and a soft glow. The plate keeps
+    its own pixels; the lightning is laid on a grid twice as fine, measured where the plate really is."""
+    base = paint.get('base', paint)
+    lines = dict(paint.get('lines', {}))
+    for face in faces:
+        lines[face] = BOLTS if bolts is None else bolts
+
     def fn(f):
-        out, glow = paint['fn'](f)
-        if f.side not in faces:
+        coarse = stalker_art.Face(f.side, f.cube, base['ppu'], f.rng)
+        tile, lit_ = base['fn'](coarse)
+        ys, xs = (np.arange(f.h) * coarse.h) // f.h, (np.arange(f.w) * coarse.w) // f.w
+        out = tile[ys][:, xs].copy()
+        glow = np.zeros(out.shape[:2] + (4,), np.float32) if lit_ is None else lit_[ys][:, xs].astype(np.float32)
+        if f.side not in lines:
             return out, glow
-        u = f.z if f.side in ('left', 'right') else f.x
-        out = out.copy()
-        glow = np.zeros(out.shape[:2] + (4,), np.float32) if glow is None else glow.copy()
-        dist, white, mix = _lattice(BOLTS if bolts is None else bolts, f.side == 'front')
+        pad = f.cube.inflate or 0.0
+        true = [o - pad + (at - o) * (s + 2 * pad) / max(s, 1e-6)          # padded boxes stretch their texture
+                for at, o, s in zip((f.x, f.y, f.z), f.cube.o, f.cube.s)]
+        y = true[1]
+        u = true[2] if f.side in ('left', 'right') else true[0]
+        dist, white, mix = _lattice(lines[f.side], f.side == 'front')
         cols = np.clip(np.floor((u - U0) * CELL).astype(int), 0, dist.shape[1] - 1)
-        rows = np.clip(np.floor((Y1 - f.y) * CELL).astype(int), 0, dist.shape[0] - 1)
+        rows = np.clip(np.floor((Y1 - y) * CELL).astype(int), 0, dist.shape[0] - 1)
         away, thread, v = dist[rows, cols], white[rows, cols], mix[rows, cols][..., None]
-        buried = f.y < 2.9                              # behind the ankle strap and boot: nothing to leak out
+        buried = y < 2.9                              # behind the ankle strap and boot: nothing to leak out
         away, thread = np.where(buried, 99.0, away), thread & ~buried
         core = away <= 0
         dim, mid, hot = (BOLT[i] * (1 - v) + BOLT[i + 3] * v for i in range(3))
         lift = mid * 0.55 + dim * 0.45
-        for lo, hi, share, shine in ((1.7, 2.4, 0.2, 0.0), (0.9, 1.7, 0.46, 0.3), (0.0, 0.9, 0.74, 0.62)):
+        for lo, hi, share, shine in ((2.1, 2.9, 0.2, 0.0), (1.1, 2.1, 0.46, 0.3), (0.0, 1.1, 0.74, 0.62)):
             ring = (away > lo) & (away <= hi) & (out[..., :3].max(axis=2) < 170)    # never dim the laptop
             out[ring, :3] = out[ring, :3] * (1 - share) + lift[ring] * share
             if shine:                                   # the halo lights up in the dark too, so it reads as glow
                 glow[ring, :3], glow[ring, 3] = lift[ring] * shine, 255
-        out[core, :3] = (mid * 0.75 + hot * 0.25)[core]
-        live = np.sin(f.y * 5.3 + u * 3.1) + np.sin(f.y * 2.1 - u * 6.7)         # the current surges along the line
-        out[core, :3] *= np.where(live > 0.8, 1.14, np.where(live < -0.8, 0.8, 1.0))[core, None]
+        out[core, :3] = (mid * 0.8 + hot * 0.2)[core]
         out[thread, :3] = (hot * 0.6 + 255 * 0.4)[thread]
-        node = core & (live > 1.45)                     # and sparks where it surges hardest
-        out[node, :3] = (hot * 0.4 + 255 * 0.6)[node]
         glow[core, :3], glow[core, 3] = out[core, :3], 255
         out[..., :3] = np.clip(out[..., :3], 0, 255)
         return out, glow
-    return dict(paint, fn=fn)
+    return dict(base, fn=fn, ppu=base['ppu'] * 2, base=base, lines=lines)
 
 
 def art(box, u0, u1, y0, y1, sides=None, edge=(1.12, 0.9), ppu=ART_PPU, shine=True, quiet=False):
@@ -285,6 +306,26 @@ FONT = {'G': ('111', '100', '101', '101', '111'), 'E': ('111', '100', '110', '10
         'Q': ('111', '101', '101', '111', '001'), 'U': ('101', '101', '101', '101', '111'),
         'A': ('111', '101', '111', '101', '101'), 'D': ('110', '101', '101', '101', '110')}
 def emblem(paint):
+    """The badge on top of a chest painter. Under lightning it is still drawn on the plate's own, coarser pixels."""
+    if 'base' not in paint:
+        return _emblem(paint)
+    badge = _emblem({'fn': lambda f: (np.zeros((f.h, f.w, 4), np.float32), None), 'ppu': paint['base']['ppu']})
+
+    def fn(f):
+        out, glow = paint['fn'](f)
+        if f.side != 'front':
+            return out, glow
+        coarse = stalker_art.Face(f.side, f.cube, paint['base']['ppu'], f.rng)
+        art_, lit_ = badge['fn'](coarse)
+        ys, xs = (np.arange(f.h) * coarse.h) // f.h, (np.arange(f.w) * coarse.w) // f.w
+        art_, lit_ = art_[ys][:, xs], lit_[ys][:, xs]
+        on = art_[..., :3].any(axis=2)
+        out[on, :3], glow[on] = art_[on, :3], lit_[on]
+        return out, glow
+    return dict(paint, fn=fn)
+
+
+def _emblem(paint):
     """The chest painter with the badge worked into its own pixels: a violet hexagon stitched into the plate,
     GEEK SQUAD lettered inside it, all on the suit's grid."""
     def fn(f):
@@ -715,7 +756,6 @@ def geek():
         shoe = art(foot, u0 - 0.3, u1 + 0.3, 0, 2.5, sides=(foot, -3.75, 3.1), quiet=every_side)   # plain boots, no current
         up = [C(at(0.1, 5), 6, -2.5, 5, 6, 5, trousers, back=behind)]
         low = [C(at(0.15, 4.9), 2, -2.45, 4.9, 4, 4.9, trousers, back=behind),
-               C(at(0.55, 4.1), 4.6, -3.2, 4.1, 2.2, 1.0, striped(art((100, 775, 172, 822), u0, u1, 4.6, 6.8, quiet=every_side))),  # knee
                C(at(0.0, 5.3), 2.5, -2.75, 5.3, 0.8, 5.5, art((505, 768, 618, 786), u0, u1, 2.5, 3.3, shine=False)),
                C(at(0.0, 5.3), 0.6, -3.5, 5.3, 1.9, 6.4, shoe),                                           # boot
                C(at(0.0, 5.35), 0, -3.75, 5.35, 0.7, 6.8, plate(PLATE, 2.0)),                             # sole
