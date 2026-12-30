@@ -119,7 +119,7 @@ def _side(m, inner, lower):
     """The lines of one half of him; m is -1 for his right (negative x) and 1 for his left."""
     flip = lambda pts: tuple((m * x, y) for x, y in pts)
     trunk = ((8.4, 22.2), (8.4, 19.9), (9.15, 19.05), (8.6, 18.4), (9.2, 17.75), (8.7, 16.9), (9.35, 16.15), (10.3, 15.75),
-             (11.4, 15.45))                                             # down the arm, pauldron to cuff
+             (11.2, 14.6))                                             # down the arm, pauldron to cuff
     outer = ((8.4, 20.5), (9.6, 19.85), (10.6, 20.2), (11.9, 21.2))     # a fork to the arm's outer edge
     across = ((8.4, 20.5), (7.2, 20.45), (6.3, 20.85), (5.5, 19.9), (4.85, 19.15), (4.2, 18.6), (3.85, 18.05),
               (3.85, 17.3)) + lower                                     # over to the chest and down to the belt
@@ -142,22 +142,22 @@ def _back(m):
     return ((flip(((8.4, 22.3), (8.4, 20.6), (8.9, 19.5), (9.7, 18.7))), ((19.2, 0), (20.8, 1)), 0.21),
             (flip(((8.4, 20.6), (7.4, 20.9), (6.4, 21.6))), ((19.2, 0), (20.8, 1)), 0.21),
             (flip(((9.7, 18.7), (10.5, 19.5), (11.9, 20.2))), ((19.2, 0), (20.8, 1)), 0.21),   # out to the arm's edge
-            (flip(((9.7, 18.7), (9.3, 17.6), (9.0, 16.5), (10.1, 15.9), (11.9, 15.3))), ((16.0, 1), (18.2, 0)), 0.21))
+            (flip(((9.7, 18.7), (9.3, 17.6), (9.0, 16.5), (10.1, 15.9), (11.4, 14.5))), ((16.0, 1), (18.2, 0)), 0.21))
 
 
 BACK_BOLTS = _back(-1) + _back(1)
 
 # the outer side of each arm, pauldron to cuff, unbroken
 ARM_SIDE = ((((-0.6, 22.3), (-0.6, 20.8), (0.5, 20.0), (1.6, 19.5), (1.9, 18.6), (0.8, 17.9), (-0.5, 17.3),
-              (-1.3, 16.4), (-0.8, 15.5), (-1.7, 14.6), (-1.7, 13.9)),
+              (-1.3, 16.4), (-0.8, 15.5), (-1.6, 14.4)),
              ((14.0, 1), (16.2, 0), (19.4, 0), (21.6, 1)), 0.21),)
 # the outer side of each leg, belt to boot
 LEG_SIDE = ((((-0.3, 12.3), (-0.8, 10.7), (0.3, 9.5), (0.8, 8.2), (0.0, 7.0), (0.6, 5.8), (-0.4, 4.6), (0.3, 3.4),
-              (-0.2, 2.3)), ((4.4, 0), (6.4, 1), (7.8, 1), (9.8, 0)), 0.21),)
+              (0.0, 2.7)), ((4.4, 0), (6.4, 1), (7.8, 1), (9.8, 0)), 0.21),)
 
 
 def _leg_front(m):
-    pts = ((2.2, 12.3), (2.2, 10.6), (3.0, 9.4), (3.6, 8.0), (3.1, 6.8), (2.5, 5.6), (3.1, 4.4), (2.5, 3.3), (2.6, 2.3))
+    pts = ((2.2, 12.3), (2.2, 10.6), (3.0, 9.4), (3.6, 8.0), (3.1, 6.8), (2.5, 5.6), (3.1, 4.4), (2.5, 3.3), (2.6, 2.7))
     return ((tuple((m * x, y) for x, y in pts), ((4.4, 0), (6.4, 1), (7.8, 1), (9.8, 0)), 0.21),)
 
 
@@ -169,6 +169,13 @@ def limb(paint, front=None, back=None, side=None):
     return paint
 
 
+def _jag(at, seed):
+    """Sharp, irregular kinks between -1 and 1 along an axis, the same every build."""
+    knots = np.arange(0.0, 44.0, 0.65)
+    kinks = np.random.default_rng(seed).uniform(0.35, 1.0, knots.size) * np.where(np.arange(knots.size) % 2, 1, -1)
+    return np.interp(at, knots, kinks)
+
+
 def linked(paint, faces=('front',), bolts=None):
     """The painter with the lightning laid over its front in one pass: a line's glow can never cut another line."""
     def fn(f):
@@ -178,6 +185,8 @@ def linked(paint, faces=('front',), bolts=None):
         u = f.z if f.side in ('left', 'right') else f.x
         out = out.copy()
         glow = np.zeros(out.shape[:2] + (4,), np.float32) if glow is None else glow.copy()
+        calm = np.where((f.side == 'front') & (f.y < 14.2) & (np.abs(u) < 1.3), 0.0, 1.0)        # hold the buckle end
+        uw, yw = u + _jag(f.y, 1) * 0.3 * calm, f.y + _jag(u + 20.0, 2) * 0.19 * calm
         over = np.full(f.x.shape, 1e9)                  # how far outside the nearest line's edge
         deep, tone_ = np.zeros(f.x.shape), np.zeros(f.x.shape)
         steep = np.zeros(f.x.shape, bool)
@@ -185,9 +194,10 @@ def linked(paint, faces=('front',), bolts=None):
             pts = np.array(points, float)
             for a, b in zip(pts, pts[1:]):
                 d = b - a
-                t = np.clip(((u - a[0]) * d[0] + (f.y - a[1]) * d[1]) / (d @ d), 0, 1)
+                t = np.clip(((uw - a[0]) * d[0] + (yw - a[1]) * d[1]) / (d @ d), 0, 1)
                 px, py = a[0] + d[0] * t, a[1] + d[1] * t
-                dist = np.hypot(u - px, f.y - py)
+                dist = np.hypot(uw - px, yw - py)
+                half = half if half > 0.25 else 0.25        # kinks stretch a line: a little wider, so it never breaks
                 closer = dist - half < over
                 over = np.where(closer, dist - half, over)
                 deep = np.where(closer, dist, deep)
@@ -336,12 +346,12 @@ def belt():
     def fn(f):
         h, w = f.h, f.w
         out = np.zeros((h, w, 4), np.float32)
-        out[..., :3] = tone(SUIT, lit(f, 1.6, 0.2) + speckle(f, 0.25))[..., :3] * DARK
+        out[..., :3] = np.array((50, 49, 58)) * (stone(f) * (1 + speckle(f, 0.05)))[..., None]
         out[..., 3] = 255
         glow = np.zeros((h, w, 4), np.float32)
         if f.side in ('top', 'bottom'):
             return out, glow
-        out[0, :, :3], out[-1, :, :3] = (112, 46, 190), (60, 26, 116)                       # the rails
+        out[0, :, :3], out[-1, :, :3] = (66, 58, 84), (34, 32, 42)                           # the rails, barely violet
         for i in range(w):
             far = abs(i - (w - 1) / 2) / ((w - 1) / 2) if f.side in ('front', 'back') else 1.0
             v = float(np.clip((far - 0.3) / 0.6, 0, 1))
@@ -349,8 +359,8 @@ def belt():
             step = int(abs(i - (w - 1) / 2))
             row = 1 + (0, 0, 1, 2, 2, 1)[step % 6] if h > 4 else 1                          # long, jagged steps
             bright = colour * 0.55 + (BOLT[2] * (1 - v) + BOLT[5] * v) * 0.45
-            out[row, i, :3] = bright
-            glow[row, i] = tuple(bright) + (255,)
+            out[row, i, :3] = bright * 0.6 + out[row, i, :3] * 0.4                          # low current, no glare
+            glow[row, i] = tuple(bright * 0.45) + (255,)
         return out, glow
     return pix(fn)
 
@@ -361,9 +371,9 @@ def buckle():
         h, w = f.h, f.w
         out = np.zeros((h, w, 4), np.float32)
         tint = np.linspace(0, 1, h)[:, None, None]
-        out[..., :3] = np.array((160, 80, 245)) * (1 - tint) + np.array((82, 36, 164)) * tint
+        out[..., :3] = np.array((104, 88, 132)) * (1 - tint) + np.array((54, 46, 74)) * tint
         out[..., 3] = 255
-        glow = out.copy()
+        glow = np.zeros((h, w, 4), np.float32)
         if f.side != 'front':
             return out, glow
         out[1:-1, 1:-1, :3], glow[1:-1, 1:-1] = (12, 10, 22), 0
@@ -630,9 +640,9 @@ FLANK = ((562, 480, 650, 555), -3.0, 3.0)
 
 
 def geek():
-    chest = art(TORSO, -6, 6, 12, 24, sides=FLANK)
-    back = art(BACK, -6, 6, 12, 24, sides=FLANK)
-    bare = art(TORSO, -6, 6, 12, 24, sides=FLANK, quiet=True)
+    chest = art(TORSO, -6, 6, 12, 24, sides=FLANK, quiet=('left', 'right'))
+    back = art(BACK, -6, 6, 12, 24, sides=FLANK, quiet=('left', 'right'))
+    bare = art(TORSO, -6, 6, 12, 24, sides=FLANK, quiet=('front', 'left', 'right'))
     body = [C(-6, 18, -3, 12, 6, 6, chest, front=emblem(linked(bare)), back=back),
             C(-5, 12, -2.75, 10, 6, 5.5, chest, front=linked(unprinted(bare)), back=back),
             C(-5.2, 11.75, -2.95, 10.4, 1.7, 5.9, belt()),                    # belt: black stone, violet rails, a live current
@@ -666,7 +676,7 @@ def geek():
                 art(stone, sx * 7.0 - (5.2 if sx < 0 else 0), sx * 7.0 + (0 if sx < 0 else 5.2), 25.0, 26.1)),
               C(at(8.9, 1.3), 23.2, -4.15, 1.3, 1.3, 0.45, pix(q.gem))]
         low = [C(at(6.25, 5.5), 14, -2.75, 5.5, 4, 5.5, sleeve),
-               C(at(6.0, 6), 14.0, -3.0, 6, 1.0, 6, wired(art((505, 768, 618, 786), u0, u1, 14, 15, shine=False))),
+               C(at(6.0, 6), 14.0, -3.0, 6, 1.0, 6, art((505, 768, 618, 786), u0, u1, 14, 15, shine=False)),
                C(at(6.4, 5.2), 11, -2.6, 5.2, 3, 5.2, dict(pix(fist, q.LIKENESS_PPU), exact=True)),  # no shadow from the cuff
                C(at(6.15, 5.7), 16.9, -2.95, 5.7, 0.9, 5.9, wired(art((505, 735, 618, 758), u0, u1, 16.9, 17.8, quiet=every)))]
         arms.append(P(f'{side}_arm', (sx * 7, 22, 0), up, [P(f'{side}_forearm', (cx, 18, 0), low)]))
@@ -687,7 +697,7 @@ def geek():
         up = [C(at(0.1, 5), 6, -2.5, 5, 6, 5, trousers, back=behind)]
         low = [C(at(0.15, 4.9), 2, -2.45, 4.9, 4, 4.9, trousers, back=behind),
                C(at(0.55, 4.1), 4.6, -3.2, 4.1, 2.2, 1.0, striped(art((100, 775, 172, 822), u0, u1, 4.6, 6.8, quiet=shins))),  # knee
-               C(at(0.0, 5.3), 2.5, -2.75, 5.3, 0.8, 5.5, striped(art((505, 768, 618, 786), u0, u1, 2.5, 3.3, shine=False))),
+               C(at(0.0, 5.3), 2.5, -2.75, 5.3, 0.8, 5.5, art((505, 768, 618, 786), u0, u1, 2.5, 3.3, shine=False)),
                C(at(0.0, 5.3), 0.6, -3.5, 5.3, 1.9, 6.4, shoe),                                           # boot
                C(at(0.0, 5.35), 0, -3.75, 5.35, 0.7, 6.8, plate(PLATE, 2.0)),                             # sole
                C(at(4.95, 0.7), 1.0, -1.0, 0.7, 1.3, 1.3, pix(q.gem))]                       # a stone at the ankle
