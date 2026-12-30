@@ -292,8 +292,8 @@ def linked(paint, faces=('front',), bolts=None):
         roll = np.mod(np.sin(bu * 12.9898 + by * 78.233) * 43758.5453, 1.0)   # each pixel its own strength
         flare = np.sin(by * 3.1 + bu * 1.7)                                   # and slow swells along the bolt
         power = roll * 0.65 + (flare + 1) * 0.175
-        for least, colour in ((0.0, mid * 0.75 + hot * 0.25), (0.22, mid * 0.4 + hot * 0.6), (0.42, hot),
-                              (0.66, hot * 0.6 + 255 * 0.4), (0.86, hot * 0.2 + 255 * 0.8)):
+        for least, colour in ((0.0, mid * 0.45 + hot * 0.55), (0.35, mid * 0.3 + hot * 0.7),
+                              (0.68, mid * 0.12 + hot * 0.88)):                     # close tones, no white flecks
             now = core & (power >= least)
             out[now, :3] = colour[now]
         glow[core, :3], glow[core, 3] = out[core, :3], 255
