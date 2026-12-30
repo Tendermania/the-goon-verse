@@ -196,6 +196,10 @@ def _segments(bolts, front):
             px, py = np.array(line + [pts[-1]]).T
             calm = np.where(front & (py < 14.2) & (np.abs(px) < 1.3), 0.0, 1.0)          # hold the buckle end
             qx, qy = px + _jag(py, 1) * 0.3 * calm, py + _jag(px + 20.0, 2) * 0.18 * calm
+            if front:       # round the badge his right-hand bolt is the exact mirror of the left, clear of its corner
+                twin = np.clip((6.6 - np.abs(px)) / 0.8, 0, 1) * np.clip((py - 16.8) / 0.8, 0, 1) * (px < 0)
+                qx = qx * (1 - twin) + (px - _jag(py, 1) * 0.3) * twin
+                qy = qy * (1 - twin) + (py + _jag(-px + 20.0, 2) * 0.18) * twin
             v = np.clip(0.5 + px / 3.0, 0, 1) if stops is None else np.interp(py, *np.array(stops, float).T)
             wide = THICK if half <= 0.21 else THICK * 1.35                                # the arc by the badge
             for i in range(len(px) - 1):
@@ -406,8 +410,14 @@ def belt():
             step = int(abs(i - (w - 1) / 2))
             row = 1 + (0, 0, 1, 2, 2, 1)[step % 6] if h > 4 else 1                          # long, jagged steps
             bright = colour * 0.55 + (BOLT[2] * (1 - v) + BOLT[5] * v) * 0.45
-            out[row, i, :3] = bright * 0.6 + out[row, i, :3] * 0.4                          # low current, no glare
-            glow[row, i] = tuple(bright * 0.45) + (255,)
+            side = f.side in ('left', 'right')
+            share = 0.92 if side else 0.6                                                   # low current in front,
+            out[row, i, :3] = bright * share + out[row, i, :3] * (1 - share)                # bolder on the hips
+            glow[row, i] = tuple(bright * (0.8 if side else 0.45)) + (255,)
+            if side:
+                out[0, i, :3], out[-1, i, :3] = (108, 84, 140), (60, 46, 84)                 # brighter rails
+                if step % 4 == 0:
+                    out[1:-1, i, :3] = np.where((np.arange(1, h - 1) == row)[:, None], out[1:-1, i, :3], (24, 22, 32))
         return out, glow
     return pix(fn)
 
