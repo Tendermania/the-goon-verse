@@ -113,7 +113,7 @@ def current(f, out, bolt_):
 # ------------------------------------------------------------------ the lightning on his front
 # One connected set, as seen from the front: (x, y) points, the colour at each height (0 blue, 1 violet, rising) and
 # the half width. Each line starts on another, so nothing is left loose.
-ARC = ((4.2, 18.6), (3.3, 18.0), (2.45, 17.55), (1.7, 16.85), (0.85, 16.45), (0.0, 16.4))
+ARC = ((4.3, 17.1), (3.4, 16.3), (2.5, 16.55), (1.7, 16.0), (0.85, 16.15), (0.0, 15.9))
 
 
 def _side(m, inner, lower):
@@ -122,8 +122,8 @@ def _side(m, inner, lower):
     trunk = ((8.4, 22.2), (8.4, 19.9), (9.15, 19.05), (8.6, 18.4), (9.2, 17.75), (8.7, 16.9), (9.35, 16.15), (10.3, 15.75),
              (11.2, 14.6))                                             # down the arm, pauldron to cuff
     outer = ((8.4, 20.5), (9.6, 19.85), (10.6, 20.2), (11.9, 21.2))     # a fork to the arm's outer edge
-    across = ((8.4, 20.5), (7.2, 20.45), (6.3, 20.85), (5.5, 19.9), (4.85, 19.15), (4.2, 18.6), (3.85, 18.05),
-              (3.85, 17.3)) + lower                                     # over to the chest and down to the belt
+    across = ((8.4, 20.5), (7.2, 20.45), (6.4, 20.3), (5.8, 19.5), (5.2, 18.5), (4.75, 17.8), (4.3, 17.1),
+              (3.85, 16.5)) + lower                  # over to the chest, wide of the badge, and down to the belt
     return ((flip(trunk), ((16.4, 1), (18.6, 0)), 0.21),
             (flip(outer), ((20.0, 0), (20.9, 1)), 0.21),
             (flip(across), inner, 0.21),
@@ -134,7 +134,7 @@ BOLTS = (_side(-1, ((12.6, 1), (15.0, 1), (16.8, 0), (18.0, 0), (19.2, 1), (20.6
                ((3.5, 16.5), (3.5, 14.8), (4.45, 13.85), (4.85, 13.4), (4.85, 12.1)))
          + _side(1, ((12.6, 1), (15.0, 1), (16.8, 0), (18.0, 0), (19.2, 1), (20.6, 0)),
                  ((3.2, 16.4), (2.85, 15.8), (2.85, 15.0), (3.85, 14.2), (4.5, 13.3), (4.5, 12.1)))
-         + ((((0.0, 16.45), (0.35, 15.7), (-0.3, 14.9), (0.2, 14.2), (0.0, 13.3)), None, 0.21),))
+         + ((((0.0, 15.9), (0.35, 15.35), (-0.3, 14.7), (0.2, 14.1), (0.0, 13.3)), None, 0.21),))
 
 
 def _back(m):
@@ -282,15 +282,20 @@ def linked(paint, faces=('front',), bolts=None):
         core = away <= 0
         dim, mid, hot = (BOLT[i] * (1 - v) + BOLT[i + 3] * v for i in range(3))
         lift = mid * 0.55 + dim * 0.45
-        for lo, hi, share, shine in ((1.5, 2.5, 0.22, 0.0), (0.0, 1.5, 0.6, 0.45)):
-            ring = (away > lo) & (away <= hi) & (out[..., :3].max(axis=2) < 170)    # never dim the laptop
-            out[ring, :3] = out[ring, :3] * (1 - share) + lift[ring] * share
-            if shine:                                   # the halo lights up in the dark too, so it reads as glow
-                glow[ring, :3], glow[ring, 3] = lift[ring] * shine, 255
-        out[core, :3] = (hot * 0.75 + 255 * 0.25)[core]
         bu, by = ((np.floor(a * CELL) + 0.5) / CELL for a in (u, y))         # whole pixels only
-        live = np.sin(by * 5.3 + bu * 3.1) + np.sin(by * 2.1 - bu * 6.7)      # it surges along its length
-        out[core & (live < -0.6), :3] = (mid * 0.55 + hot * 0.45)[core & (live < -0.6)]
+        grain = np.clip(out[..., :3].mean(axis=2) / 14.0, 0.7, 1.35)[..., None]       # the stone under the glow
+        for lo, hi, share, shine in ((2.5, 3.6, 0.08, 0.0), (1.5, 2.5, 0.2, 0.1), (0.0, 1.5, 0.45, 0.3)):
+            ring = (away > lo) & (away <= hi) & (out[..., :3].max(axis=2) < 170)    # never dim the laptop
+            out[ring, :3] = out[ring, :3] * (1 - share) + (lift * grain)[ring] * share
+            if shine:                                   # the halo lights up in the dark too, so it reads as glow
+                glow[ring, :3], glow[ring, 3] = (lift * grain)[ring] * shine, 255
+        roll = np.mod(np.sin(bu * 12.9898 + by * 78.233) * 43758.5453, 1.0)   # each pixel its own strength
+        flare = np.sin(by * 3.1 + bu * 1.7)                                   # and slow swells along the bolt
+        power = roll * 0.65 + (flare + 1) * 0.175
+        for least, colour in ((0.0, mid * 0.75 + hot * 0.25), (0.22, mid * 0.4 + hot * 0.6), (0.42, hot),
+                              (0.66, hot * 0.6 + 255 * 0.4), (0.86, hot * 0.2 + 255 * 0.8)):
+            now = core & (power >= least)
+            out[now, :3] = colour[now]
         glow[core, :3], glow[core, 3] = out[core, :3], 255
         out[..., :3] = np.clip(out[..., :3], 0, 255)
         return out, glow
