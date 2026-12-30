@@ -214,7 +214,7 @@ def _segments(bolts, front):
     return _DRAWN[key]
 
 
-CELL = 3                                      # lightning pixels per model unit, the same as the armor's
+CELL = 4                                      # lightning pixels per model unit: a little finer than the armor's 3
 U0, U1, Y1 = -16, 16, 28
 _GRID = {}
 
@@ -282,7 +282,7 @@ def linked(paint, faces=('front',), bolts=None):
         core = away <= 0
         dim, mid, hot = (BOLT[i] * (1 - v) + BOLT[i + 3] * v for i in range(3))
         lift = mid * 0.55 + dim * 0.45
-        for lo, hi, share, shine in ((1.0, 2.0, 0.22, 0.0), (0.0, 1.0, 0.6, 0.45)):
+        for lo, hi, share, shine in ((1.5, 2.5, 0.22, 0.0), (0.0, 1.5, 0.6, 0.45)):
             ring = (away > lo) & (away <= hi) & (out[..., :3].max(axis=2) < 170)    # never dim the laptop
             out[ring, :3] = out[ring, :3] * (1 - share) + lift[ring] * share
             if shine:                                   # the halo lights up in the dark too, so it reads as glow
@@ -294,7 +294,7 @@ def linked(paint, faces=('front',), bolts=None):
         glow[core, :3], glow[core, 3] = out[core, :3], 255
         out[..., :3] = np.clip(out[..., :3], 0, 255)
         return out, glow
-    return dict(base, fn=fn, ppu=base['ppu'] * 2, base=base, lines=lines)
+    return dict(base, fn=fn, ppu=base['ppu'] * 4, base=base, lines=lines)      # 12: holds both pixel sizes exactly
 
 
 def art(box, u0, u1, y0, y1, sides=None, edge=(1.12, 0.9), ppu=ART_PPU, shine=True, quiet=False):
@@ -447,8 +447,9 @@ def belt():
             step = int(abs(i - (w - 1) / 2))
             row = 1 + (0, 0, 1, 2, 2, 1)[step % 6] if h > 4 else 1                          # long, jagged steps
             bright = colour * 0.55 + (BOLT[2] * (1 - v) + BOLT[5] * v) * 0.45
-            out[row, i, :3] = bright * 0.6 + out[row, i, :3] * 0.4                          # low current, no glare
-            glow[row, i] = tuple(bright * 0.45) + (255,)
+            out[1:-1, i, :3] *= 0.72                                                          # darker behind, so it reads
+            out[row, i, :3] = np.clip(bright * 1.12, 0, 255)
+            glow[row, i] = tuple(bright * 0.8) + (255,)
         for x in range(5, w - 2, 6):                                                          # plate joints
             out[1:-1, x, :3] *= 0.62
             out[1:-1, x + 1, :3] *= 1.18
