@@ -133,8 +133,7 @@ BOLTS = (_side(-1, ((12.6, 1), (15.0, 1), (16.8, 0), (18.0, 0), (19.2, 1), (20.6
                ((3.5, 16.5), (3.5, 14.8), (4.45, 13.85), (4.85, 13.4), (4.85, 12.1)))
          + _side(1, ((12.6, 1), (15.0, 1), (16.8, 0), (18.0, 0), (19.2, 1), (20.6, 0)),
                  ((3.2, 16.4), (2.85, 15.8), (2.85, 15.0), (3.85, 14.2), (4.5, 13.3), (4.5, 12.1)))
-         + ((((0.0, 16.45), (0.3, 16.05), (-0.25, 15.75), (0.0, 15.35)), None, 0.21),        # down into the laptop
-            (((0.0, 14.5), (0.2, 14.0), (-0.1, 13.6), (0.0, 13.3)), None, 0.21)))   # and out of it into the buckle
+         + ((((0.0, 16.45), (0.35, 15.7), (-0.3, 14.9), (0.2, 14.2), (0.0, 13.3)), None, 0.21),))
 
 
 def _back(m):
@@ -148,13 +147,35 @@ def _back(m):
 
 BACK_BOLTS = _back(-1) + _back(1)
 
+# the outer side of each arm, pauldron to cuff, unbroken
+ARM_SIDE = ((((-0.6, 22.3), (-0.6, 20.8), (0.5, 20.0), (1.6, 19.5), (1.9, 18.6), (0.8, 17.9), (-0.5, 17.3),
+              (-1.3, 16.4), (-0.8, 15.5), (-1.7, 14.6), (-1.7, 13.9)),
+             ((14.0, 1), (16.2, 0), (19.4, 0), (21.6, 1)), 0.21),)
+# the outer side of each leg, belt to boot
+LEG_SIDE = ((((-0.3, 12.3), (-0.8, 10.7), (0.3, 9.5), (0.8, 8.2), (0.0, 7.0), (0.6, 5.8), (-0.4, 4.6), (0.3, 3.4),
+              (-0.2, 2.3)), ((4.4, 0), (6.4, 1), (7.8, 1), (9.8, 0)), 0.21),)
 
-def linked(paint, side='front', bolts=None):
+
+def _leg_front(m):
+    pts = ((2.2, 12.3), (2.2, 10.6), (3.0, 9.4), (3.6, 8.0), (3.1, 6.8), (2.5, 5.6), (3.1, 4.4), (2.5, 3.3), (2.6, 2.3))
+    return ((tuple((m * x, y) for x, y in pts), ((4.4, 0), (6.4, 1), (7.8, 1), (9.8, 0)), 0.21),)
+
+
+def limb(paint, front=None, back=None, side=None):
+    """A limb's painter with its front, back and outer-side lines."""
+    for faces, bolts in ((('front',), front), (('back',), back), (('left', 'right'), side)):
+        if bolts:
+            paint = linked(paint, faces, bolts)
+    return paint
+
+
+def linked(paint, faces=('front',), bolts=None):
     """The painter with the lightning laid over its front in one pass: a line's glow can never cut another line."""
     def fn(f):
         out, glow = paint['fn'](f)
-        if f.side != side:
+        if f.side not in faces:
             return out, glow
+        u = f.z if f.side in ('left', 'right') else f.x
         out = out.copy()
         glow = np.zeros(out.shape[:2] + (4,), np.float32) if glow is None else glow.copy()
         over = np.full(f.x.shape, 1e9)                  # how far outside the nearest line's edge
@@ -164,9 +185,9 @@ def linked(paint, side='front', bolts=None):
             pts = np.array(points, float)
             for a, b in zip(pts, pts[1:]):
                 d = b - a
-                t = np.clip(((f.x - a[0]) * d[0] + (f.y - a[1]) * d[1]) / (d @ d), 0, 1)
+                t = np.clip(((u - a[0]) * d[0] + (f.y - a[1]) * d[1]) / (d @ d), 0, 1)
                 px, py = a[0] + d[0] * t, a[1] + d[1] * t
-                dist = np.hypot(f.x - px, f.y - py)
+                dist = np.hypot(u - px, f.y - py)
                 closer = dist - half < over
                 over = np.where(closer, dist - half, over)
                 deep = np.where(closer, dist, deep)
@@ -176,7 +197,7 @@ def linked(paint, side='front', bolts=None):
         v = tone_[..., None]
         dim, mid, hot = (BOLT[i] * (1 - v) + BOLT[i + 3] * v for i in range(3))
         lift = mid * 0.55 + dim * 0.45
-        soft = np.where((f.y < 14.4) & (np.abs(f.x) < 1.0), 0.6, 1.0)            # a gentler halo under the laptop
+        soft = np.where((f.side == 'front') & (f.y < 14.4) & (np.abs(u) < 1.0), 0.6, 1.0)   # gentler by the buckle
         for lo, hi, share, shine in ((0.42, 0.66, 0.2, 0.0), (0.2, 0.42, 0.46, 0.3), (0.0, 0.2, 0.74, 0.62)):
             ring = (over > lo) & (over <= hi) & (out[..., :3].max(axis=2) < 170)      # never dim the laptop
             out[ring, :3] = out[ring, :3] * (1 - share * soft[ring, None]) + lift[ring] * share * soft[ring, None]
@@ -184,7 +205,7 @@ def linked(paint, side='front', bolts=None):
                 glow[ring, :3], glow[ring, 3] = lift[ring] * shine * soft[ring, None], 255
         core = over <= 0
         out[core, :3] = (mid * 0.75 + hot * 0.25)[core]
-        live = np.sin(f.y * 5.3 + f.x * 3.1) + np.sin(f.y * 2.1 - f.x * 6.7)     # the current surges along the line
+        live = np.sin(f.y * 5.3 + u * 3.1) + np.sin(f.y * 2.1 - u * 6.7)     # the current surges along the line
         out[core, :3] *= np.where(live > 0.8, 1.14, np.where(live < -0.8, 0.8, 1.0))[core, None]
         wide = np.pad(deep, 1, constant_values=1e9)
         row_best = (deep <= wide[1:-1, :-2]) & (deep < wide[1:-1, 2:])
@@ -221,7 +242,7 @@ def art(box, u0, u1, y0, y1, sides=None, edge=(1.12, 0.9), ppu=ART_PPU, shine=Tr
             grain = speckle(f, 1.0)
             out = TONES[tones[rows, cols]] * (np.where(grain > 0.45, 1.06, np.where(grain < -0.45, 0.94, 1.0)) * stone(f))[..., None]
             bolt_ = on[rows, cols]
-            if not (quiet and f.side in ('front', 'back' if quiet == 'both' else 'front')):   # lit by `linked` instead
+            if f.side not in (('front',) if quiet is True else quiet or ()):   # those are lit by `linked` instead
                 current(f, out, bolt_)
         if edge and f.h > 3:                                   # a lit top lip and a dark foot: crisp slabs
             out[0] *= edge[0]
@@ -309,24 +330,50 @@ def unprinted(paint):
     return pix(fn)
 
 
-def stamped(paint):
-    """The laptop goes on last, so the lightning can touch its base but never blur its shape."""
+def belt():
+    """The belt in the suit's own language: black stone between two violet rails, with a current zigzagging from
+    each hip into the buckle, violet at the hips and blue where it arrives."""
     def fn(f):
-        out, glow = paint['fn'](f)
+        h, w = f.h, f.w
+        out = np.zeros((h, w, 4), np.float32)
+        out[..., :3] = tone(SUIT, lit(f, 1.6, 0.2) + speckle(f, 0.25))[..., :3] * DARK
+        out[..., 3] = 255
+        glow = np.zeros((h, w, 4), np.float32)
+        if f.side in ('top', 'bottom'):
+            return out, glow
+        out[0, :, :3], out[-1, :, :3] = (112, 46, 190), (60, 26, 116)                       # the rails
+        for i in range(w):
+            far = abs(i - (w - 1) / 2) / ((w - 1) / 2) if f.side in ('front', 'back') else 1.0
+            v = float(np.clip((far - 0.3) / 0.6, 0, 1))
+            colour = BOLT[1] * (1 - v) + BOLT[4] * v
+            step = int(abs(i - (w - 1) / 2))
+            row = 1 + (0, 0, 1, 2, 2, 1)[step % 6] if h > 4 else 1                          # long, jagged steps
+            bright = colour * 0.55 + (BOLT[2] * (1 - v) + BOLT[5] * v) * 0.45
+            out[row, i, :3] = bright
+            glow[row, i] = tuple(bright) + (255,)
+        return out, glow
+    return pix(fn)
+
+
+def buckle():
+    """The belt buckle: a violet frame like the badge's, round a dark face with the laptop lit on it."""
+    def fn(f):
+        h, w = f.h, f.w
+        out = np.zeros((h, w, 4), np.float32)
+        tint = np.linspace(0, 1, h)[:, None, None]
+        out[..., :3] = np.array((160, 80, 245)) * (1 - tint) + np.array((82, 36, 164)) * tint
+        out[..., 3] = 255
+        glow = out.copy()
         if f.side != 'front':
             return out, glow
-        left, top = (out.shape[1] - len(LAPTOP[0])) // 2, 8             # on his belly, under the lightning
-        screen = np.zeros(out.shape[:2], bool)
-        screen[top - 1:top + 3, left:left + len(LAPTOP[0])] = True              # bare stone round the screen
-        screen[top - 1, left + 2:left + 6] = False                              # where the middle bolt lands, glow and all
-        out[screen, :3], glow[screen] = TONES[1], 0
+        out[1:-1, 1:-1, :3], glow[1:-1, 1:-1] = (12, 10, 22), 0
         for j, (line, colour) in enumerate(zip(LAPTOP, LAPTOP_TONES)):
             for i, bit in enumerate(line):
                 if bit == '1':
-                    out[top + j, left + i, :3] = colour
-                    glow[top + j, left + i] = colour + (255,)
+                    out[1 + j, 1 + i, :3] = colour
+                    glow[1 + j, 1 + i] = colour + (255,)
         return out, glow
-    return dict(paint, fn=fn)
+    return pix(fn)
 
 
 # ------------------------------------------------------------------ the cape
@@ -587,9 +634,9 @@ def geek():
     back = art(BACK, -6, 6, 12, 24, sides=FLANK)
     bare = art(TORSO, -6, 6, 12, 24, sides=FLANK, quiet=True)
     body = [C(-6, 18, -3, 12, 6, 6, chest, front=emblem(linked(bare)), back=back),
-            C(-5, 12, -2.75, 10, 6, 5.5, chest, front=stamped(linked(unprinted(bare))), back=back),
-            C(-5.2, 11.9, -2.95, 10.4, 1.4, 5.9, band('46454f', 2.3)),      # belt: dark grey, so it reads against the suit
-            C(-4 / 3, 11.75, -3.2, 8 / 3, 1.7, 0.45, band(METAL))]       # the buckle: exactly as wide as the laptop
+            C(-5, 12, -2.75, 10, 6, 5.5, chest, front=linked(unprinted(bare)), back=back),
+            C(-5.2, 11.75, -2.95, 10.4, 1.7, 5.9, belt()),                    # belt: black stone, violet rails, a live current
+            C(-5 / 3, 11.6, -3.25, 10 / 3, 2.0, 0.5, buckle())]   # the buckle carries the laptop
     black = plate(SUIT, 1.3)                                 # the yoke over the shoulders, black like the suit
     for x, inner in ((-6.45, -6.1), (4.75, 4.75)):          # the draped collar, stopping short of the badge's edges
         body += [C(x, 22.6, -3.45, 1.7, 1.8, 6.9, black), C(inner, 21.7, -3.35, 1.35, 0.9, 6.7, black)]
@@ -605,7 +652,9 @@ def geek():
         u0, u1 = (-12.0, -6.0) if sx < 0 else (6.0, 12.0)
         front = (552, 313, 662, 640)                   # both arms: the sheet's right has the gadget painted on
         flank = ((1421, 343, 1504, 642), -3.0, 3.0)
-        sleeve = linked(linked(art(front, u0, u1, 11, 24, sides=flank, quiet='both')), 'back', BACK_BOLTS)
+        wired = lambda paint: limb(paint, BOLTS, BACK_BOLTS, ARM_SIDE)
+        every = ('front', 'back', 'left', 'right')
+        sleeve = wired(art(front, u0, u1, 11, 24, sides=flank, quiet=every))
         cx = sx * 9.0
         stone = (505, 690, 618, 760)
         up = [C(at(6, 6), 18, -3, 6, 6, 6, sleeve, inflate=0.25),
@@ -617,9 +666,9 @@ def geek():
                 art(stone, sx * 7.0 - (5.2 if sx < 0 else 0), sx * 7.0 + (0 if sx < 0 else 5.2), 25.0, 26.1)),
               C(at(8.9, 1.3), 23.2, -4.15, 1.3, 1.3, 0.45, pix(q.gem))]
         low = [C(at(6.25, 5.5), 14, -2.75, 5.5, 4, 5.5, sleeve),
-               C(at(6.0, 6), 14.0, -3.0, 6, 1.0, 6, art((505, 768, 618, 786), u0, u1, 14, 15, shine=False)),
+               C(at(6.0, 6), 14.0, -3.0, 6, 1.0, 6, wired(art((505, 768, 618, 786), u0, u1, 14, 15, shine=False))),
                C(at(6.4, 5.2), 11, -2.6, 5.2, 3, 5.2, dict(pix(fist, q.LIKENESS_PPU), exact=True)),  # no shadow from the cuff
-               C(at(6.15, 5.7), 16.9, -2.95, 5.7, 0.9, 5.9, linked(linked(art((505, 735, 618, 758), u0, u1, 16.9, 17.8, quiet='both')), 'back', BACK_BOLTS))]
+               C(at(6.15, 5.7), 16.9, -2.95, 5.7, 0.9, 5.9, wired(art((505, 735, 618, 758), u0, u1, 16.9, 17.8, quiet=every)))]
         arms.append(P(f'{side}_arm', (sx * 7, 22, 0), up, [P(f'{side}_forearm', (cx, 18, 0), low)]))
 
     parts = [P('body', (0, 12, 0), body, [_head()] + arms + [cape_])]
@@ -631,12 +680,14 @@ def geek():
         front = (36, 688, 182, 898) if sx < 0 else (252, 688, 398, 898)
         rear = (705, 690, 840, 896) if sx < 0 else (931, 690, 1058, 896)
         foot = (24, 927, 186, 990) if sx < 0 else (249, 927, 423, 990)
-        trousers, behind = art(front, u0, u1, 2, 12), art(rear, u0, u1, 2, 12)
+        shins = ('front', 'left', 'right')
+        striped = lambda paint: limb(paint, _leg_front(sx), side=LEG_SIDE)
+        trousers, behind = striped(art(front, u0, u1, 2, 12, quiet=shins)), art(rear, u0, u1, 2, 12)
         shoe = art(foot, u0 - 0.3, u1 + 0.3, 0, 2.5, sides=(foot, -3.75, 3.1))
         up = [C(at(0.1, 5), 6, -2.5, 5, 6, 5, trousers, back=behind)]
         low = [C(at(0.15, 4.9), 2, -2.45, 4.9, 4, 4.9, trousers, back=behind),
-               C(at(0.55, 4.1), 4.6, -3.2, 4.1, 2.2, 1.0, art((100, 775, 172, 822), u0, u1, 4.6, 6.8)),  # knee
-               C(at(0.0, 5.3), 2.5, -2.75, 5.3, 0.8, 5.5, art((505, 768, 618, 786), u0, u1, 2.5, 3.3, shine=False)),
+               C(at(0.55, 4.1), 4.6, -3.2, 4.1, 2.2, 1.0, striped(art((100, 775, 172, 822), u0, u1, 4.6, 6.8, quiet=shins))),  # knee
+               C(at(0.0, 5.3), 2.5, -2.75, 5.3, 0.8, 5.5, striped(art((505, 768, 618, 786), u0, u1, 2.5, 3.3, shine=False))),
                C(at(0.0, 5.3), 0.6, -3.5, 5.3, 1.9, 6.4, shoe),                                           # boot
                C(at(0.0, 5.35), 0, -3.75, 5.35, 0.7, 6.8, plate(PLATE, 2.0)),                             # sole
                C(at(4.95, 0.7), 1.0, -1.0, 0.7, 1.3, 1.3, pix(q.gem))]                       # a stone at the ankle
