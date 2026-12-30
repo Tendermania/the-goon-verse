@@ -177,52 +177,43 @@ def _jag(at, seed):
     return np.interp(at, knots, kinks)
 
 
-CELL = 3                                      # lightning pixels per model unit: the suit's own grid
-U0, U1, Y0, Y1 = -16, 16, 0, 28
 _DRAWN = {}
 
 
-def _path(r0, c0, r1, c1):
-    """An unbroken run of cells from one to the next, never touching only at a corner."""
-    cells = [(r0, c0)]
-    n = max(abs(r1 - r0), abs(c1 - c0))
-    for i in range(1, n + 1):
-        r = r0 + int(np.floor((r1 - r0) * i / n + 0.5))
-        c = c0 + int(np.floor((c1 - c0) * i / n + 0.5))
-        if r != cells[-1][0] and c != cells[-1][1]:
-            cells.append((r, cells[-1][1]))
-        cells.append((r, c))
-    return cells
+THICK = 0.21                                  # half the width of an ordinary bolt, in model units
 
 
-def _lattice(bolts, front):
-    """All of one set of bolts stamped once on a single grid that every piece of armor reads from, with one square
-    brush, so a line keeps its width and crosses from plate to plate without shifting. Returns, per cell, how far
-    it is outside the line (in cells), whether it is the white thread, and the colour mix."""
+def _segments(bolts, front):
+    """One set of bolts as short straight pieces with their kinks in: start, step, half width, colour mix."""
     key = (id(bolts), front)
     if key not in _DRAWN:
-        shape = ((Y1 - Y0) * CELL, (U1 - U0) * CELL)
-        thread, core, mix = np.zeros(shape, bool), np.zeros(shape, bool), np.zeros(shape)
+        rows = []
         for points, stops, half in bolts:
-            wide = 2 if half <= 0.21 else 3                                               # the arc by the badge
             pts = np.array(points, float)
             line = []
             for a, b in zip(pts, pts[1:]):
-                line.extend(np.linspace(a, b, max(2, int(np.hypot(*(b - a)) / 0.9) + 1), endpoint=False))
+                line.extend(np.linspace(a, b, max(2, int(np.hypot(*(b - a)) / 0.3) + 1), endpoint=False))
             px, py = np.array(line + [pts[-1]]).T
             calm = np.where(front & (py < 14.2) & (np.abs(px) < 1.3), 0.0, 1.0)          # hold the buckle end
             qx, qy = px + _jag(py, 1) * 0.3 * calm, py + _jag(px + 20.0, 2) * 0.18 * calm
-            cols = np.floor((qx - U0) * CELL).astype(int)
-            rows = np.floor((Y1 - qy) * CELL).astype(int)
+            v = np.clip(0.5 + px / 3.0, 0, 1) if stops is None else np.interp(py, *np.array(stops, float).T)
+            wide = THICK if half <= 0.21 else THICK * 1.35                                # the arc by the badge
             for i in range(len(px) - 1):
-                v = np.clip(0.5 + px[i] / 3.0, 0, 1) if stops is None else np.interp(py[i], *np.array(stops, float).T)
-                for r, c in _path(rows[i], cols[i], rows[i + 1], cols[i + 1]):
-                    thread[r, c] = True
-                    core[r:r + wide, c:c + wide] = True
-                    mix[r:r + wide, c:c + wide] = v
-        away, near = ndimage.distance_transform_edt(~core, return_indices=True)
-        _DRAWN[key] = away, thread, mix[near[0], near[1]]
+                rows.append((qx[i], qy[i], qx[i + 1] - qx[i], qy[i + 1] - qy[i], wide, v[i]))
+        _DRAWN[key] = np.array(rows).T
     return _DRAWN[key]
+
+
+def _measure(bolts, front, u, y):
+    """For every texel, from where it really sits on the model: how far outside the nearest bolt it is, how far
+    from that bolt's middle, and its colour mix. No grid in between, so plates agree at every seam."""
+    ax, ay, dx, dy, wide, v = _segments(bolts, front)
+    px, py = u.reshape(-1, 1), y.reshape(-1, 1)
+    t = np.clip(((px - ax) * dx + (py - ay) * dy) / np.maximum(dx * dx + dy * dy, 1e-9), 0, 1)
+    d = np.hypot(px - ax - t * dx, py - ay - t * dy)
+    near = np.argmin(d - wide, axis=1)
+    at = np.arange(len(near))
+    return (d - wide)[at, near].reshape(u.shape), d.min(axis=1).reshape(u.shape), v[near].reshape(u.shape)
 
 
 def linked(paint, faces=('front',), bolts=None):
@@ -246,16 +237,14 @@ def linked(paint, faces=('front',), bolts=None):
                 for at, o, s in zip((f.x, f.y, f.z), f.cube.o, f.cube.s)]
         y = true[1]
         u = true[2] if f.side in ('left', 'right') else true[0]
-        dist, white, mix = _lattice(lines[f.side], f.side == 'front')
-        cols = np.clip(np.floor((u - U0) * CELL).astype(int), 0, dist.shape[1] - 1)
-        rows = np.clip(np.floor((Y1 - y) * CELL).astype(int), 0, dist.shape[0] - 1)
-        away, thread, v = dist[rows, cols], white[rows, cols], mix[rows, cols][..., None]
+        away, middle, v = _measure(lines[f.side], f.side == 'front', u, y)
+        thread, v = middle <= 0.1, v[..., None]
         buried = y < 2.9                              # behind the ankle strap and boot: nothing to leak out
         away, thread = np.where(buried, 99.0, away), thread & ~buried
         core = away <= 0
         dim, mid, hot = (BOLT[i] * (1 - v) + BOLT[i + 3] * v for i in range(3))
         lift = mid * 0.55 + dim * 0.45
-        for lo, hi, share, shine in ((2.1, 2.9, 0.2, 0.0), (1.1, 2.1, 0.46, 0.3), (0.0, 1.1, 0.74, 0.62)):
+        for lo, hi, share, shine in ((0.36, 0.54, 0.18, 0.0), (0.18, 0.36, 0.42, 0.26), (0.0, 0.18, 0.66, 0.55)):
             ring = (away > lo) & (away <= hi) & (out[..., :3].max(axis=2) < 170)    # never dim the laptop
             out[ring, :3] = out[ring, :3] * (1 - share) + lift[ring] * share
             if shine:                                   # the halo lights up in the dark too, so it reads as glow
