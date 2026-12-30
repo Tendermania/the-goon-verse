@@ -11,7 +11,7 @@ import stalker_art
 from models import C, P
 from stalker_art import PPU, pix, tone, lit, rim, speckle, rgba, _separate, _neighbours
 
-SUIT, PLATE, CAPE, METAL, BADGE = '24232b', '3d3c46', '3c137e', '6e6d78', '0f0d18'
+SUIT, PLATE, CAPE, METAL, BADGE = '212333', '363a56', '3c137e', '6e6d78', '0f0d18'
 BLUE, VIOLET = np.array((54, 150, 255), np.float32), np.array((140, 60, 236), np.float32)
 SHIFT = 7                                   # his head sits this much lower than it does in quest_art's numbers
 
@@ -48,7 +48,7 @@ def _lights(out):
 
 # MurphyQuest paints in a few flat tones; so does the suit: deep gap, plate, raised plate, lit bevel
 DARK = 0.6                                   # how deep the whole stone suit sits; the grain scales with it
-TONES = np.array(((19, 19, 26), (28, 27, 37), (41, 40, 54), (63, 61, 82)), np.float32) * DARK     # close steps: darks blend
+TONES = np.array(((17, 19, 34), (25, 27, 49), (36, 40, 71), (56, 61, 106)), np.float32) * DARK     # close steps: darks blend
 BOLT = np.array(((24, 70, 170), (46, 150, 255), (150, 226, 255), (58, 24, 130), (146, 62, 240), (214, 160, 255)),
                 np.float32)                                # dim, lit and hot, in blue then violet
 
@@ -284,7 +284,7 @@ def linked(paint, faces=('front',), bolts=None):
         lift = mid * 0.55 + dim * 0.45
         bu, by = ((np.floor(a * CELL) + 0.5) / CELL for a in (u, y))         # whole pixels only
         grain = np.clip(out[..., :3].mean(axis=2) / 14.0, 0.7, 1.35)[..., None]       # the stone under the glow
-        for lo, hi, share, shine in ((2.5, 3.6, 0.08, 0.0), (1.5, 2.5, 0.2, 0.1), (0.0, 1.5, 0.45, 0.3)):
+        for lo, hi, share, shine in ((2.5, 3.6, 0.06, 0.0), (1.5, 2.5, 0.16, 0.1), (0.0, 1.5, 0.4, 0.3)):
             ring = (away > lo) & (away <= hi) & (out[..., :3].max(axis=2) < 170)    # never dim the laptop
             out[ring, :3] = out[ring, :3] * (1 - share) + (lift * grain)[ring] * share
             if shine:                                   # the halo lights up in the dark too, so it reads as glow
@@ -292,8 +292,8 @@ def linked(paint, faces=('front',), bolts=None):
         roll = np.mod(np.sin(bu * 12.9898 + by * 78.233) * 43758.5453, 1.0)   # each pixel its own strength
         flare = np.sin(by * 3.1 + bu * 1.7)                                   # and slow swells along the bolt
         power = roll * 0.65 + (flare + 1) * 0.175
-        for least, colour in ((0.0, mid * 0.45 + hot * 0.55), (0.35, mid * 0.3 + hot * 0.7),
-                              (0.68, mid * 0.12 + hot * 0.88)):                     # close tones, no white flecks
+        for least, colour in ((0.0, mid * 0.75 + hot * 0.25), (0.22, mid * 0.4 + hot * 0.6), (0.42, hot),
+                              (0.66, hot * 0.6 + 255 * 0.4), (0.86, hot * 0.2 + 255 * 0.8)):
             now = core & (power >= least)
             out[now, :3] = colour[now]
         glow[core, :3], glow[core, 3] = out[core, :3], 255
@@ -319,6 +319,8 @@ def art(box, u0, u1, y0, y1, sides=None, edge=(1.12, 0.9), ppu=ART_PPU, shine=Tr
         if not shine:
             out = _crop(b, wide, high)[rows, cols].copy()
             out = np.where(out.mean(axis=2, keepdims=True) < 30, out * 0.5 + TONES[1] / DARK * 0.5, out) * stone(f)[..., None] * DARK
+            grey = (out.max(axis=2) - out.min(axis=2) < 22)[..., None]               # bare stone only
+            out = np.where(grey, out * np.array((0.9, 0.96, 1.27), np.float32), out)
         else:
             tones, on, violet = _plates(b, wide, high)
             grain = speckle(f, 1.0)

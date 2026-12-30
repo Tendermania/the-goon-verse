@@ -426,6 +426,8 @@ def build(name):
                 glow[y0:y0 + ph, x0:x0 + pw] = mat.pop('_glow')
             if c.glow:
                 glow[y0:y0 + ph, x0:x0 + pw] = arr(pw, ph, c.glow)
+    if name == 'geek_squad':
+        glow[..., :3] *= 0.1             # the game adds the glow on top of the armour: full strength washes it out
     return parts, anims, width, height, img(atlas), (img(glow) if glow.any() else None)
 
 
@@ -602,7 +604,7 @@ def render(parts, tex, glow, tw, th, yaw, size=(420, 520), pose=None):
             col = sample[..., :3] * light[side]
             if glow_a is not None:
                 g = glow_a[ty, tx]
-                col = np.where(g[..., 3:] > 0, g[..., :3], col)
+                col = np.minimum(col + g[..., :3] * (g[..., 3:] / 255), 255)      # as in game: the eyes layer adds its light
             sub_z = zbuf[y0:y1 + 1, x0:x1 + 1]
             vis = inside & (z < sub_z) & (sample[..., 3] > 20)
             alpha = sample[..., 3:] / 255
