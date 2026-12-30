@@ -176,64 +176,61 @@ def _jag(at, seed):
     return np.interp(at, knots, kinks)
 
 
-def _pixels(r0, c0, r1, c1):
-    """An unbroken one-pixel line from (r0, c0) to (r1, c1)."""
-    n = int(np.ceil(max(abs(r1 - r0), abs(c1 - c0), 1)))
-    return [(int(np.floor(r0 + (r1 - r0) * i / n + 0.5)), int(np.floor(c0 + (c1 - c0) * i / n + 0.5))) for i in range(n + 1)]
+CELL = 3                                      # lightning pixels per model unit: the suit's own grid
+U0, U1, Y0, Y1 = -16, 16, 0, 28
+_DRAWN = {}
+
+
+def _lattice(bolts, front):
+    """All of one set of bolts drawn once on a single grid that every piece of armor reads from, so a line crosses
+    from plate to plate without shifting. Returns, per cell, how far it is outside the line (in cells), how far
+    inside the white thread, and the colour mix."""
+    key = (id(bolts), front)
+    if key not in _DRAWN:
+        cy, cx = np.mgrid[0:(Y1 - Y0) * CELL, 0:(U1 - U0) * CELL] + 0.5
+        cx, cy = cx / CELL + U0, Y1 - cy / CELL
+        out_, thread, mix = np.full(cx.shape, 99.0), np.zeros(cx.shape, bool), np.zeros(cx.shape)
+        for points, stops, half in bolts:
+            pts = np.array(points, float)
+            line = []
+            for a, b in zip(pts, pts[1:]):
+                line.extend(np.linspace(a, b, max(2, int(np.hypot(*(b - a)) / 0.3) + 1), endpoint=False))
+            px, py = np.array(line + [pts[-1]]).T
+            calm = np.where(front & (py < 14.2) & (np.abs(px) < 1.3), 0.0, 1.0)          # hold the buckle end
+            qx, qy = px + _jag(py, 1) * 0.3 * calm, py + _jag(px + 20.0, 2) * 0.18 * calm
+            radius = 0.95 * half / 0.21                                                   # in cells
+            for i in range(len(px) - 1):
+                ax, ay, dx, dy = qx[i], qy[i], qx[i + 1] - qx[i], qy[i + 1] - qy[i]
+                t = np.clip(((cx - ax) * dx + (cy - ay) * dy) / max(dx * dx + dy * dy, 1e-9), 0, 1)
+                d = np.hypot(cx - ax - t * dx, cy - ay - t * dy) * CELL
+                nearer = d - radius < out_
+                out_[nearer] = (d - radius)[nearer]
+                thread |= d <= 0.6
+                v = np.clip(0.5 + px[i] / 3.0, 0, 1) if stops is None else np.interp(py[i], *np.array(stops, float).T)
+                mix[nearer] = v
+        _DRAWN[key] = out_, thread, mix
+    return _DRAWN[key]
 
 
 def linked(paint, faces=('front',), bolts=None):
-    """The painter with the lightning drawn over it pixel by pixel, one brush for every line: a white thread, one
-    pixel of colour beside it, and the same two-step glow all round."""
+    """The painter with the lightning over it: a white thread, colour round it and a soft glow, one brush for all."""
     def fn(f):
         out, glow = paint['fn'](f)
         if f.side not in faces:
             return out, glow
         u = f.z if f.side in ('left', 'right') else f.x
-        h, w = f.x.shape
-        if h < 2 or w < 2:
-            return out, glow
         out = out.copy()
-        glow = np.zeros((h, w, 4), np.float32) if glow is None else glow.copy()
-        u0, du = u[0, 0], u[0, 1] - u[0, 0]
-        y0, dy = f.y[0, 0], f.y[1, 0] - f.y[0, 0]
-        thread, body = np.zeros((h, w), bool), np.zeros((h, w), bool)
-        tone_ = np.zeros((h + 2, w + 2))
-        steps = []
-        for points, stops, _ in (BOLTS if bolts is None else bolts):
-            pts = np.array(points, float)
-            last = None                                 # the pixel drawn before, along the whole line
-            for a, b in zip(pts, pts[1:]):
-                n = max(2, int(np.hypot(*(b - a)) / 0.45) + 1)
-                px, py = np.linspace(a[0], b[0], n), np.linspace(a[1], b[1], n)
-                calm = np.where((f.side == 'front') & (py < 14.2) & (np.abs(px) < 1.3), 0.0, 1.0)   # hold the buckle end
-                qx, qy = px + _jag(py, 1) * 0.3 * calm, py + _jag(px + 20.0, 2) * 0.18 * calm
-                cols, rows = (qx - u0) / du, (qy - y0) / dy
-                for i in range(n - 1):
-                    steep = abs(rows[i + 1] - rows[i]) >= abs(cols[i + 1] - cols[i])
-                    for r, c in _pixels(rows[i], cols[i], rows[i + 1], cols[i + 1]):
-                        v = np.clip(0.5 + px[i] / 3.0, 0, 1) if stops is None else np.interp(py[i], *np.array(stops, float).T)
-                        if last and abs(r - last[0]) == 1 and abs(c - last[1]) == 1:     # a corner-to-corner step
-                            steps.append((last, (r, c), v))
-                        last = (r, c)
-                        for k, (rr, cc) in enumerate(((r, c), (r, c + 1) if steep else (r + 1, c))):
-                            if 0 <= rr < h and 0 <= cc < w:
-                                (thread if k == 0 else body)[rr, cc] = True
-                                tone_[rr, cc] = v
-        for (r0, c0), (r1, c1), v in steps:             # a notch, where neither corner got painted, is filled
-            corners = [(rr, cc) for rr, cc in ((r0, c1), (r1, c0)) if 0 <= rr < h and 0 <= cc < w]
-            if corners and not any(thread[x] or body[x] for x in corners):
-                body[corners[0]], tone_[corners[0]] = True, v
-        core = thread | body
-        if not core.any():
-            return out, glow
-        # every pixel of the halo takes the colour of the line nearest to it
-        near = ndimage.distance_transform_edt(~core, return_distances=False, return_indices=True)
-        v = tone_[:h, :w][near[0], near[1]][..., None]
+        glow = np.zeros(out.shape[:2] + (4,), np.float32) if glow is None else glow.copy()
+        dist, white, mix = _lattice(BOLTS if bolts is None else bolts, f.side == 'front')
+        cols = np.clip(np.floor((u - U0) * CELL).astype(int), 0, dist.shape[1] - 1)
+        rows = np.clip(np.floor((Y1 - f.y) * CELL).astype(int), 0, dist.shape[0] - 1)
+        away, thread, v = dist[rows, cols], white[rows, cols], mix[rows, cols][..., None]
+        buried = f.y < 2.9                              # behind the ankle strap and boot: nothing to leak out
+        away, thread = np.where(buried, 99.0, away), thread & ~buried
+        core = away <= 0
         dim, mid, hot = (BOLT[i] * (1 - v) + BOLT[i + 3] * v for i in range(3))
         lift = mid * 0.55 + dim * 0.45
-        away = np.where(core, 0.0, ndimage.distance_transform_edt(~core))
-        for lo, hi, share, shine in ((2.3, 3.0, 0.2, 0.0), (1.2, 2.3, 0.46, 0.3), (0.0, 1.2, 0.74, 0.62)):
+        for lo, hi, share, shine in ((1.7, 2.4, 0.2, 0.0), (0.9, 1.7, 0.46, 0.3), (0.0, 0.9, 0.74, 0.62)):
             ring = (away > lo) & (away <= hi) & (out[..., :3].max(axis=2) < 170)    # never dim the laptop
             out[ring, :3] = out[ring, :3] * (1 - share) + lift[ring] * share
             if shine:                                   # the halo lights up in the dark too, so it reads as glow
@@ -722,7 +719,7 @@ def geek():
                C(at(0.0, 5.3), 2.5, -2.75, 5.3, 0.8, 5.5, art((505, 768, 618, 786), u0, u1, 2.5, 3.3, shine=False)),
                C(at(0.0, 5.3), 0.6, -3.5, 5.3, 1.9, 6.4, shoe),                                           # boot
                C(at(0.0, 5.35), 0, -3.75, 5.35, 0.7, 6.8, plate(PLATE, 2.0)),                             # sole
-               C(at(4.95, 0.7), 1.0, -1.0, 0.7, 1.3, 1.3, pix(q.gem))]                       # a stone at the ankle
+               ]
         parts.append(P(f'{side}_leg', (cx, 12, 0), up, [P(f'{side}_shin', (cx, 6, 0), low)]))
     _separate(parts)
     _neighbours(parts)
