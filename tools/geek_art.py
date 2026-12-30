@@ -199,8 +199,10 @@ def linked(paint, faces=('front',), bolts=None):
         y0, dy = f.y[0, 0], f.y[1, 0] - f.y[0, 0]
         thread, body = np.zeros((h, w), bool), np.zeros((h, w), bool)
         tone_ = np.zeros((h + 2, w + 2))
+        steps = []
         for points, stops, _ in (BOLTS if bolts is None else bolts):
             pts = np.array(points, float)
+            last = None                                 # the pixel drawn before, along the whole line
             for a, b in zip(pts, pts[1:]):
                 n = max(2, int(np.hypot(*(b - a)) / 0.45) + 1)
                 px, py = np.linspace(a[0], b[0], n), np.linspace(a[1], b[1], n)
@@ -211,10 +213,17 @@ def linked(paint, faces=('front',), bolts=None):
                     steep = abs(rows[i + 1] - rows[i]) >= abs(cols[i + 1] - cols[i])
                     for r, c in _pixels(rows[i], cols[i], rows[i + 1], cols[i + 1]):
                         v = np.clip(0.5 + px[i] / 3.0, 0, 1) if stops is None else np.interp(py[i], *np.array(stops, float).T)
+                        if last and abs(r - last[0]) == 1 and abs(c - last[1]) == 1:     # a corner-to-corner step
+                            steps.append((last, (r, c), v))
+                        last = (r, c)
                         for k, (rr, cc) in enumerate(((r, c), (r, c + 1) if steep else (r + 1, c))):
                             if 0 <= rr < h and 0 <= cc < w:
                                 (thread if k == 0 else body)[rr, cc] = True
                                 tone_[rr, cc] = v
+        for (r0, c0), (r1, c1), v in steps:             # a notch, where neither corner got painted, is filled
+            corners = [(rr, cc) for rr, cc in ((r0, c1), (r1, c0)) if 0 <= rr < h and 0 <= cc < w]
+            if corners and not any(thread[x] or body[x] for x in corners):
+                body[corners[0]], tone_[corners[0]] = True, v
         core = thread | body
         if not core.any():
             return out, glow
@@ -223,15 +232,18 @@ def linked(paint, faces=('front',), bolts=None):
         v = tone_[:h, :w][near[0], near[1]][..., None]
         dim, mid, hot = (BOLT[i] * (1 - v) + BOLT[i + 3] * v for i in range(3))
         lift = mid * 0.55 + dim * 0.45
-        first = ndimage.binary_dilation(core) & ~core
-        second = ndimage.binary_dilation(core, iterations=2) & ~core & ~first
-        for ring, share, shine in ((second, 0.22, 0.0), (first, 0.55, 0.4)):
-            ring = ring & (out[..., :3].max(axis=2) < 170)                          # never dim the laptop
+        away = np.where(core, 0.0, ndimage.distance_transform_edt(~core))
+        for lo, hi, share, shine in ((2.3, 3.0, 0.2, 0.0), (1.2, 2.3, 0.46, 0.3), (0.0, 1.2, 0.74, 0.62)):
+            ring = (away > lo) & (away <= hi) & (out[..., :3].max(axis=2) < 170)    # never dim the laptop
             out[ring, :3] = out[ring, :3] * (1 - share) + lift[ring] * share
-            if shine:
+            if shine:                                   # the halo lights up in the dark too, so it reads as glow
                 glow[ring, :3], glow[ring, 3] = lift[ring] * shine, 255
-        out[body, :3] = (mid * 0.8 + hot * 0.2)[body]
+        out[core, :3] = (mid * 0.75 + hot * 0.25)[core]
+        live = np.sin(f.y * 5.3 + u * 3.1) + np.sin(f.y * 2.1 - u * 6.7)         # the current surges along the line
+        out[core, :3] *= np.where(live > 0.8, 1.14, np.where(live < -0.8, 0.8, 1.0))[core, None]
         out[thread, :3] = (hot * 0.6 + 255 * 0.4)[thread]
+        node = core & (live > 1.45)                     # and sparks where it surges hardest
+        out[node, :3] = (hot * 0.4 + 255 * 0.6)[node]
         glow[core, :3], glow[core, 3] = out[core, :3], 255
         out[..., :3] = np.clip(out[..., :3], 0, 255)
         return out, glow
@@ -703,9 +715,7 @@ def geek():
         every_side = ('front', 'back', 'left', 'right')
         trousers = striped(art(front, u0, u1, 2, 12, quiet=shins))
         behind = limb(art(rear, u0, u1, 2, 12, quiet=every_side), back=_leg_front(sx))
-        boot = lambda m: ((((m * 2.6, 2.9), (m * 2.9, 1.9), (m * 2.5, 0.8)), ((0.8, 1), (2.6, 0)), 0.21),)
-        toe = ((((0.0, 2.9), (0.4, 1.9), (0.0, 0.8)), ((0.8, 1), (2.6, 0)), 0.21),)
-        shoe = limb(art(foot, u0 - 0.3, u1 + 0.3, 0, 2.5, sides=(foot, -3.75, 3.1), quiet=every_side), boot(sx), boot(sx), toe)
+        shoe = art(foot, u0 - 0.3, u1 + 0.3, 0, 2.5, sides=(foot, -3.75, 3.1), quiet=every_side)   # plain boots, no current
         up = [C(at(0.1, 5), 6, -2.5, 5, 6, 5, trousers, back=behind)]
         low = [C(at(0.15, 4.9), 2, -2.45, 4.9, 4, 4.9, trousers, back=behind),
                C(at(0.55, 4.1), 4.6, -3.2, 4.1, 2.2, 1.0, striped(art((100, 775, 172, 822), u0, u1, 4.6, 6.8, quiet=every_side))),  # knee
