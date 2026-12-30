@@ -284,7 +284,7 @@ def linked(paint, faces=('front',), bolts=None):
         lift = mid * 0.55 + dim * 0.45
         bu, by = ((np.floor(a * CELL) + 0.5) / CELL for a in (u, y))         # whole pixels only
         grain = np.clip(out[..., :3].mean(axis=2) / 14.0, 0.7, 1.35)[..., None]       # the stone under the glow
-        for lo, hi, share, shine in ((2.5, 3.6, 0.06, 0.0), (1.5, 2.5, 0.16, 0.1), (0.0, 1.5, 0.4, 0.3)):
+        for lo, hi, share, shine in ((2.5, 3.6, 0.05, 0.0), (1.5, 2.5, 0.13, 0.08), (0.0, 1.5, 0.32, 0.22)):
             ring = (away > lo) & (away <= hi) & (out[..., :3].max(axis=2) < 170)    # never dim the laptop
             out[ring, :3] = out[ring, :3] * (1 - share) + (lift * grain)[ring] * share
             if shine:                                   # the halo lights up in the dark too, so it reads as glow
@@ -292,10 +292,12 @@ def linked(paint, faces=('front',), bolts=None):
         roll = np.mod(np.sin(bu * 12.9898 + by * 78.233) * 43758.5453, 1.0)   # each pixel its own strength
         flare = np.sin(by * 3.1 + bu * 1.7)                                   # and slow swells along the bolt
         power = roll * 0.65 + (flare + 1) * 0.175
+        under = out[..., :3].copy()
         for least, colour in ((0.0, mid * 0.75 + hot * 0.25), (0.22, mid * 0.4 + hot * 0.6), (0.42, hot),
                               (0.66, hot * 0.6 + 255 * 0.4), (0.86, hot * 0.2 + 255 * 0.8)):
             now = core & (power >= least)
             out[now, :3] = colour[now]
+        out[core, :3] = out[core, :3] * 0.76 + under[core] * 0.24             # a little see-through, same grain
         glow[core, :3], glow[core, 3] = out[core, :3], 255
         out[..., :3] = np.clip(out[..., :3], 0, 255)
         return out, glow
