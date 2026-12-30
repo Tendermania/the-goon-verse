@@ -171,61 +171,69 @@ def limb(paint, front=None, back=None, side=None):
 
 def _jag(at, seed):
     """Sharp, irregular kinks between -1 and 1 along an axis, the same every build."""
-    knots = np.arange(0.0, 44.0, 0.65)
-    kinks = np.random.default_rng(seed).uniform(0.35, 1.0, knots.size) * np.where(np.arange(knots.size) % 2, 1, -1)
+    knots = np.arange(0.0, 44.0, 0.9)
+    kinks = np.random.default_rng(seed).uniform(0.4, 1.0, knots.size) * np.where(np.arange(knots.size) % 2, 1, -1)
     return np.interp(at, knots, kinks)
 
 
+def _pixels(r0, c0, r1, c1):
+    """An unbroken one-pixel line from (r0, c0) to (r1, c1)."""
+    n = int(np.ceil(max(abs(r1 - r0), abs(c1 - c0), 1)))
+    return [(int(np.floor(r0 + (r1 - r0) * i / n + 0.5)), int(np.floor(c0 + (c1 - c0) * i / n + 0.5))) for i in range(n + 1)]
+
+
 def linked(paint, faces=('front',), bolts=None):
-    """The painter with the lightning laid over its front in one pass: a line's glow can never cut another line."""
+    """The painter with the lightning drawn over it pixel by pixel, one brush for every line: a white thread, one
+    pixel of colour beside it, and the same two-step glow all round."""
     def fn(f):
         out, glow = paint['fn'](f)
         if f.side not in faces:
             return out, glow
         u = f.z if f.side in ('left', 'right') else f.x
+        h, w = f.x.shape
+        if h < 2 or w < 2:
+            return out, glow
         out = out.copy()
-        glow = np.zeros(out.shape[:2] + (4,), np.float32) if glow is None else glow.copy()
-        calm = np.where((f.side == 'front') & (f.y < 14.2) & (np.abs(u) < 1.3), 0.0, 1.0)        # hold the buckle end
-        uw, yw = u + _jag(f.y, 1) * 0.3 * calm, f.y + _jag(u + 20.0, 2) * 0.19 * calm
-        over = np.full(f.x.shape, 1e9)                  # how far outside the nearest line's edge
-        deep, tone_ = np.zeros(f.x.shape), np.zeros(f.x.shape)
-        steep = np.zeros(f.x.shape, bool)
-        for points, stops, half in (BOLTS if bolts is None else bolts):
+        glow = np.zeros((h, w, 4), np.float32) if glow is None else glow.copy()
+        u0, du = u[0, 0], u[0, 1] - u[0, 0]
+        y0, dy = f.y[0, 0], f.y[1, 0] - f.y[0, 0]
+        thread, body = np.zeros((h, w), bool), np.zeros((h, w), bool)
+        tone_ = np.zeros((h + 2, w + 2))
+        for points, stops, _ in (BOLTS if bolts is None else bolts):
             pts = np.array(points, float)
             for a, b in zip(pts, pts[1:]):
-                d = b - a
-                t = np.clip(((uw - a[0]) * d[0] + (yw - a[1]) * d[1]) / (d @ d), 0, 1)
-                px, py = a[0] + d[0] * t, a[1] + d[1] * t
-                dist = np.hypot(uw - px, yw - py)
-                half = half if half > 0.25 else 0.25        # kinks stretch a line: a little wider, so it never breaks
-                closer = dist - half < over
-                over = np.where(closer, dist - half, over)
-                deep = np.where(closer, dist, deep)
-                steep = np.where(closer, abs(d[1]) > abs(d[0]), steep)
-                here = np.clip(0.5 + px / 3.0, 0, 1) if stops is None else np.interp(py, *np.array(stops, float).T)
-                tone_ = np.where(closer, here, tone_)
-        v = tone_[..., None]
+                n = max(2, int(np.hypot(*(b - a)) / 0.45) + 1)
+                px, py = np.linspace(a[0], b[0], n), np.linspace(a[1], b[1], n)
+                calm = np.where((f.side == 'front') & (py < 14.2) & (np.abs(px) < 1.3), 0.0, 1.0)   # hold the buckle end
+                qx, qy = px + _jag(py, 1) * 0.3 * calm, py + _jag(px + 20.0, 2) * 0.18 * calm
+                cols, rows = (qx - u0) / du, (qy - y0) / dy
+                for i in range(n - 1):
+                    steep = abs(rows[i + 1] - rows[i]) >= abs(cols[i + 1] - cols[i])
+                    for r, c in _pixels(rows[i], cols[i], rows[i + 1], cols[i + 1]):
+                        v = np.clip(0.5 + px[i] / 3.0, 0, 1) if stops is None else np.interp(py[i], *np.array(stops, float).T)
+                        for k, (rr, cc) in enumerate(((r, c), (r, c + 1) if steep else (r + 1, c))):
+                            if 0 <= rr < h and 0 <= cc < w:
+                                (thread if k == 0 else body)[rr, cc] = True
+                                tone_[rr, cc] = v
+        core = thread | body
+        if not core.any():
+            return out, glow
+        # every pixel of the halo takes the colour of the line nearest to it
+        near = ndimage.distance_transform_edt(~core, return_distances=False, return_indices=True)
+        v = tone_[:h, :w][near[0], near[1]][..., None]
         dim, mid, hot = (BOLT[i] * (1 - v) + BOLT[i + 3] * v for i in range(3))
         lift = mid * 0.55 + dim * 0.45
-        soft = np.where((f.side == 'front') & (f.y < 14.4) & (np.abs(u) < 1.0), 0.6, 1.0)   # gentler by the buckle
-        for lo, hi, share, shine in ((0.42, 0.66, 0.2, 0.0), (0.2, 0.42, 0.46, 0.3), (0.0, 0.2, 0.74, 0.62)):
-            ring = (over > lo) & (over <= hi) & (out[..., :3].max(axis=2) < 170)      # never dim the laptop
-            out[ring, :3] = out[ring, :3] * (1 - share * soft[ring, None]) + lift[ring] * share * soft[ring, None]
-            if shine:                                   # the halo lights up in the dark too, so it reads as glow
-                glow[ring, :3], glow[ring, 3] = lift[ring] * shine * soft[ring, None], 255
-        core = over <= 0
-        out[core, :3] = (mid * 0.75 + hot * 0.25)[core]
-        live = np.sin(f.y * 5.3 + u * 3.1) + np.sin(f.y * 2.1 - u * 6.7)     # the current surges along the line
-        out[core, :3] *= np.where(live > 0.8, 1.14, np.where(live < -0.8, 0.8, 1.0))[core, None]
-        wide = np.pad(deep, 1, constant_values=1e9)
-        row_best = (deep <= wide[1:-1, :-2]) & (deep < wide[1:-1, 2:])
-        col_best = (deep <= wide[:-2, 1:-1]) & (deep < wide[2:, 1:-1])
-        heart = core & np.where(steep, row_best, col_best)  # a white-hot thread, one pixel wide, all the way along
-        out[heart, :3] = (hot * 0.6 + 255 * 0.4)[heart]
-        node = core & (live > 1.45)                     # and sparks where it surges hardest
-        out[node, :3] = (hot * 0.4 + 255 * 0.6)[node]
-        out[..., :3] = np.clip(out[..., :3], 0, 255)
+        first = ndimage.binary_dilation(core) & ~core
+        second = ndimage.binary_dilation(core, iterations=2) & ~core & ~first
+        for ring, share, shine in ((second, 0.22, 0.0), (first, 0.55, 0.4)):
+            ring = ring & (out[..., :3].max(axis=2) < 170)                          # never dim the laptop
+            out[ring, :3] = out[ring, :3] * (1 - share) + lift[ring] * share
+            if shine:
+                glow[ring, :3], glow[ring, 3] = lift[ring] * shine, 255
+        out[body, :3] = (mid * 0.8 + hot * 0.2)[body]
+        out[thread, :3] = (hot * 0.6 + 255 * 0.4)[thread]
         glow[core, :3], glow[core, 3] = out[core, :3], 255
+        out[..., :3] = np.clip(out[..., :3], 0, 255)
         return out, glow
     return dict(paint, fn=fn)
 
@@ -692,11 +700,15 @@ def geek():
         foot = (24, 927, 186, 990) if sx < 0 else (249, 927, 423, 990)
         shins = ('front', 'left', 'right')
         striped = lambda paint: limb(paint, _leg_front(sx), side=LEG_SIDE)
-        trousers, behind = striped(art(front, u0, u1, 2, 12, quiet=shins)), art(rear, u0, u1, 2, 12)
-        shoe = art(foot, u0 - 0.3, u1 + 0.3, 0, 2.5, sides=(foot, -3.75, 3.1))
+        every_side = ('front', 'back', 'left', 'right')
+        trousers = striped(art(front, u0, u1, 2, 12, quiet=shins))
+        behind = limb(art(rear, u0, u1, 2, 12, quiet=every_side), back=_leg_front(sx))
+        boot = lambda m: ((((m * 2.6, 2.9), (m * 2.9, 1.9), (m * 2.5, 0.8)), ((0.8, 1), (2.6, 0)), 0.21),)
+        toe = ((((0.0, 2.9), (0.4, 1.9), (0.0, 0.8)), ((0.8, 1), (2.6, 0)), 0.21),)
+        shoe = limb(art(foot, u0 - 0.3, u1 + 0.3, 0, 2.5, sides=(foot, -3.75, 3.1), quiet=every_side), boot(sx), boot(sx), toe)
         up = [C(at(0.1, 5), 6, -2.5, 5, 6, 5, trousers, back=behind)]
         low = [C(at(0.15, 4.9), 2, -2.45, 4.9, 4, 4.9, trousers, back=behind),
-               C(at(0.55, 4.1), 4.6, -3.2, 4.1, 2.2, 1.0, striped(art((100, 775, 172, 822), u0, u1, 4.6, 6.8, quiet=shins))),  # knee
+               C(at(0.55, 4.1), 4.6, -3.2, 4.1, 2.2, 1.0, striped(art((100, 775, 172, 822), u0, u1, 4.6, 6.8, quiet=every_side))),  # knee
                C(at(0.0, 5.3), 2.5, -2.75, 5.3, 0.8, 5.5, art((505, 768, 618, 786), u0, u1, 2.5, 3.3, shine=False)),
                C(at(0.0, 5.3), 0.6, -3.5, 5.3, 1.9, 6.4, shoe),                                           # boot
                C(at(0.0, 5.35), 0, -3.75, 5.35, 0.7, 6.8, plate(PLATE, 2.0)),                             # sole
